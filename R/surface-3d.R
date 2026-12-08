@@ -635,12 +635,20 @@ prepare_surface_3d <- function(
       ), inherit.aes = FALSE
     )
   }
-  if (!nrow(finite)) plt <- plt + ggplot2::expand_limits(z = c(0, 1))
+  # expand_limits() would add facets when a conditioning covariate is named
+  # z or fill. Keep the scale limits in the same columns as the mesh values.
+  if (!nrow(finite)) z_limits <- c(0, 1, z_limits)
   if (!is.null(fill_limits)) {
-    plt <- plt + ggplot2::expand_limits(fill = fill_limits)
+    plt <- plt + ggplot2::geom_blank(
+      data = data.frame(.surface_fill = fill_limits),
+      mapping = ggplot2::aes(fill = .data$.surface_fill), inherit.aes = FALSE
+    )
   }
   if (!is.null(z_limits)) {
-    plt <- plt + ggplot2::expand_limits(z = z_limits)
+    plt <- plt + ggplot2::geom_blank(
+      data = data.frame(.surface_z = z_limits),
+      mapping = ggplot2::aes(z = .data$.surface_z), inherit.aes = FALSE
+    )
   }
   plt <- plt + ggplot2::guides(fill = ggplot2::guide_colourbar(title = fill_title))
   gratia_plot_theme_defaults(plt, legend.position = "right")

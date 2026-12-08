@@ -56,6 +56,71 @@ test_that("basis surfaces draw contours by default and allow opting out", {
   }
 })
 
+test_that("basis surface options preserve curves and default to raster plots", {
+  curves <- basis(m_gam, select = "s(x2)", n = 5)
+  expect_s3_class(draw(curves, surface = "3d")[[1L]]$layers[[1L]]$geom, "GeomLine")
+  b <- basis(su_m_bivar_te, n_2d = 5)
+  expect_s3_class(draw(b)[[1L]]$layers[[1L]]$geom, "GeomRaster")
+  expect_s3_class(draw(b, surface = "tile")[[1L]]$layers[[1L]]$geom, "GeomTile")
+  expect_error(draw(b, surface = "unknown"), "raster")
+  expect_error(draw(b, surface_3d = list(45)), "uniquely named")
+})
+
+test_that("3D surfaces keep bivariate basis functions in separate facets", {
+  skip_if_not_installed("ggcube", "0.3.0")
+  b <- basis(su_m_bivar_te, n_2d = 5)
+  b <- b[b$.bf %in% c("1", "3"), ]
+  plots <- draw(b, surface = "3d", surface_3d = list(yaw = 45))
+  expect_length(plots, 1L)
+  p <- plots[[1L]]
+  expect_s3_class(p$coordinates, "Coord3D")
+  expect_equal(p$coordinates$yaw, 45)
+  expect_equal(p$labels$z, "value")
+  expect_equal(p$guides$guides$fill, "none")
+  scene <- p$layers[[1L]]$data
+  expect_true(any(scene$.surface_type == "segment"))
+  faces <- scene[scene$.surface_type == "polygon", ]
+  for (bf in c("1", "3")) {
+    expect_setequal(faces$.surface_z[faces$.bf == bf], b$.value[b$.bf == bf])
+  }
+  built <- ggplot2::ggplot_build(p)
+  expect_equal(as.character(built$layout$layout$.bf), c("1", "3"))
+  expect_length(unique(built$data[[1L]]$PANEL), 2L)
+  expect_plot_render(p)
+})
+
+test_that("3D basis surfaces share scales across functions and covariate slices", {
+  skip_if_not_installed("ggcube", "0.3.0")
+  for (dimension in 3:4) {
+    b <- basis(multivariate_basis_model(dimension), unweighted = TRUE,
+      n_2d = 4, n_3d = 3, n_4d = 2)
+    b <- b[b$.bf %in% c("1", "3"), ]
+    # Faceting on z must not add panels for the limits of the height scale.
+    vars <- c("w", "x", "z", "v")[seq_len(dimension)]
+    plots <- draw(b, variables = vars, surface = "3d", contour = FALSE)
+    expect_length(plots, 2L)
+    for (i in seq_along(plots)) {
+      p <- plots[[i]]
+      expect_s3_class(p$coordinates, "Coord3D")
+      expect_equal(p$labels$subtitle, paste("Basis function", c("1", "3")[i]))
+      scene <- p$layers[[1L]]$data
+      expect_true(all(scene$.surface_type == "polygon"))
+      expect_equal(scene$.surface_x, scene$w)
+      expect_equal(scene$.surface_y, scene$x)
+      expect_equal(scene$.surface_z, scene$.value)
+      built <- ggplot2::ggplot_build(p)
+      panels <- prod(basis_grid_counts(b, vars[-(1:2)]))
+      expect_equal(nrow(built$layout$layout), panels)
+      expect_length(unique(built$data[[1L]]$PANEL), panels)
+      for (aesthetic in c("fill", "z")) {
+        expect_equal(built$plot$scales$get_scales(aesthetic)$get_limits(),
+          range(b$.value))
+      }
+    }
+    expect_plot_render(plots[[1L]])
+  }
+})
+
 test_that("constant basis slices keep surfaces without contour warnings", {
   b <- basis(multivariate_basis_model(), n_2d = 5, n_3d = 2)
   b <- b[b$.bf == "2", ]

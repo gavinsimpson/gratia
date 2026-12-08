@@ -8,6 +8,9 @@
 
 ## New features
 
+* `draw.basis()` now supports `surface = "3d"` for smooths of two, three or
+  four covariates. Use `surface_3d` to adjust the view across all panels.
+
 * Set `contour_labels = TRUE` in `draw()` or `assemble()` to label contour
   lines on 2D surfaces. This option uses the geomtextpath package (#210).
 

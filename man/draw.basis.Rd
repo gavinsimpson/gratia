@@ -21,13 +21,15 @@
   contour_col = "black",
   ...,
   variables = NULL,
-  contour_labels = FALSE
+  contour_labels = FALSE,
+  surface = c("raster", "tile", "3d"),
+  surface_3d = list()
 )
 }
 \arguments{
 \item{object}{an object, the result of a call to \code{\link[=basis]{basis()}}.}
 
-\item{legend}{logical; should a legend by drawn to indicate basis functions?}
+\item{legend}{Logical. Show the legend for basis functions or surface values?}
 
 \item{labeller}{a labeller function with which to label facets. The default
 is to use \code{\link[ggplot2:label_both]{ggplot2::label_both()}}.}
@@ -61,7 +63,7 @@ drawn passed to the \code{angle} argument of \code{\link[ggplot2:guide_axis]{ggp
 \item{contour_col}{Deprecated; use \code{\link[=gratia_theme_get]{gratia_theme_get()}} theme
 settings instead. Colour specification for contour lines.}
 
-\item{...}{arguments passed to other methods. Not used by this method.}
+\item{...}{Additional arguments passed to \code{\link[patchwork:wrap_plots]{patchwork::wrap_plots()}}.}
 
 \item{variables}{Character vector giving every covariate of the selected
 smooths exactly once, in plotting order: x, y, then the conditioning
@@ -79,6 +81,14 @@ latitude/longitude convention and do not support reordering.}
 surfaces with their values? Defaults to \code{FALSE}. Labels require the
 geomtextpath package and are drawn only where contours are enabled. If
 geomtextpath is unavailable, the contour lines are drawn without labels.}
+
+\item{surface}{How to draw surfaces over two numeric axes. Choose
+\code{"raster"} (the default), \code{"tile"}, or \code{"3d"}. The last option uses the
+optional ggcube package and maps the basis value to both height and
+colour. One-dimensional basis functions remain curves.}
+
+\item{surface_3d}{A named list of view options passed to \code{\link[ggcube:coord_3d]{ggcube::coord_3d()}}
+for all 3D surfaces, for example \code{list(yaw = 45, persp = FALSE)}.}
 }
 \value{
 A \code{patchwork} object.
@@ -91,8 +101,9 @@ For smooths of three or four covariates, each basis function has its own
 plot. The first two covariates define the surface axes. Three-covariate
 smooths have wrapped facets for the third covariate; four-covariate smooths
 have the third covariate in rows and the fourth in columns. \code{ncol} and \code{nrow}
-control the outer arrangement of plots. Fill scales share a range within
-each smooth. Use \code{variables} in \code{\link[=basis]{basis()}} to choose the axes before grid
+control the outer arrangement of plots. Within each smooth, all panels
+share the same colour scale and, for 3D surfaces, the same height scale.
+Use \code{variables} in \code{\link[=basis]{basis()}} to choose the axes before grid
 generation, or here to rearrange existing evaluations without resampling.
 Surface plots include contour lines by default, matching \code{\link[=draw.gam]{draw.gam()}}.
 Use \code{contour = FALSE} to draw surfaces without contour lines.
@@ -121,6 +132,16 @@ m <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3), data = df, method = "REML")
 # Plot the coefficient-weighted basis functions for one smooth
 bf <- basis(m, select = "s(x2)")
 draw(bf)
+
+\donttest{
+# Compare the first basis function over x0 and x1 at three values of x2
+if (requireNamespace("ggcube", quietly = TRUE)) {
+  grid <- expand.grid(x0 = seq(0, 1, length.out = 9),
+    x1 = seq(0, 1, length.out = 9), x2 = c(0, 0.5, 1))
+  b <- basis(s(x0, x1, x2, k = 12), data = df, at = grid)
+  draw(b[b$.bf == "1", ], surface = "3d")
+}
+}
 }
 \author{
 Gavin L. Simpson

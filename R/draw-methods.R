@@ -305,7 +305,7 @@
 #' Plots basis functions using ggplot2
 #'
 #' @param object an object, the result of a call to [basis()].
-#' @param legend logical; should a legend by drawn to indicate basis functions?
+#' @param legend Logical. Show the legend for basis functions or surface values?
 #' @param labeller a labeller function with which to label facets. The default
 #'   is to use [ggplot2::label_both()].
 #' @param ylab character or expression; the label for the y axis. If not
@@ -318,7 +318,13 @@
 #'   [ggplot2::labs()].
 #' @param angle numeric; the angle at which the x axis tick labels are to be
 #'   drawn passed to the `angle` argument of [ggplot2::guide_axis()].
-#' @param ... arguments passed to other methods. Not used by this method.
+#' @param surface How to draw surfaces over two numeric axes. Choose
+#'   `"raster"` (the default), `"tile"`, or `"3d"`. The last option uses the
+#'   optional ggcube package and maps the basis value to both height and
+#'   colour. One-dimensional basis functions remain curves.
+#' @param surface_3d A named list of view options passed to [ggcube::coord_3d()]
+#'   for all 3D surfaces, for example `list(yaw = 45, persp = FALSE)`.
+#' @param ... Additional arguments passed to [patchwork::wrap_plots()].
 #'
 #' @inheritParams draw.gam
 #' @inheritParams basis
@@ -328,8 +334,9 @@
 #' plot. The first two covariates define the surface axes. Three-covariate
 #' smooths have wrapped facets for the third covariate; four-covariate smooths
 #' have the third covariate in rows and the fourth in columns. `ncol` and `nrow`
-#' control the outer arrangement of plots. Fill scales share a range within
-#' each smooth. Use `variables` in [basis()] to choose the axes before grid
+#' control the outer arrangement of plots. Within each smooth, all panels
+#' share the same colour scale and, for 3D surfaces, the same height scale.
+#' Use `variables` in [basis()] to choose the axes before grid
 #' generation, or here to rearrange existing evaluations without resampling.
 #' Surface plots include contour lines by default, matching [draw.gam()].
 #' Use `contour = FALSE` to draw surfaces without contour lines.
@@ -359,6 +366,16 @@
 #' # Plot the coefficient-weighted basis functions for one smooth
 #' bf <- basis(m, select = "s(x2)")
 #' draw(bf)
+#'
+#' \donttest{
+#' # Compare the first basis function over x0 and x1 at three values of x2
+#' if (requireNamespace("ggcube", quietly = TRUE)) {
+#'   grid <- expand.grid(x0 = seq(0, 1, length.out = 9),
+#'     x1 = seq(0, 1, length.out = 9), x2 = c(0, 0.5, 1))
+#'   b <- basis(s(x0, x1, x2, k = 12), data = df, at = grid)
+#'   draw(b[b$.bf == "1", ], surface = "3d")
+#' }
+#' }
 #' @inheritSection draw Label layout
 `draw.basis` <- function(object,
                          legend = FALSE,
@@ -372,8 +389,12 @@
                          contour = TRUE,
                          n_contour = 10,
                          contour_col = "black",
-                         ..., variables = NULL, contour_labels = FALSE) {
+                         ..., variables = NULL, contour_labels = FALSE,
+                         surface = c("raster", "tile", "3d"),
+                         surface_3d = list()) {
   gratia_plot_arguments(c("contour_col"), environment())
+  surface <- match.arg(surface)
+  validate_surface_3d(surface_3d)
   sm_l <- basis_plot_groups(object)
   sm_plts <- map(sm_l,
     plot_basis,
@@ -387,6 +408,7 @@
     contour = contour, contour_labels = contour_labels,
     n_contour = n_contour,
     contour_col = contour_col,
+    surface = surface, surface_3d = surface_3d,
     ..., variables = variables
   )
 
@@ -521,24 +543,32 @@ basis_plot_groups <- function(object) {
                                    n_contour = 10,
                                    contour_col = "black",
                                    ..., variables = NULL, fill_limits = NULL,
-                                   contour_labels = FALSE) {
+                                   contour_labels = FALSE, surface = "raster",
+                                   surface_3d = list()) {
   smooth_var <- basis_plot_variables(object, variables)
-  coord <- if (str_detect(object[[".type"]][1L], "TPRS")) coord_equal() else NULL
+  isotropic <- str_detect(object[[".type"]][1L], "TPRS")
+  facet_vars <- if (length(smooth_var) == 2L) ".bf" else smooth_var[-(1:2)]
   plt <- prepare_surface_plot(object,
     x_var = smooth_var[1], y_var = smooth_var[2], fill_var = ".value",
-    fill_limits = fill_limits,
+    fill_limits = fill_limits, fill_title = "value",
+    surface = surface, surface_3d = surface_3d, facet_vars = facet_vars,
+    isotropic = isotropic, coord = if (isotropic) coord_equal() else NULL,
     mapping = aes(x = .data[[smooth_var[1]]], y = .data[[smooth_var[2]]],
       fill = .data[[".value"]], group = .data[[".bf"]]),
     labels = prepare_basis_labels(object, smooth_var, xlab = xlab, ylab = ylab,
       title = title, subtitle = subtitle, caption = caption),
     facet = prepare_basis_facet(object, smooth_var, labeller = labeller),
-    coord = coord, contour = contour, contour_col = contour_col,
+    contour = contour, contour_col = contour_col,
     n_contour = n_contour, contour_labels = contour_labels,
     contour_stat = StatBasisContour,
     contour_mapping = aes(z = .data[[".value"]],
       group = .data[[".bf"]], fill = NULL),
     axis_guide = guide_axis(angle = angle, check.overlap = TRUE),
     fill_guide = NULL, legend_position = NULL)
+  if (inherits(plt$coordinates, "Coord3D")) {
+    # Leave room for tilted tick labels above the next row of facet strips.
+    plt <- gratia_plot_theme_defaults(plt, panel.spacing = grid::unit(1.5, "lines"))
+  }
   if (!legend) {
     plt <- plt + guides(fill = "none")
   }
