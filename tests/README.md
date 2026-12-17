@@ -105,8 +105,12 @@ an earlier workflow run uses that run's original commit. Dispatch a fresh run
 against `main` to verify a fix that has since been merged.
 
 The weekly macOS visual job uses R 4.6.2 with R's reference BLAS to match the
-snapshot baselines. Review image differences before accepting them. Some
-legacy numerical snapshots have platform restrictions.
+snapshot baselines. Review image differences before accepting them. If a
+fitted curve changes, compare package versions and build dates in the job
+summaries. Rebuilding the same package version can change a fitted model
+slightly. The `visual-test-failures` artifact includes this information in
+`visual-environment.txt`. Some legacy numerical snapshots have platform
+restrictions.
 
 ## Fixtures and assertions
 

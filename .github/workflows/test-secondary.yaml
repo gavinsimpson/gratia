@@ -42,6 +42,28 @@ jobs:
       - name: Install current package for parallel workers
         run: R CMD INSTALL .
         shell: bash
+      - name: Record visual test dependency builds
+        shell: Rscript {0}
+        run: |
+          # A rebuilt binary can change a fitted smooth without changing the
+          # package version. Keep the first copy on R's library search path.
+          packages <- installed.packages(fields = "Built", noCache = TRUE)
+          packages <- packages[!duplicated(packages[, "Package"]), , drop = FALSE]
+          packages <- packages[order(tolower(packages[, "Package"])), , drop = FALSE]
+          details <- c(
+            paste("gratia commit", Sys.getenv("GITHUB_SHA")),
+            paste("Runner", Sys.getenv("ImageOS"), Sys.getenv("ImageVersion")),
+            paste(R.version.string, R.version$platform),
+            paste("BLAS", extSoftVersion()["BLAS"]),
+            "",
+            sprintf("%-22s %-14s %s", "Package", "Version", "Built"),
+            sprintf("%-22s %-14s %s", packages[, "Package"], packages[, "Version"],
+              packages[, "Built"])
+          )
+          writeLines(details)
+          writeLines(details, file.path(Sys.getenv("RUNNER_TEMP"), "visual-environment.txt"))
+          writeLines(c("<details><summary>Visual test dependency builds</summary>",
+            "", "```text", details, "```", "", "</details>"), Sys.getenv("GITHUB_STEP_SUMMARY"))
       - name: Run tests including visual snapshots
         timeout-minutes: 90
         env:
@@ -59,6 +81,7 @@ jobs:
           path: |
             tests/testthat/_snaps
             ${{ runner.temp }}/vdiffr.log
+            ${{ runner.temp }}/visual-environment.txt
 
   paper-examples:
     if: inputs.check == '' || inputs.check == 'all' || inputs.check == 'paper-examples'

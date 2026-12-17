@@ -25,10 +25,10 @@ test_that("draw.smooth_estimates works for m_gamm", {
   expect_doppelganger("draw.smooth_estimates m_gamm", plt)
 })
 
-test_that("draw.smooth_estimates works for m_gamm4", {
-  skip_on_cran()
+test_that("draw() plots the selected smooth from saved gamm4 estimates", {
   expect_silent(plt <- draw(smooth_estimates(m_gamm4, "s(x2)")))
-  expect_doppelganger("draw.smooth_estimates m_gamm4", plt)
+  expect_length(plt, 1L)
+  expect_gamm4_panel(plt[[1L]], m_gamm4, "x2")
 })
 
 test_that("draw.smooth_estimates works for m_bam", {

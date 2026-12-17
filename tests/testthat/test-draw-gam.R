@@ -45,10 +45,12 @@ test_that("draw.gam works for m_gamm", {
   expect_doppelganger("draw_gam m_gamm", plt)
 })
 
-test_that("draw.gam works for m_gamm4", {
-  skip_on_cran()
+test_that("draw() plots each smooth from a gamm4 fit in formula order", {
   expect_silent(plt <- draw(m_gamm4, rug = FALSE))
-  expect_doppelganger("draw_gam m_gamm4", plt)
+  expect_length(plt, 4L)
+  for (i in seq_len(4L)) {
+    expect_gamm4_panel(plt[[i]], m_gamm4, paste0("x", i - 1L))
+  }
 })
 
 test_that("draw.gam works for m_bam", {
