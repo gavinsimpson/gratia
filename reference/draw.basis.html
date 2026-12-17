@@ -83,7 +83,9 @@
 <span>  contour_col <span class="op">=</span> <span class="st">"black"</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  contour_labels <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  contour_labels <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  surface <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"raster"</span>, <span class="st">"tile"</span>, <span class="st">"3d"</span><span class="op">)</span>,</span>
+<span>  surface_3d <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -96,7 +98,7 @@
 
 
 <dt id="arg-legend">legend<a class="anchor" aria-label="anchor" href="#arg-legend"></a></dt>
-<dd><p>logical; should a legend by drawn to indicate basis functions?</p></dd>
+<dd><p>Logical. Show the legend for basis functions or surface values?</p></dd>
 
 
 <dt id="arg-labeller">labeller<a class="anchor" aria-label="anchor" href="#arg-labeller"></a></dt>
@@ -154,7 +156,7 @@ settings instead. Colour specification for contour lines.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>arguments passed to other methods. Not used by this method.</p></dd>
+<dd><p>Additional arguments passed to <code><a href="https://patchwork.data-imaginist.com/reference/wrap_plots.html" class="external-link">patchwork::wrap_plots()</a></code>.</p></dd>
 
 
 <dt id="arg-variables">variables<a class="anchor" aria-label="anchor" href="#arg-variables"></a></dt>
@@ -177,6 +179,18 @@ surfaces with their values? Defaults to <code>FALSE</code>. Labels require the
 geomtextpath package and are drawn only where contours are enabled. If
 geomtextpath is unavailable, the contour lines are drawn without labels.</p></dd>
 
+
+<dt id="arg-surface">surface<a class="anchor" aria-label="anchor" href="#arg-surface"></a></dt>
+<dd><p>How to draw surfaces over two numeric axes. Choose
+<code>"raster"</code> (the default), <code>"tile"</code>, or <code>"3d"</code>. The last option uses the
+optional ggcube package and maps the basis value to both height and
+colour. One-dimensional basis functions remain curves.</p></dd>
+
+
+<dt id="arg-surface-d">surface_3d<a class="anchor" aria-label="anchor" href="#arg-surface-d"></a></dt>
+<dd><p>A named list of view options passed to <code><a href="https://matthewkling.github.io/ggcube/reference/coord_3d.html" class="external-link">ggcube::coord_3d()</a></code>
+for all 3D surfaces, for example <code>list(yaw = 45, persp = FALSE)</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -188,8 +202,9 @@ geomtextpath is unavailable, the contour lines are drawn without labels.</p></dd
 plot. The first two covariates define the surface axes. Three-covariate
 smooths have wrapped facets for the third covariate; four-covariate smooths
 have the third covariate in rows and the fourth in columns. <code>ncol</code> and <code>nrow</code>
-control the outer arrangement of plots. Fill scales share a range within
-each smooth. Use <code>variables</code> in <code><a href="basis.html">basis()</a></code> to choose the axes before grid
+control the outer arrangement of plots. Within each smooth, all panels
+share the same colour scale and, for 3D surfaces, the same height scale.
+Use <code>variables</code> in <code><a href="basis.html">basis()</a></code> to choose the axes before grid
 generation, or here to rearrange existing evaluations without resampling.
 Surface plots include contour lines by default, matching <code><a href="draw.gam.html">draw.gam()</a></code>.
 Use <code>contour = FALSE</code> to draw surfaces without contour lines.</p>
@@ -225,6 +240,17 @@ plot lists. See <code><a href="draw_label_control.html">draw_label_control()</a>
 <span class="r-in"><span><span class="va">bf</span> <span class="op">&lt;-</span> <span class="fu"><a href="basis.html">basis</a></span><span class="op">(</span><span class="va">m</span>, select <span class="op">=</span> <span class="st">"s(x2)"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="draw.html">draw</a></span><span class="op">(</span><span class="va">bf</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="draw.basis-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># Compare the first basis function over x0 and x1 at three values of x2</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggcube"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>x0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">9</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    x1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="fl">9</span><span class="op">)</span>, x2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="basis.html">basis</a></span><span class="op">(</span><span class="fu">s</span><span class="op">(</span><span class="va">x0</span>, <span class="va">x1</span>, <span class="va">x2</span>, k <span class="op">=</span> <span class="fl">12</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">df</span>, at <span class="op">=</span> <span class="va">grid</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="draw.html">draw</a></span><span class="op">(</span><span class="va">b</span><span class="op">[</span><span class="va">b</span><span class="op">$</span><span class="va">.bf</span> <span class="op">==</span> <span class="st">"1"</span>, <span class="op">]</span>, surface <span class="op">=</span> <span class="st">"3d"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-plt img"><img src="draw.basis-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

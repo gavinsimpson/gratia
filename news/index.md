@@ -12,6 +12,10 @@
 
 ### New features
 
+- [`draw.basis()`](https://gavinsimpson.github.io/gratia/reference/draw.basis.md)
+  now supports `surface = "3d"` for smooths of two, three or four
+  covariates. Use `surface_3d` to adjust the view across all panels.
+
 - Set `contour_labels = TRUE` in
   [`draw()`](https://gavinsimpson.github.io/gratia/reference/draw.md) or
   [`assemble()`](https://gavinsimpson.github.io/gratia/reference/assemble.md)

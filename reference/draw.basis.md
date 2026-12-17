@@ -23,7 +23,9 @@ draw(
   contour_col = "black",
   ...,
   variables = NULL,
-  contour_labels = FALSE
+  contour_labels = FALSE,
+  surface = c("raster", "tile", "3d"),
+  surface_3d = list()
 )
 ```
 
@@ -36,7 +38,7 @@ draw(
 
 - legend:
 
-  logical; should a legend by drawn to indicate basis functions?
+  Logical. Show the legend for basis functions or surface values?
 
 - labeller:
 
@@ -98,7 +100,8 @@ draw(
 
 - ...:
 
-  arguments passed to other methods. Not used by this method.
+  Additional arguments passed to
+  [`patchwork::wrap_plots()`](https://patchwork.data-imaginist.com/reference/wrap_plots.html).
 
 - variables:
 
@@ -122,6 +125,19 @@ draw(
   and are drawn only where contours are enabled. If geomtextpath is
   unavailable, the contour lines are drawn without labels.
 
+- surface:
+
+  How to draw surfaces over two numeric axes. Choose `"raster"` (the
+  default), `"tile"`, or `"3d"`. The last option uses the optional
+  ggcube package and maps the basis value to both height and colour.
+  One-dimensional basis functions remain curves.
+
+- surface_3d:
+
+  A named list of view options passed to
+  [`ggcube::coord_3d()`](https://matthewkling.github.io/ggcube/reference/coord_3d.html)
+  for all 3D surfaces, for example `list(yaw = 45, persp = FALSE)`.
+
 ## Value
 
 A `patchwork` object.
@@ -132,8 +148,9 @@ For smooths of three or four covariates, each basis function has its own
 plot. The first two covariates define the surface axes. Three-covariate
 smooths have wrapped facets for the third covariate; four-covariate
 smooths have the third covariate in rows and the fourth in columns.
-`ncol` and `nrow` control the outer arrangement of plots. Fill scales
-share a range within each smooth. Use `variables` in
+`ncol` and `nrow` control the outer arrangement of plots. Within each
+smooth, all panels share the same colour scale and, for 3D surfaces, the
+same height scale. Use `variables` in
 [`basis()`](https://gavinsimpson.github.io/gratia/reference/basis.md) to
 choose the axes before grid generation, or here to rearrange existing
 evaluations without resampling. Surface plots include contour lines by
@@ -173,4 +190,16 @@ m <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3), data = df, method = "REML")
 # Plot the coefficient-weighted basis functions for one smooth
 bf <- basis(m, select = "s(x2)")
 draw(bf)
+
+
+# \donttest{
+# Compare the first basis function over x0 and x1 at three values of x2
+if (requireNamespace("ggcube", quietly = TRUE)) {
+  grid <- expand.grid(x0 = seq(0, 1, length.out = 9),
+    x1 = seq(0, 1, length.out = 9), x2 = c(0, 0.5, 1))
+  b <- basis(s(x0, x1, x2, k = 12), data = df, at = grid)
+  draw(b[b$.bf == "1", ], surface = "3d")
+}
+
+# }
 ```
