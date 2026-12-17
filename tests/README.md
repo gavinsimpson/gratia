@@ -100,6 +100,13 @@ only the spatial tests from the Windows ARM package job, use
 `-f check=glmmtmb-development` to run just the development glmmTMB check.
 The secondary, sdmTMB and coverage workflows also support manual runs.
 
+If the Windows ARM package check or its isolated spatial tests fail, a fresh
+R session repeats nine orthographic projections. The check logs artifact
+includes `orthographic-diagnostics.log`. It shows whether any vertices remain
+behind the horizon after clipping and compares projecting entire cells with
+projecting their vertices individually. To run the same diagnostics locally
+from the repository root, use `Rscript --vanilla .github/scripts/diagnose-orthographic.R`.
+
 A fresh dispatch uses the current commit of the selected ref. A rerun from
 an earlier workflow run uses that run's original commit. Dispatch a fresh run
 against `main` to verify a fix that has since been merged.

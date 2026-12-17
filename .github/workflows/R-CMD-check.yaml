@@ -141,6 +141,7 @@ jobs:
         shell: bash
 
       - uses: r-lib/actions/check-r-package@v2
+        id: package_check
         if: matrix.config.id != 'inlaws' && matrix.config.id != 'windows-arm-spatial'
         timeout-minutes: ${{ inputs.config && 90 || 360 }}
         env:
@@ -151,6 +152,7 @@ jobs:
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
 
       - name: Run the isolated Windows ARM spatial tests
+        id: spatial_tests
         if: matrix.config.id == 'windows-arm-spatial'
         timeout-minutes: 30
         env:
@@ -182,6 +184,16 @@ jobs:
         run: Rscript --vanilla inst/validation/optional-bayesplot-loo.R
         shell: bash
 
+      - name: Diagnose orthographic projections on Windows ARM
+        if: >-
+          failure() && runner.os == 'Windows' && runner.arch == 'ARM64' &&
+          (steps.package_check.outcome == 'failure' || steps.spatial_tests.outcome == 'failure')
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          Rscript --vanilla .github/scripts/diagnose-orthographic.R 2>&1 |
+            tee "$RUNNER_TEMP/orthographic-diagnostics.log"
+
       - name: Show test progress and check output
         if: always() && inputs.config != '' && (failure() || cancelled())
         shell: bash
@@ -207,6 +219,7 @@ jobs:
             ${{ runner.temp }}/check-environment.txt
             ${{ runner.temp }}/threshold-test-progress.log
             ${{ runner.temp }}/check-test-progress.log
+            ${{ runner.temp }}/orthographic-diagnostics.log
             check/**/tests/test-*.Rout*
             check/**/00check.log
             check/**/00install.out
