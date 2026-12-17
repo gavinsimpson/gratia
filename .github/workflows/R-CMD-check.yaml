@@ -146,6 +146,7 @@ jobs:
         timeout-minutes: ${{ inputs.config && 90 || 360 }}
         env:
           GRATIA_ISOLATE_SPATIAL_TESTS: ${{ runner.os == 'Windows' && runner.arch == 'ARM64' && 'true' || 'false' }}
+          GRATIA_GEOMETRY_DIR: ${{ matrix.config.id == 'package-windows-arm' && format('{0}/spatial-geometry', runner.temp) || '' }}
           GRATIA_TEST_PROGRESS: ${{ inputs.config && format('{0}/check-test-progress.log', runner.temp) || '' }}
         with:
           upload-snapshots: true
@@ -157,12 +158,21 @@ jobs:
         timeout-minutes: 30
         env:
           GRATIA_RUN_HGAM: "false"
+          GRATIA_GEOMETRY_DIR: ${{ runner.temp }}/spatial-geometry
           GRATIA_TEST_PROGRESS: ${{ runner.temp }}/check-test-progress.log
         shell: Rscript {0}
         run: |
           source("tests/testthat/helper-builder-diagnostics.R")
           Sys.setenv(GRATIA_TEST_FILTER = builder_spatial_test_filter())
           source("tools/run-tests.R")
+
+      - name: Save geometry from the Windows ARM test process
+        if: always() && (matrix.config.id == 'package-windows-arm' || matrix.config.id == 'windows-arm-spatial')
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.config.id }}-geometry
+          path: ${{ runner.temp }}/spatial-geometry
+          if-no-files-found: warn
 
       - name: Check optional inlaws diagnostic integration
         if: matrix.config.id == 'inlaws'

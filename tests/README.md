@@ -100,6 +100,14 @@ only the spatial tests from the Windows ARM package job, use
 `-f check=glmmtmb-development` to run just the development glmmTMB check.
 The secondary, sdmTMB and coverage workflows also support manual runs.
 
+The Windows ARM jobs save the actual input and output of `sf::st_transform()`
+in the four spherical tests where projection has failed. Download the
+`windows-arm-spatial-geometry` or `package-windows-arm-geometry` artifact
+from either a passing or a failing run. Use `readRDS()` to compare matching
+`-before.rds` and `-after.rds` files by row. The number in each filename is
+the order of the calls in that test. If the transform itself raises an error,
+`-error.rds` contains the target CRS and message.
+
 If the Windows ARM package check or its isolated spatial tests fail, a fresh
 R session repeats nine orthographic projections. The check logs artifact
 includes `orthographic-diagnostics.log`. It shows whether any vertices remain

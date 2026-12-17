@@ -67,6 +67,7 @@ test_that("orthographic clipping keeps partially visible cells and restores sf s
 
 test_that("global orthographic geometry covers the projected disc at different views", {
   skip_if_not_installed("sf", "1.0-0")
+  local_projection_capture("global")
   cells <- sos_cells(spherical_test_grid(), "east", "north")
   for (view in c("+lat_0=0 +lon_0=0", "+lat_0=20 +lon_0=170", "+lat_0=-90 +lon_0=0")) {
     p <- sos_project(cells, paste("+proj=ortho +R=6371000", view))
@@ -102,6 +103,7 @@ test_that("supplied SOS coordinates are unchanged and small/scattered grids draw
 
 test_that("SOS plots preserve transformations, scales, contours, rugs and CRS semantics", {
   skip_if_not_installed("sf", "1.0-0")
+  local_projection_capture("dateline")
   d <- spherical_test_grid()
   rug <- as.data.frame(d[c(1, 20, 50), c("north", "east")])
   p <- spherical_plot(d, constant = 1, fun = exp, rug = rug,
@@ -123,6 +125,7 @@ test_that("SOS plots preserve transformations, scales, contours, rugs and CRS se
 
 test_that("named SOS models preserve direct numerical estimates and render supplied data", {
   skip_if_not_installed("sf", "1.0-0")
+  local_projection_capture("named")
   d <- spherical_test_grid(c(-80, 0, 80), c(-175, 0, 175))
   nd <- as.data.frame(d[c("north", "east")])
   sm <- smooth_estimates(m_sos_named, data = nd, dist = 0, overall_uncertainty = FALSE)
@@ -156,6 +159,7 @@ test_that("fully hidden spherical cells, contours and rugs yield empty valid lay
 
 test_that("spherical observation rugs validate columns and omit incomplete rows", {
   skip_if_not_installed("sf", "1.0-0")
+  local_projection_capture("rug")
   rug <- data.frame(north = c(0, NA, 20), east = c(0, 10, Inf))
   expect_equal(nrow(sos_points(rug, "east", "north")), 1L)
   expect_error(sos_points(rug["north"], "east", "north"), "Missing.*east")
