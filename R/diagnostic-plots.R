@@ -566,6 +566,10 @@ qq_uniform <- function(model, n = 10,
 #'   to replace this text, or `caption = ""` to omit it. The scalable version
 #'   uses the same labels.
 #'
+#'   For [mgcv::multinom()] fits with one residual per observation, the
+#'   horizontal axis shows the log odds of category 1 relative to category 0.
+#'   Surrogate residuals have separate panels for each category.
+#'
 #' @export
 #'
 #' @importFrom stats napredict residuals
@@ -620,25 +624,17 @@ qq_uniform <- function(model, n = 10,
     y_intercept <- 0
   }
   r <- restore_model_rows(r, original)
-  mv_y <- is.matrix(response_distribution(model)$mean) ||
-    family_name(model) %in% multivariate_y()
-  if (is.matrix(r) && mv_y) { # handle mvn() like fits
-    r <- as.vector(r)
-  }
   response_mean <- response_distribution(model)$mean
+  mv_y <- is.matrix(response_mean) || family_name(model) %in% multivariate_y()
+  multiple <- is.matrix(r) && ncol(r) > 1L
+  if (is.matrix(r) && mv_y) r <- as.vector(r)
   use_response_mean <- is.matrix(response_mean) &&
     !family_name(model) %in% multivariate_y()
   eta <- restore_model_rows(if (use_response_mean) response_mean else
     model[["linear.predictors"]], original)
-  if (is.matrix(eta) && mv_y) {
-    eta <- as.vector(eta) # handle multinom(), mvn() like fits
+  if (is.matrix(eta)) {
+    eta <- if (multiple) as.vector(eta) else eta[, 1L]
   }
-
-  na_action <- na.action(model)
-  if (is.matrix(eta) && !is.matrix(r)) {
-    eta <- eta[, 1]
-  }
-  eta <- napredict(na_action, eta)
 
   df <- diagnostic_component_data(data.frame(eta = unname(eta), residuals = unname(r)), original)
   df <- diagnostic_predictor_data(df, original, by_family, rank)
@@ -664,7 +660,7 @@ qq_uniform <- function(model, n = 10,
   if (is.null(xlab)) {
     xlab <- if (isTRUE(attr(df, "ranked"))) "Within-component linear predictor rank"
       else if (use_response_mean) "Fitted response mean"
-      else original$eta_label %||% "Linear predictor"
+      else diagnostic_eta_label(original)
   }
   if (is.null(ylab)) {
     ylab <- diagnostic_residual_label(type)

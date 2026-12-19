@@ -84,6 +84,13 @@ new_diagnostic_data <- function(
   )
 }
 
+diagnostic_eta_label <- function(model) {
+  if (identical(family_type(model), "multinom")) {
+    return("Log odds of category 1 vs 0")
+  }
+  model$eta_label %||% "Linear predictor"
+}
+
 #' @export
 diagnostic_data.gam <- function(model, type = NULL, seed = NULL, conditioning = NULL, ..., n_dharma = NULL, response = NULL) {
   model <- gfam_select_diagnostics(model, response, supplied = !missing(response), seed = seed)
@@ -148,7 +155,7 @@ diagnostic_data.gam <- function(model, type = NULL, seed = NULL, conditioning = 
   model$na.action <- action
   out <- new_diagnostic_data(dat, model, type, stats::family(model)$family, n,
     eta_label = if (use_response_mean) "Fitted response mean" else
-      model$eta_label %||% "Linear predictor")
+      diagnostic_eta_label(model))
   if (type == "dharma") {
     out$n_dharma <- attr(model, "gratia.diagnostics")$n_dharma
     out$seed <- seed

@@ -365,6 +365,7 @@ residual_covariate_data <- function(model, covariates, terms, pairs, data, by,
     factor(rep("All observations", nrow(out)))
   list(covariates = covariates, pairs = pairs, values = out,
     residuals = d$data$residuals, row = d$data$.row, group = group, type = d$type,
+    show_strip = !is.null(by) || is_multinom_surrogate(d$source, d$type),
     subtitle = diagnostic_reference_description(response_distribution(d$source),
       paste("Family:", d$family)))
 }
@@ -442,7 +443,7 @@ residual_covariate_plots <- function(model, covariates, terms, pairs, data, by,
       conditioning = conditioning, n_dharma = n_dharma, ...)
     plots <- lapply(seq_len(ncol(nominal$residuals)), function(j) {
       component <- multinom_diagnostic_component(nominal, j)
-      component$data$.family <- factor(rep(paste("Category", colnames(nominal$residuals)[j]), nominal$n_obs))
+      component$data <- multinom_category(component$data, nominal, j)
       residual_covariate_plots(component, covariates, terms, pairs, data, by,
         type, smooth, bins, min_n, statistic, NULL, NULL, n_dharma,
         scalable, density_bins, density, density_method, bandwidth,
@@ -524,7 +525,7 @@ residual_covariate_plots <- function(model, covariates, terms, pairs, data, by,
         ggplot2::aes(x = .data$x, y = .data$residuals), inherit.aes = FALSE,
         colour = "#0072B2", linewidth = .7)
     }
-    if (nlevels(droplevels(dat$.panel)) > 1L || !is.null(by)) {
+    if (d$show_strip || nlevels(droplevels(dat$.panel)) > 1L) {
       p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$.panel))
     }
     p <- p + ggplot2::labs(x = xlab %||% vars[1L],

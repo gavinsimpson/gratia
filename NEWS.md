@@ -53,6 +53,15 @@
   for a finite mean and more than two for Pearson residuals. PIT and quantile
   residuals remain available at lower degrees of freedom.
 
+* **Multinomial residual plots**
+
+  `residuals_linpred_plot()` now shows each scalar residual once against the
+  log odds of category 1 relative to category 0, as in the scalable plot.
+  Both plots identify the comparison on the horizontal axis.
+
+  `residuals_covariate_plot()` and `scalable_residuals_covariate_plot()` now
+  label each surrogate residual panel with its category, including category 0.
+
 # gratia 0.12.1
 
 ## CRAN submission

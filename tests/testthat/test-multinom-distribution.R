@@ -188,3 +188,17 @@ test_that("categorical randomisation retains tiny observed-category mass", {
     qnorm(-1000 + log1p(-v[2]), log.p = TRUE, lower.tail = FALSE)))
   expect_true(all(is.finite(r)))
 })
+
+test_that("multinomial plots show each scalar residual once against the first logit", {
+  m <- multinom_surrogate_fit()
+  for (type in c("deviance", "quantile", "pit")) {
+    p <- residuals_linpred_plot(m, type = type, seed = 5)
+    d <- diagnostic_data(m, type = type, seed = 5)
+    points <- ggplot2::ggplot_build(p)$data[[2L]]
+    expect_equal(points$x, as.numeric(m$linear.predictors[, 1L]))
+    expect_equal(points$x, d$data$eta)
+    expect_equal(points$y, d$data$residuals)
+    expect_identical(p$labels$x, d$eta_label)
+    expect_match(p$labels$x, "category 1 vs 0")
+  }
+})
