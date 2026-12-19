@@ -221,3 +221,19 @@ test_that("term mode avoids penalty intervals and retains SCAM term estimates", 
   got <- expect_term_variances(m, predict(m, type = "terms"))
   expect_null(attr(got, "parameterisation"))
 })
+
+test_that("term variances follow retained predictors after dropping an intercept", {
+  m <- intercept_test_model("gaulss_shared_terms")
+  X <- predict(m, type = "lpmatrix")
+  point <- variance_comp(m, type = "terms", n_draws = 0)
+  result <- variance_comp(m, type = "terms", n_draws = 20, seed = 45)
+  draws <- withr::with_seed(45, gaussian_draws(m, n_draws = 20, mvn_method = "mgcv"))
+  for (term in c("x0", "x3.1")) {
+    j <- match(term, colnames(X))
+    expect_equal(point$.variance[point$.component == term], var(X[, j] * coef(m)[j]))
+    expect_equal(attr(result, "variance_draws")[, term],
+      var(X[, j]) * draws[, j]^2, ignore_attr = TRUE)
+  }
+  expect_equal(point$.variance[point$.component %in% c("total", "total.1")],
+    unname(apply(predict(m, type = "link"), 2, var)))
+})

@@ -80,6 +80,11 @@
   directs users to the link scale when transforming the limits would give
   a misleading interval.
 
+* `parametric_effects()` and `variance_comp(type = "terms")` now match terms
+  to retained coefficients when mgcv drops redundant columns from shared
+  formulas. Estimates, uncertainty and predictor labels use the same fitted
+  columns.
+
 # gratia 0.12.1
 
 ## CRAN submission

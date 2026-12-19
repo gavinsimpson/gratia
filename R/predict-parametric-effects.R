@@ -9,53 +9,66 @@ predict_parametric_effects <- function(object, newdata, terms,
 #' @export
 predict_parametric_effects.default <- function(object, newdata, terms,
     unconditional, overall_uncertainty) {
-  # Retain mgcv's partial estimates and its term-only SEs as the fallback.
-  # Only se.fit is replaced below: adding the intercept to fit would change
-  # the estimand from a term contribution to an intercept-plus-term prediction.
-  pred <- predict_model(object, newdata = newdata, type = "terms",
-    terms = terms, se.fit = TRUE, unconditional = unconditional)
-  if (!isTRUE(overall_uncertainty)) return(pred)
-
-  # mgcv stores one terms object and coefficient assignment vector per linear
-  # predictor. Assignment 0 identifies the intercept; positive integers index
-  # formula terms, including all columns of factors, polynomials and interactions.
-  multiple <- is.list(object$pterms)
-  pterms <- if (multiple) object$pterms else list(object$pterms)
-  assignments <- if (multiple) object$assign else list(object$assign)
-  if (!any(vapply(assignments, function(x) any(x == 0L), logical(1)))) {
-    return(pred)
+  # Native term predictions can be zero after mgcv drops redundant columns.
+  # In that case recover the contribution from the fitted design itself.
+  rebuild <- length(attr(object$nsdf, "drop.ind")) > 0L
+  if (!rebuild) {
+    pred <- predict_model(object, newdata = newdata, type = "terms",
+      terms = terms, se.fit = TRUE, unconditional = unconditional)
+    if (!isTRUE(overall_uncertainty)) return(pred)
   }
-  # Assignments use positions within each predictor's parametric block. pstart
-  # gives the block's first column in the full lpmatrix and covariance matrix.
-  starts <- if (multiple) attr(object$nsdf, "pstart") else 1L
+  design <- parametric_design_columns(object)
+  if (!rebuild && !length(design$intercepts)) return(pred)
   X <- predict_model(object, newdata = newdata, type = "lpmatrix")
-  # predict_model() has already warned if the corrected covariance is absent.
-  # Match its fallback to Vp without issuing the same warning a second time.
+  lpi <- attr(X, "lpi") %||% lss_eta_index(object)
+  if (rebuild) {
+    fit <- matrix(0, nrow(X), length(terms), dimnames = list(NULL, terms))
+    pred <- list(fit = fit, se.fit = fit)
+  }
+  # Native prediction already warns when corrected covariance is unavailable.
   V <- get_vcov(object,
-    unconditional = isTRUE(unconditional) && !is.null(object$Vc))
-  for (j in seq_along(pterms)) {
-    assign <- assignments[[j]]
-    intercept <- which(assign == 0L)
-    # Another predictor may have an intercept even when this one does not.
-    # Its intercept must not contribute to this predictor's uncertainty.
-    if (!length(intercept)) next
-    labels <- attr(pterms[[j]], "term.labels")
-    # Match mgcv's prediction column names: the second predictor uses ".1", etc.
-    if (j > 1L) labels <- paste0(labels, ".", j - 1L)
-    for (i in seq_along(labels)) {
-      term <- labels[i]
-      if (!term %in% colnames(pred$se.fit)) next
-      columns <- c(intercept, which(assign == i)) + starts[j] - 1L
-      Xi <- X[, columns, drop = FALSE]
-      # Compute diag(Xi V Xi') without constructing the full row-by-row matrix.
-      # Keeping the intercept and term in the same block includes their covariance:
-      # Var(beta0 + f_term) = Var(beta0) + Var(f_term) + 2 Cov(beta0, f_term).
-      # Other terms are excluded; unlike smooth evaluation, we do not use cmX
-      # to include uncertainty in other model components at their column means.
-      variance <- rowSums((Xi %*% V[columns, columns, drop = FALSE]) * Xi)
-      # Guard against tiny negative variances caused by floating-point rounding.
-      pred$se.fit[, term] <- sqrt(pmax(0, variance))
+    unconditional = isTRUE(unconditional) && (rebuild || !is.null(object$Vc)))
+  for (term in terms) {
+    columns <- design$terms[[term]]
+    if (!length(columns) || !term %in% colnames(pred$se.fit)) next
+    if (rebuild) {
+      pred$fit[, term] <- X[, columns, drop = FALSE] %*% coef(object)[columns]
     }
+    if (isTRUE(overall_uncertainty)) {
+      # A shared term has one estimate. Only include intercepts common to
+      # all predictors that use it, never another predictor's own intercept.
+      belongs <- vapply(lpi, function(idx) all(columns %in% idx), logical(1))
+      intercepts <- if (any(belongs))
+        intersect(design$intercepts, Reduce(intersect, lpi[belongs]))
+      if (!rebuild && !length(intercepts)) next
+      columns <- c(intercepts, columns)
+    }
+    Xi <- X[, columns, drop = FALSE]
+    variance <- rowSums((Xi %*% V[columns, columns, drop = FALSE]) * Xi)
+    pred$se.fit[, term] <- sqrt(pmax(0, variance))
   }
   pred
+}
+
+# Assignments use positions in each parametric formula block. The starts and
+# any dropped columns refer to the design before fitting.
+parametric_design_columns <- function(model, suffix = TRUE) {
+  multiple <- is.list(model$pterms)
+  pterms <- if (multiple) model$pterms else list(model$pterms)
+  assignments <- if (multiple) model$assign else list(model$assign)
+  starts <- if (multiple) attr(model$nsdf, "pstart") else 1L
+  dropped <- attr(model$nsdf, "drop.ind")
+  kept <- setdiff(seq_len(length(coef(model)) + length(dropped)), dropped)
+  retained <- function(i, j) {
+    original <- which(assignments[[i]] == j) + starts[[i]] - 1L
+    fitted <- match(original, kept, nomatch = 0L)
+    fitted[fitted > 0L]
+  }
+  blocks <- lapply(seq_along(pterms), function(i) {
+    labels <- attr(pterms[[i]], "term.labels")
+    if (suffix && i > 1L && length(labels)) labels <- paste0(labels, ".", i - 1L)
+    setNames(lapply(seq_along(labels), function(j) retained(i, j)), labels)
+  })
+  list(terms = unlist(blocks, recursive = FALSE),
+    intercepts = unlist(lapply(seq_along(pterms), retained, j = 0L)))
 }

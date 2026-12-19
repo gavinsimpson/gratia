@@ -25,6 +25,17 @@ variance_comp_terms <- function(gam, random = NULL, coverage = 0.95,
     stop("Fitted term contributions are not aligned with the fitting rows.",
       call. = FALSE)
   }
+  columns <- variance_terms_columns(gam)
+  X <- NULL
+  if (length(attr(gam$nsdf, "drop.ind"))) {
+    # Native term predictions can still use positions from before the drop.
+    X <- predict_model(gam, type = "lpmatrix")
+    beta <- stats::coef(gam)
+    for (j in seq_len(length(columns) - length(gam$smooth))) {
+      idx <- columns[[j]]
+      values[, j] <- X[, idx, drop = FALSE] %*% beta[idx]
+    }
+  }
   if (!is.null(random)) {
     if (nrow(random) != nrow(values)) {
       stop("Random-effect contributions are not aligned with the GAM terms.",
@@ -40,7 +51,6 @@ variance_comp_terms <- function(gam, random = NULL, coverage = 0.95,
       call. = FALSE)
   }
   n_terms <- ncol(values)
-  columns <- variance_terms_columns(gam)
   totals <- variance_terms_total_groups(gam, columns, n_terms)
   total_labels <- c("total", if (length(totals) > 1L) {
     paste0("total.", seq_len(length(totals) - 1L))
@@ -86,7 +96,7 @@ variance_comp_terms <- function(gam, random = NULL, coverage = 0.95,
     }), total_labels)
     if (n_terms) {
       if (!is.null(seed)) withr::local_seed(seed)
-      X <- predict_model(gam, type = "lpmatrix")
+      if (is.null(X)) X <- predict_model(gam, type = "lpmatrix")
       coefficients <- gaussian_draws(gam, n_draws = n_draws,
         unconditional = unconditional, mvn_method = "mgcv")
       delta <- t(sweep(coefficients, 2L, stats::coef(gam), `-`))
@@ -190,17 +200,7 @@ variance_terms_total_groups <- function(gam, columns, n_terms) {
 
 # Match the coefficient blocks used by native type = "terms" prediction.
 variance_terms_columns <- function(gam) {
-  multiple <- is.list(gam$pterms)
-  pterms <- if (multiple) gam$pterms else list(gam$pterms)
-  assignments <- if (multiple) gam$assign else list(gam$assign)
-  starts <- if (multiple) attr(gam$nsdf, "pstart") else 1L
-  columns <- list()
-  for (j in seq_along(pterms)) {
-    for (i in seq_along(attr(pterms[[j]], "term.labels"))) {
-      columns[[length(columns) + 1L]] <- which(assignments[[j]] == i) +
-        starts[j] - 1L
-    }
-  }
+  columns <- unname(parametric_design_columns(gam)$terms)
   c(columns, lapply(gam$smooth, function(sm) seq.int(sm$first.para, sm$last.para)))
 }
 

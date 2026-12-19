@@ -1889,8 +1889,10 @@ intercept_test_model <- function(type = "gaulss") {
         data = tiny_eg1, family = gaulss(), method = "REML"),
       # The shared block adds an intercept to both predictors. mgcv drops
       # one redundant column; the scale predictor retains two contributions.
-      gaulss_shared = withCallingHandlers(
-        gam(list(y ~ x0, ~ s(x2, k = 5), 1 + 2 ~ s(x1, k = 5)),
+      gaulss_shared = , gaulss_shared_terms = withCallingHandlers(
+        gam(list(y ~ x0,
+          if (type == "gaulss_shared") ~ s(x2, k = 5) else ~ x3 + s(x2, k = 5),
+          1 + 2 ~ s(x1, k = 5)),
           data = tiny_eg1, family = gaulss(), method = "REML"),
         warning = function(w) {
           if (grepl("^dropping unidentifiable parametric terms", conditionMessage(w))) {

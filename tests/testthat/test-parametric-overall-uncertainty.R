@@ -91,3 +91,26 @@ test_that("unavailable smoothing covariance warns once and uses Bayesian covaria
   expect_match(warnings, "[Cc]ovariance")
   expect_equal(pe$.se, parametric_effects(m)$.se)
 })
+
+test_that("dropped intercepts do not shift parametric effects across predictors", {
+  m <- intercept_test_model("gaulss_shared_terms")
+  nd <- tiny_eg1[1:6, ]
+  X <- predict(m, nd, type = "lpmatrix")
+  V <- vcov(m)
+  expect_true(length(attr(m$nsdf, "drop.ind")) > 0L)
+  for (overall in c(FALSE, TRUE)) {
+    pe <- parametric_effects(m, data = nd, overall_uncertainty = overall)
+    for (j in 1:2) {
+      term <- c("x0", "x3.1")[j]
+      part <- pe[pe$.term == term, ]
+      idx <- attr(X, "lpi")[[j]]
+      intercepts <- idx[startsWith(colnames(X)[idx], "(Intercept)")]
+      cols <- c(match(term, colnames(X)), if (overall) intercepts)
+      Xi <- X[, cols, drop = FALSE]
+      se <- sqrt(rowSums((Xi %*% V[cols, cols, drop = FALSE]) * Xi))
+      expect_equal(part$.partial, unname(X[, term] * coef(m)[term]))
+      expect_equal(part$.se, unname(se))
+      expect_identical(unique(part$.model), c("Mean (mu)", "Standard deviation (sigma)")[j])
+    }
+  }
+})
