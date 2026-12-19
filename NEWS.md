@@ -62,6 +62,10 @@
   `residuals_covariate_plot()` and `scalable_residuals_covariate_plot()` now
   label each surrogate residual panel with its category, including category 0.
 
+* GLM diagnostics now recover the response from the model frame when
+  `stats::glm()` was called with `y = FALSE`. For paired binomial counts,
+  plots and residuals use the observed proportion for each fitting row.
+
 # gratia 0.12.1
 
 ## CRAN submission

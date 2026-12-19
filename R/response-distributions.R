@@ -75,7 +75,7 @@ response_distribution.glm <- function(model, conditioning = NULL, ...) {
   model <- model_used_rows(model)
   distribution_from_family(stats::family(model), model$fitted.values,
     binomial_sampling_weights(model, model$prior.weights), summary(model)$dispersion,
-    y = model$y, eta = model$linear.predictors)
+    y = model$y %||% diagnostic_frame_response(model), eta = model$linear.predictors)
 }
 
 #' @export

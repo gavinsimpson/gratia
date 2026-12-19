@@ -413,6 +413,16 @@ m_univar_t2 <- gam(y ~ t2(x2), data = quick_eg1, method = "REML")
 
 m_lm <- lm(y ~ x0 + x1 + x2 + x3, data = quick_eg1)
 
+diagnostic_binomial_glm <- function(keep_y) {
+  shared_test_fixture(paste0("diagnostic-binomial-glm-", keep_y), {
+    d <- quick_eg1[1:60, ]
+    d$success <- rep(0:2, 20L)
+    d$x0[4L] <- NA_real_
+    glm(cbind(success, 2 - success) ~ x0, data = d, family = binomial(),
+      y = keep_y, na.action = na.exclude)
+  })
+}
+
 m_glm <- glm(y ~ x0 + x1 + x2 + x3, data = quick_eg1)
 
 #utils::data(CO2, package = "datasets")
