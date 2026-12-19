@@ -313,18 +313,20 @@ marginal_integrator <- function(integration, n_quad, n_integrate) {
     n_quad <- sampling_count(n_quad, "n_quad")
     if (n_quad < 2L || n_quad > 1000L)
       stop("'n_quad' must be between 2 and 1000.", call. = FALSE)
-    orders <- n_quad * c(1L, 2L, 4L)
-    rules <- lapply(orders, normal_quadrature)
-    # An opposite-parity rule has interlaced nodes. It detects agreement
-    # caused by two even rules both missing a narrow link transition.
-    checks <- lapply(orders[-1L] - 1L, normal_quadrature)
-  } else {
-    n_integrate <- sampling_count(n_integrate, "n_integrate")
-    if (n_integrate < 2L) stop("'n_integrate' must be at least two.", call. = FALSE)
-    rules <- list(list(nodes = stats::rnorm(n_integrate),
-      weights = rep(1 / n_integrate, n_integrate)))
+    # Closed forms need no nodes. For other links build each rule only
+    # when needed and reuse it across draws from this model.
+    cache <- new.env(parent = emptyenv())
+    rule <- function(order) {
+      key <- as.character(order)
+      if (is.null(cache[[key]])) cache[[key]] <- normal_quadrature(order)
+      cache[[key]]
+    }
+    return(list(method = integration, orders = n_quad * c(1L, 2L, 4L), rule = rule))
   }
-  list(method = integration, rules = rules, checks = if (integration == "quadrature") checks)
+  n_integrate <- sampling_count(n_integrate, "n_integrate")
+  if (n_integrate < 2L) stop("'n_integrate' must be at least two.", call. = FALSE)
+  list(method = integration, simulation = list(nodes = stats::rnorm(n_integrate),
+    weights = rep(1 / n_integrate, n_integrate)))
 }
 
 # For bounded inverse links F, E[F(eta + sd * Z)] can also be written
@@ -388,15 +390,17 @@ marginal_integrate <- function(eta, variance, fam, integrator) {
       count = length(rule$nodes), algorithm = if (integrator$method == "monte_carlo")
         "Monte Carlo" else "Gauss-Hermite")
   }
-  previous <- calculate(integrator$rules[[1L]])
-  if (integrator$method == "monte_carlo") return(previous)
+  if (integrator$method == "monte_carlo") return(calculate(integrator$simulation))
+  previous <- calculate(integrator$rule(integrator$orders[1L]))
   # The independent check is only needed when the Gaussian distribution
   # spreads the unit-scale link transition over widely spaced nodes.
   verify <- which(variance > 1)
   independent <- NULL
-  for (i in seq_along(integrator$checks)) {
-    current <- calculate(integrator$rules[[i + 1L]])
-    check <- calculate(integrator$checks[[i]])
+  for (order in integrator$orders[-1L]) {
+    current <- calculate(integrator$rule(order))
+    # An opposite-parity rule has interlaced nodes. It detects agreement
+    # caused by two even rules both missing a narrow link transition.
+    check <- calculate(integrator$rule(order - 1L))
     current$error <- pmax(abs(current$value - previous$value),
       abs(current$value - check$value))
     derivative_error <- pmax(abs(current$derivative - previous$derivative),

@@ -50,6 +50,10 @@
   responses with AR(1) errors. This avoids scanning all draws for each
   replicated response vector.
 
+* Marginal predictions with identity, log and probit links now skip
+  quadrature setup when a closed form is available. Other links reuse
+  quadrature rules and request finer rules only when needed.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or

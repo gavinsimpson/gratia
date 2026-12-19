@@ -402,6 +402,35 @@ random_effect_full_covariance <- function(model, data) {
   covariance
 }
 
+test_that("marginal integration builds and reuses only the rules it needs", {
+  original <- normal_quadrature
+  orders <- numeric()
+  local_mocked_bindings(normal_quadrature = function(n) {
+    orders <<- c(orders, n)
+    original(n)
+  })
+  expect_error(marginal_integrator("quadrature", 1L, 10L), "between 2 and 1000")
+  integrator <- marginal_integrator("quadrature", 20L, 10L)
+  for (fam in list(gaussian(), poisson(), binomial("probit"))) {
+    fit <- marginal_integrate(.2, .1, fam, integrator)
+    expect_identical(fit$algorithm, "closed form")
+    expect_identical(fit$count, 0L)
+    expect_equal(fit$error, 0)
+  }
+  expect_length(orders, 0L)
+  for (eta in c(.2, .4)) {
+    fit <- marginal_integrate(eta, .1, binomial(), integrator)
+    expect_equal(fit$count, 40L)
+    expect_equal(orders, c(20, 40, 39))
+    reference <- integrate(function(z) plogis(eta + sqrt(.1) * z) * dnorm(z),
+      -Inf, Inf, rel.tol = 1e-10)
+    expect_equal(fit$value, reference$value, tolerance = 1e-9)
+  }
+  expect_error(marginal_integrate(0, 10000, binomial(), integrator),
+    "quadrature did not converge")
+  expect_equal(orders, c(20, 40, 39, 80, 79))
+})
+
 test_that("large random-effect variances do not give false quadrature convergence", {
   skip_on_cran()
   integrator <- marginal_integrator("quadrature", 40L, 5000L)
