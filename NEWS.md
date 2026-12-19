@@ -86,6 +86,11 @@
   critical values when replacing a smooth’s tube band with pointwise limits.
   The interval metadata describe the new coverage and method.
 
+* `confint()` now shifts and transforms each distributional smooth using
+  its own predictor and the parameter scale reported by `family_parameters()`.
+  For example, the second predictor of `mgcv::gaulss()` gives standard
+  deviations. Shared smooths require an explicit choice of transformation.
+
 # gratia 0.12.1
 
 ## CRAN submission

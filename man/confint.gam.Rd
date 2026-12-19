@@ -67,11 +67,12 @@ Only the intercept is added; other parametric effects, including factor
 effects associated with a factor \code{by} smooth, are excluded. For full fitted
 values and their confidence intervals, use \code{\link[=fitted_values]{fitted_values()}}.}
 
-\item{transform}{logical; should the smooth be evaluated on a transformed
-scale? For generalised models, this involves applying the inverse of the
-link function used to fit the model. Alternatively, the name of, or an
-actual, function can be supplied to transform the smooth and it's
-confidence interval.}
+\item{transform}{Set to \code{TRUE} to apply the inverse link. For distributional
+models the result uses the parameter scale described by \code{\link[=family_parameters]{family_parameters()}},
+for example the standard deviation for the second predictor of \code{\link[mgcv:gaulss]{mgcv::gaulss()}}.
+A smooth shared by several predictors has no unique intercept or inverse
+link, so use \code{shift = FALSE} and leave it untransformed or supply a
+transformation function. Standard errors remain on the linear predictor scale.}
 
 \item{unconditional}{logical; if \code{TRUE} (and only if \code{frequentist == FALSE})
 then the bayesian smoothing parameter uncertainty-corrected covariance
