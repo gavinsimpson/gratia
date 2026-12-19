@@ -485,14 +485,13 @@
   if (".crit" %in% names(object)) object$.crit <- rep(crit, nrow(object))
   info <- attr(object, "interval_info")
   if (!is.null(info)) {
-    info$interval <- "confidence"
-    info$level <- coverage
-    info$method <- "gaussian"
-    info$correction <- "none"
-    info[c("source", "shape", "operator", "domain", "coordinate_scale",
-      "coverage", "pointwise_calibration", "interpretation", "unconditional",
-      "unconditional_requested")] <- NULL
-    attr(object, "interval_info") <- info
+    # Only settings describing the saved standard errors still apply.
+    keep <- intersect(names(info), c("scope", "overall_uncertainty",
+      "se_covariance", "frequentist", "unconditional", "unconditional_requested"))
+    attr(object, "interval_info") <- c(
+      scasm_interval_info(NULL, "gaussian", "confidence", coverage),
+      info[keep]
+    )
   }
 
   ## return

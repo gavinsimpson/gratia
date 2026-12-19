@@ -82,6 +82,10 @@
   misplaced interval arguments instead of silently using the default coverage.
   Use `ci_level` for fitted values and `level` for derivatives.
 
+* `add_confint()` now removes the old simultaneous calibration and curve
+  critical values when replacing a smooth’s tube band with pointwise limits.
+  The interval metadata describe the new coverage and method.
+
 # gratia 0.12.1
 
 ## CRAN submission

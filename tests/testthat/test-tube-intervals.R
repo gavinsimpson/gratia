@@ -192,6 +192,16 @@ test_that("smooth tube bands retain uncertainty settings and ignore simulation c
     interval = "simultaneous", simultaneous_method = "tube"
   )
   expect_equal(a$.crit[1], b$.crit[1])
+  pointwise <- add_confint(a, coverage = .8)
+  info <- attr(pointwise, "interval_info")
+  expect_identical(info$interval, "confidence")
+  expect_identical(info$method, "gaussian")
+  expect_equal(info$level, .8)
+  expect_false(any(c("curves", "domain", "calibration", "calculation", "coverage") %in%
+    names(info)))
+  expect_identical(info$overall_uncertainty, attr(a, "interval_info")$overall_uncertainty)
+  expect_equal(pointwise$.crit, rep(qnorm(.9), nrow(a)))
+  expect_equal(pointwise$.upper_ci - pointwise$.lower_ci, 2 * qnorm(.9) * a$.se)
   c <- smooth_estimates(f$model,
     data = nd, interval = "simultaneous",
     simultaneous_method = "tube", tube_control = list(rel_tol = 1e-9, abs_tol = 1e-10)
