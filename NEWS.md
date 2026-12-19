@@ -100,6 +100,9 @@
   in the estimates or 3D plots. These surfaces keep separate panels even
   when factor-by curves are grouped.
 
+* `overview()` now matches smooth types and basis sizes to the terms that
+  remain in the model summary when `random_effects = FALSE`.
+
 # gratia 0.12.1
 
 ## CRAN submission
