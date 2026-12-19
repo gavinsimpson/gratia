@@ -20,6 +20,10 @@
   densities for many coefficient draws at once. `fitted_samples()` builds
   prediction tables in batches when a design matrix is available.
 
+* `smooth_estimates()` now uses only the coefficients that contribute to
+  each smooth and its uncertainty when calculating simultaneous bands.
+  The smooths still share the same joint coefficient draws.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or

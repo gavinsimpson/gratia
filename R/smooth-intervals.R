@@ -41,11 +41,11 @@ smooth_uncertainty_design <- function(smooth, X, model, V,
   if (nrow(X) == 0L) return(list(X = X, cols = cols))
   if (inherits(model, "scam") && is_scam_smooth(smooth)) {
     if (isTRUE(overall_uncertainty)) {
-      full <- matrix(0, nrow(X), ncol(V))
-      full[, cols] <- X
       intercept <- which(names(stats::coef(model)) == "(Intercept)")
-      if (length(intercept)) full[, intercept] <- 1
-      return(list(X = full, cols = seq_len(ncol(V))))
+      if (length(intercept)) {
+        X <- cbind(1, X)
+        cols <- c(intercept, cols)
+      }
     }
     return(list(X = X, cols = cols))
   }
@@ -55,13 +55,17 @@ smooth_uncertainty_design <- function(smooth, X, model, V,
     if (length(column_means) < ncol(V)) {
       column_means <- c(column_means, rep(0, ncol(V) - length(column_means)))
     }
-    Xcm <- matrix(column_means, nrow(X), ncol(V), byrow = TRUE)
-    if (!is.null(smooth$meanL1)) Xcm <- Xcm / smooth$meanL1
-    Xcm[, cols] <- X
     eta_idx <- lss_eta_index(model)
     idx <- vapply(eta_idx, function(i) any(cols %in% i), logical(1))
-    cols <- unique(unlist(eta_idx[idx]))
-    X <- Xcm[, cols, drop = FALSE]
+    active <- unique(unlist(eta_idx[idx]))
+    # Include the intercept and every nonzero contribution to the mean
+    # of this predictor, even when it comes from another model term.
+    active <- active[active %in% cols | column_means[active] != 0]
+    Xcm <- matrix(column_means[active], nrow(X), length(active), byrow = TRUE)
+    if (!is.null(smooth$meanL1)) Xcm <- Xcm / smooth$meanL1
+    Xcm[, match(cols, active)] <- X
+    X <- Xcm
+    cols <- active
   }
   list(X = X, cols = cols)
 }
@@ -121,11 +125,12 @@ add_smooth_intervals <- function(estimates, smooths, model, interval, ci_level,
         X <- smooth_predict_matrix(smooths[[i]], d, model)
         design <- smooth_uncertainty_design(smooths[[i]], X, model, V,
           overall_uncertainty = overall_uncertainty)
-        full_X <- matrix(0, nrow(X), ncol(V))
-        full_X[, design$cols] <- design$X
-        band <- simultaneous_intervals(d$.estimate, d$.se, full_X, V,
+        cols <- design$cols
+        full <- identical(cols, seq_len(ncol(V)))
+        band <- simultaneous_intervals(d$.estimate, d$.se, design$X,
+          if (full) V else V[cols, cols, drop = FALSE],
           level = ci_level, n_sim = n_sim, n_cores = n_cores,
-          deviations = deviations)
+          deviations = if (full) deviations else deviations[, cols, drop = FALSE])
         critical <- band$critical
         lower <- band$lower
         upper <- band$upper
