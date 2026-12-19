@@ -54,6 +54,10 @@
 #'   are calculated separately for each utility. See [surrogate_residuals()].
 #'
 #'   With `type = NULL`, ordinary lm/glm/GAM fits use deviance residuals.
+#'   When a GAM contains censored observations, the default is randomised
+#'   quantile residuals using the fitted probabilities at the censoring bounds.
+#'   Use `method = NULL` because simulated deviance references would require
+#'   a rule for censoring new responses.
 #'   Models fitted with [mgcv::gfam()] use randomised quantile (Dunn--Smyth)
 #'   residuals when every active component supplies a supported CDF and
 #'   probability limits for discrete or censored observations. Otherwise, a
