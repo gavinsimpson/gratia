@@ -41,6 +41,10 @@
   `log_lik()` reject GAM components from `mgcv::gamm()` because these can
   omit residual dependence.
 
+* `simulate()` and `predicted_samples()` now use the log Poisson intensity
+  when generating responses from `mgcv::ziP()` models. Passing the expected
+  response to the generator could inflate the simulated counts.
+
 # gratia 0.12.1
 
 ## CRAN submission
