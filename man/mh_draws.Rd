@@ -83,7 +83,8 @@ for the gratia MH backend. Use zero to force blockwise evaluation.}
 to subset the mean vector and covariance matrix extracted from \code{model}.}
 
 \item{seed}{numeric or \code{NULL}; seed for the complete sampling operation.
-An explicit seed restores the caller's random-number state on exit.}
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.}
 }
 \description{
 Posterior samples using Metropolis Hastings

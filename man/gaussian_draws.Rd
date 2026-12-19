@@ -73,7 +73,8 @@ to singular.}
 to subset the mean vector and covariance matrix extracted from \code{model}.}
 
 \item{seed}{numeric or \code{NULL}; seed for the complete sampling operation.
-An explicit seed restores the caller's random-number state on exit.}
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.}
 
 \item{chains}{positive integer or \code{NULL}; number of chains. \code{NULL} uses one
 chain, or the chain mapping in supplied draws. \code{n_draws} must be divisible by

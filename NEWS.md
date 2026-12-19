@@ -28,6 +28,11 @@
   different factor codings and exact smooth selections. Thanks to @chenyangsu
   for reporting the issue and proposing a fix (#449).
 
+* `post_draws()`, `smooth_samples()`, `fitted_samples()` and `log_lik()` now
+  advance the random-number stream when no seed is supplied, as does
+  `mh_draws()` with multiple chains. An explicit seed restores the previous
+  state even if the session had no random seed.
+
 # gratia 0.12.1
 
 ## CRAN submission

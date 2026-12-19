@@ -66,6 +66,7 @@
 #'   `method = "user"`.
 #' @param seed numeric or `NULL`; seed for the complete sampling operation.
 #'   An explicit seed restores the caller's random-number state on exit.
+#'   Without a seed, sampling advances the caller's random-number stream.
 #' @param ... arguments passed to methods.
 #'
 #' @details
@@ -149,7 +150,6 @@
 
 #' @export
 #' @rdname post_draws
-#' @importFrom withr with_seed with_preserve_seed
 `post_draws.default` <- function(
   model,
   ...,
@@ -194,52 +194,45 @@
     )
   }
   check_scam_unconditional(model, unconditional)
-  if (is.null(seed)) {
-    seed <- with_preserve_seed(sample.int(.Machine$integer.max, 1L))
-  }
   # what posterior sampling are we using
   method <- match.arg(method)
   ids <- if (method == "gaussian") sampling_layout(n_draws, chains) else NULL
   mvn_method <- match.arg(mvn_method)
   betas <- switch(
     method,
-    "gaussian" = with_seed(
-      seed,
-      sampling_call(
-        gaussian_draws,
-        list(
-          model = model,
-          n_draws = n_draws,
-          n_threads = n_threads,
-          index = index,
-          frequentist = frequentist,
-          unconditional = unconditional,
-          parametrized = parametrized,
-          mvn_method = mvn_method,
-          ...
-        )
+    "gaussian" = sampling_call(
+      gaussian_draws,
+      list(
+        seed = seed,
+        model = model,
+        n_draws = n_draws,
+        n_threads = n_threads,
+        index = index,
+        frequentist = frequentist,
+        unconditional = unconditional,
+        parametrized = parametrized,
+        mvn_method = mvn_method,
+        ...
       )
     ),
-    "mh" = with_seed(
-      seed,
-      sampling_call(
-        mh_draws,
-        list(
-          n_draws = n_draws,
-          model = model,
-          burnin = burnin,
-          thin = thin,
-          t_df = t_df,
-          rw_scale = rw_scale,
-          index = index,
-          chains = chains,
-          n_cores = n_cores,
-          diagnostics = diagnostics,
-          mh_backend = mh_backend,
-          block_size = block_size,
-          dense_limit = dense_limit,
-          ...
-        )
+    "mh" = sampling_call(
+      mh_draws,
+      list(
+        seed = seed,
+        n_draws = n_draws,
+        model = model,
+        burnin = burnin,
+        thin = thin,
+        t_df = t_df,
+        rw_scale = rw_scale,
+        index = index,
+        chains = chains,
+        n_cores = n_cores,
+        diagnostics = diagnostics,
+        mh_backend = mh_backend,
+        block_size = block_size,
+        dense_limit = dense_limit,
+        ...
       )
     ),
     "inla" = stop("'method = \"inla\"' is not yet implemented.", call. = FALSE),
@@ -301,7 +294,6 @@
 
 #' @export
 #' @rdname post_draws
-#' @importFrom withr with_seed with_preserve_seed
 `generate_draws.gam` <- function(
   model,
   ...,
@@ -664,7 +656,14 @@
   streams <- if (chains == 1L) {
     list(NULL)
   } else {
-    withr::with_preserve_seed(sampling_streams(chains))
+    # Each worker restores its own state. Advance the caller's stream once
+    # when there is no explicit seed for the set of chains.
+    if (is.null(seed)) {
+      stream_seed <- sample.int(.Machine$integer.max, 1L)
+      withr::with_seed(stream_seed, sampling_streams(chains))
+    } else {
+      withr::with_preserve_seed(sampling_streams(chains))
+    }
   }
   tasks <- lapply(seq_len(chains), function(i) {
     list(chain = i, stream = streams[[i]])

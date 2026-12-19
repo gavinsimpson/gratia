@@ -1102,8 +1102,4 @@ importFrom(vctrs,
   vec_group_loc,
   vec_slice
 )
-importFrom(withr,
-  with_preserve_seed,
-  with_seed
-)
 useDynLib(gratia, .registration = TRUE)

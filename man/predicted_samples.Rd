@@ -48,7 +48,9 @@ the model will be used for \code{data}, if available in \code{model}.}
 \item{n_draws}{positive integer; number of response replicates to generate
 at the fitted parameters. Required; coefficient chains are not used.}
 
-\item{seed}{numeric; a random seed for the simulations.}
+\item{seed}{numeric or \code{NULL}; seed for the complete sampling operation.
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.}
 
 \item{weights}{numeric; response sampling weights for GAM methods. An
 explicit vector overrides the fitting weights; a single value applies to

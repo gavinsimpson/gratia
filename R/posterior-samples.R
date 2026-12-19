@@ -23,7 +23,6 @@
 #'   effects. Response samplers draw new effects before sampling responses.
 #'   Smoothing parameters and dispersion remain fixed. Only ordinary [mgcv::gam()]
 #'   and [mgcv::bam()] fits with a scalar response mean are supported.
-#' @param seed numeric; a random seed for the simulations.
 #' @param frequentist logical; `TRUE` to use the frequentist covariance matrix of
 #'   the parameter estimators, `FALSE` to use the Bayesian posterior
 #'   covariance matrix of the parameters.
@@ -1040,8 +1039,6 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
 ) {
   training <- is.null(data)
   model <- with_model_envir(model, envir)
-  if (is.null(marginalise) &&
-      !exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) runif(1)
   had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
   if (!is.null(seed)) {
     if (had_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv)

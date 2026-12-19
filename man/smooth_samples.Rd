@@ -58,7 +58,9 @@ matrix determines the count; an explicit count must agree with its rows.}
 chain, or the chain mapping in supplied draws. \code{n_draws} must be divisible by
 \code{chains}. Burn-in is applied separately to each MH chain.}
 
-\item{seed}{numeric; a random seed for the simulations.}
+\item{seed}{numeric or \code{NULL}; seed for the complete sampling operation.
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.}
 
 \item{method}{character; which method should be used to draw samples from
 the posterior distribution. \code{"gaussian"} uses a Gaussian (Laplace)

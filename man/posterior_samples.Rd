@@ -101,7 +101,9 @@ passed on to the relevant \code{\link[stats:simulate]{stats::simulate()}} method
 Required when generating draws. With \code{method = "user"}, the supplied
 matrix determines the count; an explicit count must agree with its rows.}
 
-\item{seed}{numeric; a random seed for the simulations.}
+\item{seed}{numeric or \code{NULL}; seed for the complete sampling operation.
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.}
 
 \item{conditioning}{character or \code{NULL}; mixed-model conditioning mode;
 see \link{diagnostic_support}.}

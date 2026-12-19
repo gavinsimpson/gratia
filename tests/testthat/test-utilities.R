@@ -599,9 +599,9 @@ test_that("rtw() matches native simulation for fitted twlss() parameters", {
   # This shared fit has intercept-only power and dispersion predictors.
   expect_equal(power, rep(power[[1L]], nrow(fit)), ignore_attr = TRUE)
   expect_equal(dispersion, rep(dispersion[[1L]], nrow(fit)), ignore_attr = TRUE)
-  expected <- with_seed(123, mgcv::rTweedie(fit[, 1],
+  expected <- withr::with_seed(123, mgcv::rTweedie(fit[, 1],
     p = power[[1L]], phi = dispersion[[1L]]))
-  actual <- with_seed(123, rtw(fit[, 1], power, dispersion))
+  actual <- withr::with_seed(123, rtw(fit[, 1], power, dispersion))
   expect_equal(actual, expected, tolerance = 1e-12)
 })
 
