@@ -93,6 +93,10 @@
   and families separate panels in conditional plots. Curves and ribbons no
   longer join values from different quantities.
 
+* `smooth_estimates()` and `smooth_data()` keep full precision for the
+  third and later coordinates of a smooth. Rounding before prediction could
+  merge distinct slices or move them outside the observed range.
+
 # gratia 0.12.1
 
 ## CRAN submission

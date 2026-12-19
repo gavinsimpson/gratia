@@ -336,7 +336,7 @@ comparison_surface_difference <- function(object, pair, auxiliary = NULL) {
       rows <- ggplot2::vars(!!!rlang::syms(conditioning))
       cols <- if (show == "models") vars(.data$.model) else vars()
       facet <- facet_grid(rows = rows, cols = cols,
-        labeller = ggplot2::labeller(.rows = ggplot2::label_both,
+        labeller = ggplot2::labeller(.rows = smooth_slice_label_both,
           .cols = ggplot2::label_value))
     }
     if (!is.null(boundary) && length(conditioning)) {

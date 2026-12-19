@@ -643,6 +643,38 @@ surface_fill_limits <- function(values, symmetric = TRUE, ylim = NULL) {
   )
 }
 
+# Shorten slice labels only when the displayed values remain distinct.
+smooth_slice_labels <- structure(function(labels) {
+  lapply(labels, function(x) {
+    if (!is.numeric(x)) return(as.character(x))
+    short <- as.character(round(x, 3))
+    distinct <- !duplicated(x)
+    if (!anyDuplicated(short[distinct])) return(short)
+    for (digits in 4:17) {
+      text <- format(x, digits = digits, trim = TRUE)
+      if (!anyDuplicated(text[distinct])) break
+    }
+    text
+  })
+}, class = "labeller")
+
+# With as.table = FALSE ggplot2 converts the numeric row variable to a
+# reversed factor. Recover its values for formatting only.
+numeric_slice_rows <- function(labeller) {
+  force(labeller)
+  structure(function(labels) {
+    if (identical(attr(labels, "type"), "rows")) {
+      labels[[1L]] <- as.numeric(as.character(labels[[1L]]))
+    }
+    labeller(labels)
+  }, class = "labeller")
+}
+
+smooth_slice_label_both <- structure(function(labels) {
+  labels[] <- smooth_slice_labels(labels)
+  prefix_label_both(labels)
+}, class = "labeller")
+
 #' @importFrom ggplot2 ggplot geom_point geom_raster geom_contour aes
 #'   expand_limits labs guides guide_colourbar theme facet_wrap
 #' @importFrom grid unit
@@ -702,7 +734,8 @@ surface_fill_limits <- function(values, symmetric = TRUE, ylim = NULL) {
     continuous_fill = continuous_fill, contour = contour,
     contour_labels = contour_labels, contour_col = contour_col,
     n_contour = n_contour, angle = angle,
-    facet = facet_wrap(vars(.data[[variables[3]]])), coord = coord,
+    facet = facet_wrap(vars(.data[[variables[3]]]), labeller = smooth_slice_labels),
+    coord = coord,
     facet_vars = variables[3], surface_support = surface_support
   )
 }
@@ -757,6 +790,8 @@ surface_fill_limits <- function(values, symmetric = TRUE, ylim = NULL) {
   )
   # Observations are not assigned to slices: adding them would create facets.
   coord <- if (inherits(object, "isotropic_smooth")) coord_equal() else NULL
+  rows_factor <- is.factor(object[[variables[3]]])
+  labeller <- if (rows_factor) smooth_slice_labels else numeric_slice_rows(smooth_slice_labels)
   prepare_surface_plot(object,
     x_var = variables[1], y_var = variables[2], surface = surface, surface_3d = surface_3d,
     ci_3d = ci_3d, ci_3d_alpha = ci_3d_alpha, ci_3d_col = ci_3d_col,
@@ -767,7 +802,7 @@ surface_fill_limits <- function(values, symmetric = TRUE, ylim = NULL) {
     n_contour = n_contour, angle = angle,
     facet = facet_grid(rows = vars(.data[[variables[3]]]),
       cols = vars(.data[[variables[4]]]),
-      as.table = is.factor(object[[variables[3]]])), coord = coord,
+      labeller = labeller, as.table = rows_factor), coord = coord,
     facet_vars = variables[3:4], surface_support = surface_support
   )
 }

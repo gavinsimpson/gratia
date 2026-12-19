@@ -2014,3 +2014,9 @@ interval_domain_fixture <- function(grouped = FALSE) {
     } else mgcv::gam(y ~ 1, data = d, family = Gamma())
   })
 }
+
+delayedAssign("small_slice_model", {
+  d <- su_eg1
+  d$x2 <- (1 + 3 * d$x2) / 10000
+  gam(y ~ te(x0, x1, x2, k = c(3, 3, 3)), data = d, method = "REML")
+})
