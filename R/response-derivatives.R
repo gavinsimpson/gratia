@@ -45,6 +45,9 @@ prepare_response_derivative_data <- function(object, focal, data, n, eps,
       }
       variables <- union(variables, intersect(index_variables, names(data)))
     }
+    # The shifted rows are new predictor values, even if supplied as a
+    # fitted model frame. Its terms still describe the original response.
+    attr(data, "terms") <- NULL
     data <- data |>
       select(all_of(variables)) |>
       rename(.x = all_of({{ focal }}))

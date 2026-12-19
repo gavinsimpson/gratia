@@ -29,7 +29,7 @@ sampling_target <- function(model, block_size = 10000L, dense_limit = 5e6,
     stop("Cannot recover the fitted negative binomial shape.", call. = FALSE)
   }
   S <- sampling_target_penalty(model, "gratia")
-  model <- model_used_rows(model)
+  model <- ordinary_bam_design(model_used_rows(model))
   y <- as.numeric(model$y)
   w <- model$prior.weights %||% rep(1, length(y))
   offset <- model$offset %||% rep(0, length(y))

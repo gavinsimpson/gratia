@@ -277,8 +277,10 @@
 
   data <- prepare_smooth_data(model, smooths[[i]], data)
   attr(data, "gratia.evaluated") <- TRUE
+  smooth <- smooths[[i]]
+  if (!is.null(model$dinfo)) smooth <- discrete_smooth_order(smooth)
   tbl <- gratia::tidy_basis(
-    smooths[[i]],
+    smooth,
     at = data, coefs = betas, envir = model_envir(model)
   )
 

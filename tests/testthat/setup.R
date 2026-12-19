@@ -1953,3 +1953,23 @@ bounded_rail_fit <- function() {
   shared_test_fixture("bounded-rail", mgcv::gam(travel ~ s(Rail, bs = "re"),
     data = nlme::Rail, min.sp = 5, method = "REML"))
 }
+
+# The first 12 rows cover every pair of factor levels. Each pair has its
+# own intercept or slope, with independent Gaussian observation errors.
+crossed_bam_fixture <- function(discrete, slope = FALSE) {
+  shared_test_fixture(paste("crossed-bam", discrete, slope), {
+    withr::with_seed(387, {
+      d <- expand.grid(a = factor(letters[1:3]), b = factor(LETTERS[1:4]),
+        replicate = 1:20)
+      effect <- as.numeric(d$a) * as.numeric(d$b)
+      if (slope) {
+        d$x <- runif(nrow(d), .1, 1)
+        d$y <- effect * d$x + rnorm(nrow(d))
+        mgcv::bam(y ~ s(x, a, b, bs = "re"), data = d, discrete = discrete)
+      } else {
+        d$y <- effect + rnorm(nrow(d))
+        mgcv::bam(y ~ s(a, b, bs = "re"), data = d, discrete = discrete)
+      }
+    })
+  })
+}

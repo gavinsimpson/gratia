@@ -32,6 +32,10 @@
   bounds on smoothing penalties set by `min.sp`. They report an error if the
   fitted bounds cannot be recovered safely.
 
+* For crossed random effects fitted by `mgcv::bam()` with `discrete = TRUE`,
+  `basis()`, `response_derivatives()`, `ale()` and Metropolis–Hastings sampling
+  now match coefficients to the correct combinations of factor levels.
+
 # gratia 0.12.1
 
 ## CRAN submission
