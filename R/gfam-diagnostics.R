@@ -355,6 +355,9 @@ gfam_qq <- function(model, n, type, method, level = 0.9, detrend = FALSE,
       n < 1L || n != trunc(n)) {
     stop("The number of reference samples must be a positive integer.", call. = FALSE)
   }
+  if (type %in% c("response", "pearson")) {
+    check_distribution_residual_moments(response_distribution(model), type)
+  }
   context <- gfam_diagnostic_context(model)
   if (!isTRUE(by_family)) {
     return(gfam_qq_reference(context, n, type, method, level, detrend))

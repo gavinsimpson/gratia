@@ -717,11 +717,16 @@ qq_uniform <- function(model, n = 10,
   model <- model_used_rows(model)
   check_gfam_appraise(model)
   by_family <- diagnostic_by_family(model, "response", by_family)
-  fit <- response_distribution(model)$mean %||% fitted(model)
+  distribution <- response_distribution(model)
+  if (!distribution_moment_available(distribution, "mean")) {
+    stop("Observed versus fitted values require a finite response mean. ",
+      distribution$moment_reason, call. = FALSE)
+  }
+  fit <- distribution$mean %||% fitted(model)
   fit <- restore_model_rows(fit, original)
   ## handle case where fitted is a matrix; extended.families
   ##   - the needs to be more involved as what about mvn or multinom families
-  mv_y <- is.matrix(response_distribution(model)$mean) ||
+  mv_y <- is.matrix(distribution$mean) ||
     family_name(model) %in% multivariate_y()
   if (NCOL(fit) > 1L) {
     fit <- if (mv_y) {
@@ -757,7 +762,7 @@ qq_uniform <- function(model, n = 10,
     title <- "Observed vs fitted values"
   }
   if (missing(subtitle)) {
-    subtitle <- diagnostic_reference_description(response_distribution(model),
+    subtitle <- diagnostic_reference_description(distribution,
       paste("Family:", family(model)[["family"]]))
   }
 

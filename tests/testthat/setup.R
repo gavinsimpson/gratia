@@ -970,6 +970,14 @@ withr::with_seed(269272, {
   gfam_model <- gam(cbind(y, family_id) ~ group + s(x, k = 5) + offset(off),
     data = gfam_data, weights = weight, method = "REML",
     family = gfam(list(binomial(), gaussian(), poisson())))
+  delayedAssign("gfam_scat_model", {
+    d <- subset(gfam_data, family_id > 1L)
+    d$family_id <- d$family_id - 1L
+    rows <- d$family_id == 1L
+    d$y[rows] <- withr::with_seed(437, .5 + .4 * d$x[rows] + .3 * rt(sum(rows), df = .7))
+    gam(cbind(y, family_id) ~ group + x, data = d, method = "REML",
+      family = mgcv::gfam(list(mgcv::scat(min.df = .1), poisson())))
+  })
   gfam_bam <- bam(cbind(y, family_id) ~ group + s(x, k = 5) + offset(off),
     data = gfam_data, weights = weight, method = "fREML", discrete = TRUE,
     family = gfam(list(binomial(), gaussian(), poisson())))

@@ -170,3 +170,32 @@ test_that("dependent model references use the joint generator across fitters", {
     n_simulate = 3, seed = 2), "joint")
   expect_match(p$labels$subtitle, "Method: simulate")
 })
+
+test_that("scaled t diagnostics require only the moments they use", {
+  for (df in c(.5, 1, 1.5, 2, 3)) {
+    m <- response_scat_fixture(df)
+    expect_true(all(is.finite(quantile_residuals(m, type = "pit"))))
+    expect_true(all(is.finite(quantile_residuals(m, type = "quantile"))))
+    if (df <= 1) {
+      expect_error(observed_fitted_plot(m), "finite response mean.*df > 1")
+      expect_error(diagnostic_data(m, type = "response"), "finite response mean")
+    } else {
+      expect_equal(observed_fitted_plot(m)$data$fitted, unname(fitted(m)))
+    }
+    if (df <= 2) {
+      expect_error(diagnostic_data(m, type = "pearson"), "df > 2")
+    } else {
+      expect_true(all(is.finite(diagnostic_data(m, type = "pearson")$data$residuals)))
+    }
+  }
+})
+
+test_that("grouped QQ diagnostics check the moments of each component", {
+  if (!exists("gfam_model")) skip("mgcv has no grouped family support")
+  m <- gfam_scat_model
+  for (by_family in c(TRUE, FALSE)) {
+    expect_error(qq_plot(m, type = "pearson", by_family = by_family), "df > 2")
+    expect_error(worm_plot(m, type = "pearson", by_family = by_family), "df > 2")
+  }
+  expect_s3_class(qq_plot(m, type = "quantile", seed = 12), "ggplot")
+})

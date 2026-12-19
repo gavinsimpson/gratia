@@ -49,6 +49,10 @@
   simulate on the retained rows and restore missing positions once. Previously
   the weights and simulated responses could have different lengths.
 
+* Diagnostics for `mgcv::scat()` now require more than one degree of freedom
+  for a finite mean and more than two for Pearson residuals. PIT and quantile
+  residuals remain available at lower degrees of freedom.
+
 # gratia 0.12.1
 
 ## CRAN submission
