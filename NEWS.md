@@ -46,6 +46,10 @@
   generators across replications for common GAM families in scalable mode.
   The returned plot no longer keeps the model and sampler in its mappings.
 
+* `posterior_samples()` now groups fitted rows by draw once when simulating
+  responses with AR(1) errors. This avoids scanning all draws for each
+  replicated response vector.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or

@@ -650,8 +650,9 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
     )
   }
   response <- rep(NA_real_, nrow(fitted))
-  for (draw in unique(fitted$.draw)) {
-    positions <- which(fitted$.draw == draw)
+  # Generate responses in order of first appearance, even for interleaved draws.
+  id <- match(fitted$.draw, unique(fitted$.draw))
+  for (positions in split(seq_along(id), id)) {
     index <- match(fitted$.row[positions], rows)
     valid <- which(!is.na(index) & !is.na(fitted$.fitted[positions]))
     values <- distribution$rd()
