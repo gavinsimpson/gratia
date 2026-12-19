@@ -138,6 +138,43 @@ delayedAssign("su_m_factor_by_x2", gam(y ~ fac + s(x2, by = fac),
   data = su_eg4, method = "REML"
 ))
 
+delayedAssign("su_m_difference_columns", {
+  d <- su_eg4
+  levels(d$fac) <- c("1", "10", "2:3")
+  contrasts(d$fac) <- contr.treatment(levels(d$fac))
+  d$y <- d$y + 3 * as.integer(d$fac) * d$x1
+  gam(y ~ fac * x1 + s(x0, by = fac, k = 6) + s(x2, by = fac, k = 6),
+    data = d, method = "REML")
+})
+
+delayedAssign("su_m_difference_sum_contrasts", {
+  d <- su_eg4
+  levels(d$fac) <- c("A", "B", "C")
+  contrasts(d$fac) <- contr.sum(nlevels(d$fac))
+  gam(y ~ fac + s(x2, by = fac, k = 6), data = d, method = "REML")
+})
+
+delayedAssign("su_m_difference_scale", {
+  d <- su_eg4
+  group <- as.integer(d$fac)
+  noise <- withr::with_seed(449, rnorm(nrow(d), sd = exp(0.3 * group + d$x2 / 2)))
+  d$y <- group + sin(5 * d$x2) + noise
+  gam(list(y ~ fac + s(x2, by = fac, bs = "cr", k = 6),
+    ~ fac + s(x2, by = fac, bs = "cr", k = 6)),
+    data = d, family = gaulss(), method = "REML")
+})
+
+delayedAssign("su_m_difference_ordered", {
+  d <- su_eg4
+  d$fac <- ordered(d$fac, levels = c("3", "1", "2"))
+  gam(y ~ fac + s(x2, by = fac, k = 6), data = d, method = "REML")
+})
+
+delayedAssign("su_m_difference_ordered_call", {
+  gam(y ~ ordered(fac) + s(x2, by = ordered(fac), k = 6),
+    data = su_eg4, method = "REML")
+})
+
 delayedAssign("su_m_su_eg4", gam(y ~ s(x0) + s(x1) + s(x2, by = fac),
   data = su_eg4, method = "REML"
 ))

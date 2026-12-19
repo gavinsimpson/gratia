@@ -95,12 +95,14 @@ tube_derivative_intervals <- function(results, tasks, model, level, domain, cont
   results
 }
 
-tube_difference_intervals <- function(results, tasks, model, smooths, data,
-                                      by_var, level, domain, control) {
+tube_difference_intervals <- function(results, tasks, columns, model, smooths,
+                                      data, by_var, level, domain, control,
+                                      parametric) {
   tube_check_model(model)
   records <- vector("list", length(results))
   for (i in seq_along(results)) {
     task <- tasks[[i]]
+    pair_cols <- columns[[i]]
     d <- results[[i]]$data
     candidates <- smooths[vapply(smooths, function(sm) {
       by_level(sm) %in%
@@ -111,15 +113,15 @@ tube_difference_intervals <- function(results, tasks, model, smooths, data,
     }
     coordinate <- candidates[[1L]]$term[1L]
     resolved <- tube_domain(domain, coordinate, d[[coordinate]])
-    columns <- match(names(task$coefs), names(stats::coef(model)))
     # Inspect terms as well as returned rows: one evaluation point cannot
     # reveal a group slope that varies elsewhere in the coverage interval.
-    tube_check_contrast_terms(model, columns, candidates, coordinate)
+    tube_check_contrast_terms(model, pair_cols, candidates, coordinate,
+      parametric)
     basis <- lapply(candidates, function(sm) {
       template <- data[data[[by_var]] == by_level(sm), , drop = FALSE]
       list(
         basis = tube_basis(model, sm, template, resolved$interval),
-        positions = match(smooth_coef_indices(sm), columns),
+        positions = match(smooth_coef_indices(sm), pair_cols),
         sign = if (by_level(sm) == task$f1) 1 else -1
       )
     })
@@ -127,7 +129,7 @@ tube_difference_intervals <- function(results, tasks, model, smooths, data,
       cli::cli_abort("Tube contrast coefficients do not match the selected smooths.")
     }
     evaluate_smooths <- function(x, deriv = 0L) {
-      out <- matrix(0, length(x), length(columns))
+      out <- matrix(0, length(x), length(pair_cols))
       for (b in basis) {
         out[, b$positions] <- out[, b$positions, drop = FALSE] +
           b$sign * b$basis$evaluate(x, deriv)
@@ -163,26 +165,32 @@ tube_difference_intervals <- function(results, tasks, model, smooths, data,
   results
 }
 
-tube_check_contrast_terms <- function(model, columns, smooths, coordinate) {
-  variables <- all.vars(str2lang(coordinate))
-  parametric <- columns[columns <= model$nsdf]
-  if (length(parametric)) {
-    if (!is.numeric(model$assign) || !inherits(model$pterms, "terms")) {
-      cli::cli_abort("Cannot verify constant group contributions for this model; use simulation instead.")
-    }
-    ids <- unique(model$assign[parametric])
-    labels <- attr(model$pterms, "term.labels")[ids[ids > 0L]]
-    varying <- vapply(labels, function(term) {
-      any(all.vars(str2lang(term)) %in% variables)
-    }, logical(1))
-    if (any(varying)) {
-      cli::cli_abort("Tube differences require group contributions that are constant along the smooth coordinate; use simulation for group slopes.")
-    }
+tube_check_contrast_terms <- function(model, columns, smooths, coordinate,
+                                     parametric) {
+  variables <- all.vars(term_expression(coordinate, model))
+  smooth_cols <- lapply(model$smooth, smooth_coef_indices)
+  known <- c(unlist(smooth_cols, use.names = FALSE),
+    unlist(parametric, use.names = FALSE))
+  if (any(!columns %in% known)) {
+    cli::cli_abort("Cannot verify constant group contributions for this model; use simulation instead.")
+  }
+  included <- vapply(parametric, function(cols) any(cols %in% columns),
+    logical(1))
+  varying <- vapply(names(parametric)[included], function(term) {
+    any(all.vars(term_expression(term, model)) %in% variables)
+  }, logical(1))
+  if (any(varying)) {
+    cli::cli_abort("Tube differences require group contributions that are constant along the smooth coordinate; use simulation for group slopes.")
   }
   selected <- unlist(lapply(smooths, smooth_coef_indices))
-  for (sm in model$smooth) {
-    extra <- setdiff(intersect(smooth_coef_indices(sm), columns), selected)
-    if (length(extra) && any(unlist(lapply(sm$term, function(term) all.vars(str2lang(term)))) %in% variables)) {
+  for (i in seq_along(model$smooth)) {
+    extra <- setdiff(intersect(smooth_cols[[i]], columns), selected)
+    if (!length(extra)) next
+    terms <- smooth_variable(model$smooth[[i]])
+    dependencies <- unlist(lapply(terms, function(term) {
+      all.vars(term_expression(term, model))
+    }), use.names = FALSE)
+    if (any(dependencies %in% variables)) {
       cli::cli_abort("Tube differences require additional smooth contributions to be constant along the smooth coordinate; use simulation instead.")
     }
   }
