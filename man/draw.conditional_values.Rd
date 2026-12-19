@@ -77,7 +77,8 @@ geomtextpath is unavailable, the contour lines are drawn without labels.}
 \description{
 Curves show predictions and intervals. Grouped numeric conditions show a
 surface, with predictions mapped to fill and, for \code{surface = "3d"}, height.
-Remaining conditions create separate facets. Flat surfaces show estimates;
+Remaining conditions create separate facets, as do distinct distribution
+parameters, categories, responses or families. Flat surfaces show estimates.
 \code{ci_3d = TRUE} adds the returned lower and upper interval surfaces in 3D.
 }
 \section{Label layout}{

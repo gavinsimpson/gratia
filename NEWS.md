@@ -89,6 +89,10 @@
   factor levels such as `"c"` as values even when a function has the same
   name. A single comparison level no longer selects every pair.
 
+* `draw()` now gives distinct distribution parameters, categories, responses
+  and families separate panels in conditional plots. Curves and ribbons no
+  longer join values from different quantities.
+
 # gratia 0.12.1
 
 ## CRAN submission
