@@ -62,6 +62,10 @@
   scale residuals by the inverse square root of the precision weights.
   Observations in the same group still share each simulated group effect.
 
+* Conditional `posterior_samples()` for glmmTMB now restores fixed and
+  shared coefficients from the fitted parameter map before computing the
+  mean, dispersion and zero-inflation probability.
+
 # gratia 0.12.1
 
 ## CRAN submission

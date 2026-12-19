@@ -1818,6 +1818,20 @@ glmmtmb_gaussian_fixture <- function() {
   })
 }
 
+glmmtmb_mapped_fixture <- function(fixed = c("dispersion", "slope")) {
+  fixed <- match.arg(fixed)
+  shared_test_fixture(paste("glmmtmb-mapped", fixed, sep = ":"), {
+    d <- log_lik_test_data()
+    if (fixed == "dispersion") {
+      glmmTMB::glmmTMB(y ~ 1, data = d, start = list(betadisp = log(.2)),
+        map = list(betadisp = factor(NA)))
+    } else {
+      glmmTMB::glmmTMB(y ~ x, data = d, start = list(beta = c(0, .4)),
+        map = list(beta = factor(c(1, NA))))
+    }
+  })
+}
+
 log_lik_test_data <- function() {
   withr::with_seed(278, {
     d <- data.frame(x = seq(-1, 1, length.out = 72),

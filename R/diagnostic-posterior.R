@@ -468,10 +468,8 @@ diagnostic_posterior_sampler.glmmTMB <- function(model, n, seed = NULL,
     if (is.null(X) || !ncol(X)) X <- native[[paste0(x, "S")]]
     Z <- native[[z]]
     out <- rep_len(native[[offset]] %||% 0, nrow(model$frame))
-    fi <- which(names(p) == fixed)
-    ri <- which(names(p) == random)
-    if (length(fi)) out <- out + as.numeric(X %*% draw[fi])
-    if (length(ri)) out <- out + as.numeric(Z %*% draw[ri])
+    if (length(draw[[fixed]])) out <- out + as.numeric(X %*% draw[[fixed]])
+    if (length(draw[[random]])) out <- out + as.numeric(Z %*% draw[[random]])
     out
   }
   y <- stats::model.response(model$frame)
@@ -487,12 +485,15 @@ diagnostic_posterior_sampler.glmmTMB <- function(model, n, seed = NULL,
         response <- response / (trials + as.numeric(trials == 0))
       return(diagnostic_response_table(response, i, rows = rows))
     }
+    # parfull contains only free entries. Let TMB expand fixed and shared
+    # coefficients in the fitted order before applying the design matrices.
+    draw <- model$obj$env$parList(par = draw)
     mu <- fam$linkinv(component(draw, "beta", "b", "X", "Z", "offset"))
     eta_disp <- component(draw, "betadisp", "bdisp", "Xdisp", "Zdisp", "dispoffset")
     # glmmTMB >= 1.1.15 models log residual SD for Gaussian responses.
     # Its Gamma dispersion predictions are 1/sqrt(shape).
     phi <- exp(eta_disp * if (fam$family == "Gamma") -0.5 else 1)
-    zprob <- if (any(names(p) == "betazi") || any(names(p) == "bzi"))
+    zprob <- if (length(draw$betazi) || length(draw$bzi))
       stats::plogis(component(draw, "betazi", "bzi", "Xzi", "Zzi", "zioffset")) else 0
     distribution <- glmmtmb_response_distribution(fam$family, mu, phi,
       trials = trials, power = power, zprob = zprob)
