@@ -109,12 +109,12 @@ and for simulation with \code{method = "user"}, which uses all supplied draws.}
 \item{seed}{integer or \code{NULL}; seed for posterior simulation or delta-method
 simultaneous calibration. An explicit seed preserves the caller's RNG state.
 With \code{NULL}, delta-method calibration advances the current RNG state;
-posterior simulation follows \code{\link[=fitted_samples]{fitted_samples()}} seed handling.}
+posterior simulation follows \code{\link[=post_draws]{post_draws()}} seed handling.}
 
 \item{n_cores}{integer; number of cores used by \code{\link[mvnfast:rmvn]{mvnfast::rmvn()}} for
-delta-method simultaneous calibration, or passed to \code{\link[=fitted_samples]{fitted_samples()}}.}
+delta-method simultaneous calibration, or passed to \code{\link[=post_draws]{post_draws()}}.}
 
-\item{method}{character; posterior sampler used by \code{\link[=fitted_samples]{fitted_samples()}}.
+\item{method}{character; posterior sampler used by \code{\link[=post_draws]{post_draws()}}.
 \code{"gaussian"} uses the Gaussian posterior approximation; \code{"mh"} uses
 Metropolis-Hastings; \code{"user"} uses supplied coefficient draws. \code{"inla"}
 is reserved by the sampling machinery but is not implemented.}
@@ -177,8 +177,9 @@ subtraction. Shared terms can therefore affect response-scale differences
 even when they cancel on the link scale.
 
 Intervals describe uncertainty in conditional mean differences, not observation
-noise. Simulation uses \code{\link[=fitted_samples]{fitted_samples()}} once for the entire prediction
-grid, retaining dependence between predictions by subtracting within draws.
+noise. Simulation uses \code{\link[=post_draws]{post_draws()}} once for the entire prediction grid.
+Each block of conditioning values uses the same draws for every group.
+Predictions are subtracted within draws to retain their dependence.
 The estimate is always the difference of fitted predictions. Pointwise
 simulation intervals need not be centred on this estimate.
 

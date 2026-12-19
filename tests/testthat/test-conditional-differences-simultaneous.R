@@ -71,6 +71,40 @@ test_that("response simulation calibrates paired draws about the fitted differen
   }
 })
 
+test_that("simulated contrasts retain paired endpoints across prediction batches", {
+  m <- conditional_difference_fixture(poisson())$model
+  betas <- generate_draws(m, n_draws = 1001L, seed = 43, mvn_method = "mgcv")
+  x <- seq(.1, .9, length.out = 40L)
+  level <- .925
+  # Three groups at 40 points in both strata exceed 100,000 predictions.
+  compare <- function(grid, interval) {
+    conditional_differences(m, by = "a", condition = list(x = grid, "b", exposure = 1.5),
+      uncertainty = "simulation", method = "user", draws = betas,
+      ci_level = level, interval = interval, simultaneous_scope = "all")
+  }
+  point <- compare(x, "confidence")
+  expect_equal(nrow(point), 3L * length(x) * 2L)
+  endpoints <- conditional_difference_endpoints(point, m)
+  # Evaluate all draws at once, keeping the offset on the link scale.
+  means <- function(data) {
+    X <- predict(m, newdata = data, type = "lpmatrix")
+    exp(X %*% t(betas) + log(data$exposure))
+  }
+  differences <- means(endpoints$a) - means(endpoints$b)
+  limits <- apply(differences, 1L, quantile, probs = c(1 - level, 1 + level) / 2)
+  expect_equal(point$.lower_ci, unname(limits[1L, ]))
+  expect_equal(point$.upper_ci, unname(limits[2L, ]))
+
+  # Reversing the grid must leave each draw's maximum over all pairs unchanged.
+  centre <- as.numeric(predict(m, endpoints$a, type = "response") -
+    predict(m, endpoints$b, type = "response"))
+  se <- apply(differences, 1L, sd)
+  maxima <- apply(abs((differences - centre) / se), 2L, max)
+  critical <- quantile(maxima, level, type = 8, names = FALSE)
+  joint <- compare(rev(x), "simultaneous")
+  expect_equal(joint$.crit, rep(critical, nrow(point)))
+})
+
 test_that("pointwise results and identity-link equivalence are preserved", {
   f <- conditional_difference_fixture()
   for (uncertainty in c("delta", "simulation")) {
@@ -176,6 +210,14 @@ test_that("joint groups and incomplete strata retain coverage membership", {
     expect_true(all(all$.crit >= cd$.crit))
     expect_equal(all$.diff, cd$.diff)
   }
+  # The A and B contrast spans both strata. C has matches only in one.
+  grid <- conditional_differences(m, "a", c("x", "b"), complete = FALSE,
+    n_vals = 40, uncertainty = "simulation", n_sim = 1001, seed = 3,
+    interval = "simultaneous")
+  expect_equal(nrow(grid), 160L)
+  expect_true(all(is.finite(grid$.crit)))
+  expect_equal(length(unique(grid$.crit[grid$.contrast == 1L])), 1L)
+  expect_false(any(grid$b == "high" & grid$.level_2 == "C"))
 })
 
 test_that("simultaneous validation and RNG handling apply to both uncertainty methods", {

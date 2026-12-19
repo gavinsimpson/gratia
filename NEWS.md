@@ -38,6 +38,10 @@
   time. Gaussian rootograms reuse the cumulative probabilities at shared
   bin boundaries.
 
+* `conditional_differences()` now simulates groups together in blocks of
+  conditioning values. This avoids storing a table of every fitted draw
+  while retaining exact pointwise quantiles and simultaneous bands.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or
