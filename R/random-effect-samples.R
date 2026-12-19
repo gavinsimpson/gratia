@@ -194,14 +194,26 @@ random_effect_block <- function(def, data, require_groups = TRUE) {
     variance = rowSums((B %*% def$covariance) * B))
 }
 
-random_effect_block_draws <- function(block, n) {
+random_effect_draw_setup <- function(block) {
+  # Group numbers must follow first appearance to preserve seeded results.
+  groups <- unique(block$group)
+  index <- match(block$group, groups)
+  rows <- if (ncol(block$B) > 1L) split(seq_along(index), index)
+  list(root = chol(block$covariance), index = index, rows = rows,
+    n_groups = length(groups))
+}
+
+random_effect_block_draws <- function(block, n, setup = random_effect_draw_setup(block)) {
   B <- block$B
+  if (ncol(B) == 1L) {
+    coefficients <- matrix(stats::rnorm(n * setup$n_groups) * setup$root[1L],
+      nrow = setup$n_groups, ncol = n, byrow = TRUE)
+    return(coefficients[setup$index, , drop = FALSE] * B[, 1L])
+  }
   out <- matrix(0, nrow(B), n)
-  for (g in unique(block$group)) {
-    rows <- which(block$group == g)
-    coefficients <- matrix(stats::rnorm(n * ncol(B)), n, ncol(B)) %*%
-      chol(block$covariance)
-    out[rows, ] <- B[rows, , drop = FALSE] %*% t(coefficients)
+  for (rows in setup$rows) {
+    coefficients <- matrix(stats::rnorm(n * ncol(B)), n, ncol(B)) %*% setup$root
+    out[rows, ] <- tcrossprod(B[rows, , drop = FALSE], coefficients)
   }
   out
 }
@@ -487,11 +499,13 @@ marginal_response_values <- function(context, betas, weights = NULL) {
   rd <- missing_safe_rd(choose_rd_fun(context$model))
   wt <- lss_sampling_weights(context, weights)
   values <- matrix(NA_real_, nrow(context$X), n)
+  setups <- lapply(context$blocks, random_effect_draw_setup)
   # Draw one joint effect per term and group for each replicate.
   for (i in seq_len(n)) {
     eta <- as.numeric(lss_predictors(context, betas[i, ]))
-    for (block in context$blocks)
-      eta <- eta + as.numeric(random_effect_block_draws(block, 1L))
+    for (j in seq_along(context$blocks)) {
+      eta <- eta + as.numeric(random_effect_block_draws(context$blocks[[j]], 1L, setups[[j]]))
+    }
     values[, i] <- rd(mu = context$family$linkinv(eta), wt = wt,
       scale = context$model$sig2 %||% summary(context$model)$dispersion)
   }

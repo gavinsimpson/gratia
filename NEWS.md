@@ -6,6 +6,12 @@
   (`#344054`) at 42% opacity so the bounds are easier to see against the
   default grey background (#448).
 
+## Performance improvements
+
+* `random_effect_samples()` now groups rows and factors each covariance
+  matrix once. Marginal response simulations reuse these calculations across
+  draws, preserving the order of the random effects.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or
