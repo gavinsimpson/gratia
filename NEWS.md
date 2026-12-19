@@ -16,6 +16,10 @@
   by their fitted power once. This reduces repeated searches when the power
   varies between observations.
 
+* `log_lik()` and leave-one-out calculations now evaluate common response
+  densities for many coefficient draws at once. `fitted_samples()` builds
+  prediction tables in batches when a design matrix is available.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or
