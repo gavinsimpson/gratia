@@ -101,6 +101,10 @@
   alias `freq` for both delta intervals and Gaussian simulation. Previously
   the delta method ignored `frequentist` and simulation rejected `freq`.
 
+* `log_lik()` now evaluates binomial log probabilities directly from the
+  linear predictor for standard links. This preserves extreme tail
+  probabilities, trial counts and replication weights.
+
 # gratia 0.12.1
 
 ## CRAN submission

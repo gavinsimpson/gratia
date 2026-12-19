@@ -271,6 +271,47 @@ posterior_likelihood_mvn_R <- function(beta, d) {
   R
 }
 
+# Standard binomial inverse links can clip a probability before its log is
+# taken. Evaluate both tails on the log scale, including for grouped counts.
+binomial_log_mass <- function(f, success, trials, eta, mu) {
+  link <- f$link
+  if (!link %in% c("logit", "probit", "cauchit", "cloglog", "log") ||
+      !identical(body(f$linkinv), body(stats::make.link(link)$linkinv))) {
+    return(stats::dbinom(success, trials, mu, log = TRUE))
+  }
+  eta <- as.numeric(eta)
+  if (link == "cloglog") {
+    log_q <- -exp(eta)
+    log_p <- log1mexp(log_q)
+    log_p[eta < -36] <- eta[eta < -36]
+  } else if (link == "log") {
+    log_p <- eta
+    # Invalid probabilities must remain invalid even for all-success rows.
+    log_p[eta > 0] <- NaN
+    log_q <- log1mexp(log_p)
+  } else {
+    cdf <- switch(link, logit = stats::plogis, probit = stats::pnorm,
+      cauchit = stats::pcauchy)
+    log_p <- cdf(eta, log.p = TRUE)
+    log_q <- cdf(eta, lower.tail = FALSE, log.p = TRUE)
+  }
+  failure <- trials - success
+  # Use the smaller tail with dbinom() to avoid subtracting probabilities
+  # from one or cancelling large log terms for counts near the mode.
+  small <- pmin(log_p, log_q)
+  count <- ifelse(log_p <= log_q, success, failure)
+  value <- stats::dbinom(count, trials, exp(small), log = TRUE)
+  # Below the normal floating-point range, stay on the log scale. The
+  # opposite log probability is negligible even for large trial counts.
+  tiny <- which(small < log(.Machine$double.xmin))
+  if (length(tiny)) {
+    k <- count[tiny]
+    n <- rep_len(trials, length(value))[tiny]
+    value[tiny] <- lchoose(n, k) + ifelse(k == 0, 0, k * small[tiny])
+  }
+  value
+}
+
 posterior_likelihood_family <- function(f, y, eta, wt, scale) {
   ft <- family_type(f)
   mu <- family_prediction_parameters(f, eta)
@@ -372,7 +413,7 @@ posterior_likelihood_family <- function(f, y, eta, wt, scale) {
       # trial counts. The original model response is handled by preparation.
       trials <- attr(y, "gratia_trials") %||% wt
       replication <- ifelse(trials > 0, wt / trials, 0)
-      value <- replication * stats::dbinom(round(y * trials), round(trials), mu, log = TRUE)
+      value <- replication * binomial_log_mass(f, round(y * trials), round(trials), eta, mu)
       value[wt == 0] <- 0
       return(value)
     },
