@@ -53,7 +53,9 @@ chain, or the chain mapping in supplied draws. \code{n_draws} must be divisible 
 \item{diagnostics}{logical; calculate coefficient R-hat, effective sample
 sizes, and Monte Carlo standard errors using the optional posterior package.}
 
-\item{seed}{Optional random seed. The caller's random-number state is retained.}
+\item{seed}{numeric or \code{NULL}; seed for the complete sampling operation.
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.}
 
 \item{method}{One of \code{"gaussian"}, \code{"mh"} or \code{"user"}; see \code{\link[=post_draws]{post_draws()}}.}
 

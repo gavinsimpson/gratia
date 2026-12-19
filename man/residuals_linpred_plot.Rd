@@ -96,4 +96,8 @@ The default subtitle identifies the response family. Conditioning
 and field choices appear in the caption where relevant. Supply \code{caption}
 to replace this text, or \code{caption = ""} to omit it. The scalable version
 uses the same labels.
+
+For \code{\link[mgcv:multinom]{mgcv::multinom()}} fits with one residual per observation, the
+horizontal axis shows the log odds of category 1 relative to category 0.
+Surrogate residuals have separate panels for each category.
 }

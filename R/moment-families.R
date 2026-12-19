@@ -185,7 +185,7 @@ moment_family_values <- function(family, eta, scale, beta, scores = NULL) {
         stop("'scores' must supply one finite numeric score per category.", call. = FALSE)
       # Centre scores before computing powers to retain location accuracy.
       centre <- min(scores)
-      raw <- vapply(1:4, function(k) drop(p %*% (scores - centre)^k), numeric(n))
+      raw <- p %*% outer(scores - centre, 1:4, "^")
       ans <- moment_from_raw(raw)
       ans <- moment_summary(ans[, "mean"] + centre, ans[, "variance"],
         ans[, "skewness"], ans[, "excess_kurtosis"])

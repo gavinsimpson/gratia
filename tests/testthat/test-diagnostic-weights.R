@@ -1,3 +1,24 @@
+test_that("GLM diagnostics recover the fitted response when y is omitted", {
+  paired <- diagnostic_binomial_glm(TRUE)
+  omitted <- diagnostic_binomial_glm(FALSE)
+  expect_null(omitted$y)
+  gaussian <- m_glm
+  gaussian$y <- NULL
+  for (pair in list(list(paired, omitted), list(m_glm, gaussian))) {
+    a <- pair[[1L]]
+    b <- pair[[2L]]
+    expect_equal(observed_fitted_plot(b)$data, observed_fitted_plot(a)$data)
+    for (type in c("pit", "quantile")) {
+      expect_equal(quantile_residuals(b, type, seed = 5),
+        quantile_residuals(a, type, seed = 5))
+    }
+    for (type in c("response", "quantile")) {
+      expect_equal(diagnostic_data(b, type, seed = 5)$data,
+        diagnostic_data(a, type, seed = 5)$data)
+    }
+  }
+})
+
 test_that("diagnostics preserve base lm weights and missing rows", {
   withr::local_seed(42)
   d <- data.frame(x = runif(100), w = rep(c(0.5, 2), 50))

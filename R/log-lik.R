@@ -8,7 +8,6 @@
 #'   Defaults to 4000 when generating draws. Supplied draws determine their own
 #'   count; an explicit count must agree.
 #' @inheritParams post_draws
-#' @param seed Optional random seed. The caller's random-number state is retained.
 #' @param method One of `"gaussian"`, `"mh"` or `"user"`; see [post_draws()].
 #' @param draws A numeric matrix with one row per draw and one column per
 #'   coefficient, in fitted coefficient order. Used with `method = "user"`.
@@ -108,7 +107,7 @@ posterior_likelihood_prepare <- function(model, n = NULL, seed = NULL,
   layout <- sampling_resolve(n %||% if (method != "user") 4000L,
     sampling_args$chains, sampling_args$draws, method)
   n <- layout$n_draws
-  rows <- which(!is.na(model_row_map(model)))
+  rows <- ordered_model_rows(model, NROW(stats::model.frame(model)))$rows
   used <- model_used_rows(model)
   f <- stats::family(used)
   posterior_likelihood_check_family(f)

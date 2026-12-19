@@ -8,9 +8,26 @@ prepare_lm_diagnostics <- function(model) {
     stats::deviance(model) / stats::df.residual(model)
   if (is.null(model$prior.weights)) model$prior.weights <- diagnostic_weights(model)
   if (is.null(model$linear.predictors)) model$linear.predictors <- model$fitted.values
-  if (is.null(model$y)) model$y <- stats::model.response(stats::model.frame(model))
+  if (is.null(model$y)) model$y <- diagnostic_frame_response(model)
   model$na.action <- action
   model
+}
+
+# Recover the response on the scale stored by glm() when y = TRUE.
+diagnostic_frame_response <- function(model) {
+  y <- stats::model.response(stats::model.frame(model))
+  if (inherits(model, "glm") &&
+      stats::family(model)$family %in% c("binomial", "quasibinomial")) {
+    if (is.matrix(y) && ncol(y) == 2L) {
+      trials <- rowSums(y)
+      y <- y[, 1L] / ifelse(trials == 0, 1, trials)
+    } else {
+      if (is.factor(y)) y <- y != levels(y)[1L]
+      y <- as.numeric(y)
+      y[model$prior.weights == 0] <- 0
+    }
+  }
+  y
 }
 
 # Fitting weights can describe repeated observations rather than binomial

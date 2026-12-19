@@ -216,11 +216,12 @@
 #'   Only the intercept is added; other parametric effects, including factor
 #'   effects associated with a factor `by` smooth, are excluded. For full fitted
 #'   values and their confidence intervals, use [fitted_values()].
-#' @param transform logical; should the smooth be evaluated on a transformed
-#'   scale? For generalised models, this involves applying the inverse of the
-#'   link function used to fit the model. Alternatively, the name of, or an
-#'   actual, function can be supplied to transform the smooth and it's
-#'   confidence interval.
+#' @param transform Set to `TRUE` to apply the inverse link. For distributional
+#'   models the result uses the parameter scale described by [family_parameters()],
+#'   for example the standard deviation for the second predictor of [mgcv::gaulss()].
+#'   A smooth shared by several predictors has no unique intercept or inverse
+#'   link, so use `shift = FALSE` and leave it untransformed or supply a
+#'   transformation function. Standard errors remain on the linear predictor scale.
 #' @param ncores number of cores for generating random variables from a
 #'   multivariate normal distribution. Passed to [mvnfast::rmvn()].
 #'   Parallelisation will take place only if OpenMP is supported (but appears
@@ -351,10 +352,6 @@
     }
   }
 
-  ilink <- if (is.logical(transform)) {
-    if (isTRUE(transform)) family(object)$linkinv else identity
-  } else if (!is.null(transform)) match.fun(transform)
-
   ## simplify to a data frame for return
   metadata <- lapply(out, attr, "coordinate_info")
   smooth_variables <- do.call("c", lapply(metadata, attr, "smooth_variables"))
@@ -376,30 +373,55 @@
   # is not currently well documented.
   # class(out) <- class(out)[-(1:2)]
 
-  const <- 0
-  if (shift) {
-    constants <- model_constant(object)
-    eta_idx <- lss_eta_index(object)
-    smooth_constants <- vapply(get_smooths_by_id(object, which(select)), function(sm) {
-      belongs <- vapply(eta_idx, function(idx) {
+  columns <- c(".estimate", ".lower_ci", ".upper_ci")
+  if (shift || isTRUE(transform)) {
+    ids <- which(select)
+    indices <- lss_eta_index(object)
+    predictor <- vapply(get_smooths_by_id(object, ids), function(sm) {
+      belongs <- which(vapply(indices, function(idx) {
         all(smooth_coef_indices(sm) %in% idx)
-      }, logical(1))
-      constants[which(belongs)[1L]]
-    }, numeric(1))
-    const <- smooth_constants[match(out$.smooth, S[select])]
+      }, logical(1)))
+      if (length(belongs) != 1L) {
+        cli::cli_abort("Smooth {.val {smooth_label(sm)}} has no unique linear predictor.
+          Cannot choose an intercept or inverse link for a shared smooth.")
+      }
+      belongs
+    }, integer(1))
+    row_id <- if (".smooth_id" %in% names(out)) match(out$.smooth_id, ids) else
+      match(out$.smooth, S[ids])
+    lp <- predictor[row_id]
   }
 
-  # Shift the stored limits directly: bootstrap limits need not be symmetric.
-  out <- mutate(out,
-    across(all_of(c(".estimate", ".lower_ci", ".upper_ci")), ~ .x + const)
-  )
-
-  ## transform
-  out <- out |>
-    mutate(across(all_of(c(".estimate", ".lower_ci", ".upper_ci")),
-      .fns = ilink
-    )) |>
-    order_interval_bounds()
+  # Shift stored limits directly because bootstrap limits can be asymmetric.
+  if (shift) {
+    constant <- model_constant(object)[lp]
+    for (column in columns) out[[column]] <- out[[column]] + constant
+  }
+  if (isTRUE(transform)) {
+    fam <- family(object)
+    ft <- family_type(fam)
+    if (is_lss_family(fam)) {
+      for (j in unique(lp)) {
+        rows <- which(lp == j)
+        link <- fam$linfo[[j]]$name %||% fam$linfo[[j]]$link
+        check_smooth_interval_domain(link, out$.lower_ci[rows], out$.upper_ci[rows])
+        for (column in columns) {
+          out[[column]][rows] <- lss_parameter(fam, ft, j, out[[column]][rows])
+        }
+      }
+    } else if (ft != "multivariate_normal") {
+      if (!is.function(fam$linkinv) || ft == "multinom" || is_gfam_family(fam)) {
+        cli::cli_abort("This family has no single inverse link for a smooth.
+          Use {.fn fitted_values} for response predictions.")
+      }
+      check_smooth_interval_domain(fam$link, out$.lower_ci, out$.upper_ci)
+      for (column in columns) out[[column]] <- fam$linkinv(out[[column]])
+    }
+  } else if (!is.logical(transform) && !is.null(transform)) {
+    fun <- match.fun(transform)
+    for (column in columns) out[[column]] <- fun(out[[column]])
+  }
+  out <- order_interval_bounds(out)
 
   # smooth_estimates has columns in different places, relocate them to match
   # old output as much as possible
@@ -411,6 +433,20 @@
   attr(out, "interval_info") <- interval_info
   class(out) <- c("confint.gam", class(out))
   out # return
+}
+
+# Endpoint transformations need a single monotone branch of the inverse link.
+check_smooth_interval_domain <- function(link, lower, upper) {
+  invalid <- switch(link %||% "",
+    "inverse" = lower <= 0 & upper >= 0,
+    "1/mu^2" = lower <= 0,
+    "sqrt" = lower < 0,
+    FALSE
+  )
+  if (any(invalid, na.rm = TRUE)) {
+    stop("Smooth intervals cross the inverse-link domain boundary for '", link,
+      "'. Use transform = FALSE.", call. = FALSE)
+  }
 }
 
 #' @rdname confint.gam

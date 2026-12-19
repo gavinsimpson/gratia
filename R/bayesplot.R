@@ -175,7 +175,11 @@ bayesplot_prepare <- function(object, type, prefix, n, seed, group, x,
         response = selected)
     } else if (!is.null(prep) &&
         identical(family_type(prep$model), "multivariate_normal")) {
-      diagnostic_seed(response_seed, bayesplot_mvn_samples(prep, n))
+      # Diagnostics follow naresid(), while likelihoods retain original row
+      # positions even when na.omit() removes gaps from the plots.
+      mvn_prep <- prep
+      mvn_prep$rows <- fitting_rows
+      diagnostic_seed(response_seed, bayesplot_mvn_samples(mvn_prep, n))
     } else {
       do.call(diagnostic_posterior_samples, c(list(model = object, n = n,
         seed = response_seed, conditioning = conditioning), response_sampling))
@@ -195,11 +199,10 @@ bayesplot_prepare <- function(object, type, prefix, n, seed, group, x,
       args$yrep <- replicated
     } else args$ypred <- replicated
     if (needs_loo) {
-      positions <- match(observed$.row, prep$rows)
       if (length(loo_args$r_eff) == length(prep$rows))
-        loo_args$r_eff <- loo_args$r_eff[positions]
+        loo_args$r_eff <- loo_args$r_eff[selected_positions]
       result <- do.call(posterior_likelihood_loo, c(list(prep = prep,
-        save_psis = TRUE, observations = positions), loo_args))
+        save_psis = TRUE, observations = selected_positions), loo_args))
       if ("lw" %in% formal_names) args$lw <- stats::weights(result$psis_object,
         log = TRUE) else args$psis_object <- result$psis_object
     }

@@ -23,7 +23,6 @@
 #'   effects. Response samplers draw new effects before sampling responses.
 #'   Smoothing parameters and dispersion remain fixed. Only ordinary [mgcv::gam()]
 #'   and [mgcv::bam()] fits with a scalar response mean are supported.
-#' @param seed numeric; a random seed for the simulations.
 #' @param frequentist logical; `TRUE` to use the frequentist covariance matrix of
 #'   the parameter estimators, `FALSE` to use the Bayesian posterior
 #'   covariance matrix of the parameters.
@@ -1015,8 +1014,6 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
 ) {
   training <- is.null(data)
   model <- with_model_envir(model, envir)
-  if (is.null(marginalise) &&
-      !exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) runif(1)
   had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
   if (!is.null(seed)) {
     if (had_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv)
@@ -2209,9 +2206,9 @@ calculate_smooth_samples <- function(sm, data, model, betas, label, Xp = NULL) {
   yd <- compute_y_fdiff(fs, order = order, type = type, eps = eps)
 
   yd <- yd |>
+    select(!any_of(c("..xf", "..xb", "..x"))) |>
     left_join(data, by = join_by("..orig" == ".row")) |>
     rename("{focal}" := ".x", ".derivative" = "..fd", ".row" = "..orig") |>
-    select(!matches(c("..xf", "..xb", "..x"))) |>
     add_column(.focal = focal, .before = 1L) |>
     relocate(".row", .before = 1L)
 

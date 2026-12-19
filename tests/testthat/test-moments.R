@@ -238,6 +238,10 @@ test_that("categorical scores and multivariate covariance use the full model", {
     expect_equal(category$.fitted, as.vector(t(p)))
     scores <- seq_len(ncol(p)) * 2
     scored <- fitted_moments(m, data = nd, moments = c("mean", "variance"), scores = scores)
+    single <- fitted_moments(m, data = nd[1L, , drop = FALSE],
+      moments = c("mean", "variance"), scores = scores)
+    expect_equal(single$.fitted, scored$.fitted[scored$.row == 1L])
+    expect_equal(single$.se, scored$.se[scored$.row == 1L])
     mean <- as.vector(p %*% scores)
     expect_equal(scored$.fitted[scored$.parameter == "mean"], mean)
     expect_equal(scored$.fitted[scored$.parameter == "variance"], as.vector(p %*% scores^2) - mean^2)

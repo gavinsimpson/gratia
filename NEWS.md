@@ -22,6 +22,88 @@
 
 ## Bug fixes
 
+* `post_draws()`, `smooth_samples()`, `fitted_samples()` and `log_lik()` now
+  advance the random-number stream when no seed is supplied, as does
+  `mh_draws()` with multiple chains. An explicit seed restores the previous
+  state even if the session had no random seed.
+
+* `simulate()` and `predicted_samples()` now reject explicit data for
+  `mgcv::bam()` models with AR1 correlation. Previously supplying the fitting
+  data explicitly produced independent responses.
+
+* `log_lik()` now records the original row positions after subsetting for
+  both `na.omit()` and `na.exclude()`. Omitted observations no longer shift
+  the indices of subsequent observations.
+
+* `vcov()` now honours `untransformed = TRUE` for SCAM models regardless of
+  package load order. This returns the covariance on the scale used to fit
+  the model for both Bayesian and frequentist estimates.
+
+* Marginal diagnostics for lme4 models fitted with `na.exclude()` now
+  simulate on the retained rows and restore missing positions once. Previously
+  the weights and simulated responses could have different lengths.
+
+* Diagnostics for `mgcv::scat()` now require more than one degree of freedom
+  for a finite mean and more than two for Pearson residuals. PIT and quantile
+  residuals remain available at lower degrees of freedom.
+
+* **Multinomial residual plots**
+
+  `residuals_linpred_plot()` now shows each scalar residual once against the
+  log odds of category 1 relative to category 0, as in the scalable plot.
+  Both plots identify the comparison on the horizontal axis.
+
+  `residuals_covariate_plot()` and `scalable_residuals_covariate_plot()` now
+  label each surrogate residual panel with its category, including category 0.
+
+* GLM diagnostics now recover the response from the model frame when
+  `stats::glm()` was called with `y = FALSE`. For paired binomial counts,
+  plots and residuals use the observed proportion for each fitting row.
+
+* `appraise()` now separates observed and fitted responses by family for
+  grouped models even when the residuals are pooled. The ordinary plot with
+  DHARMa-style residuals previously combined responses on different scales.
+
+* `draw()` now centres Gaussian rootogram bars and the fitted curve on the
+  midpoint of each bin, including bins of unequal width. Count rootograms
+  retain their integer positions.
+
+* `response_derivatives()` and `derivative_samples()` now match covariate
+  names exactly. Selecting `x` leaves `x2` in the conditioning grid, and
+  simulated results retain variables such as `index`.
+
+* `fitted_values()`, `derivatives()` and `partial_derivatives()` now reject
+  misplaced interval arguments instead of silently using the default coverage.
+  Use `ci_level` for fitted values and `level` for derivatives.
+
+* `add_confint()` now removes the old simultaneous calibration and curve
+  critical values when replacing a smooth’s tube band with pointwise limits.
+  The interval metadata describe the new coverage and method.
+
+* `confint()` now shifts and transforms each distributional smooth using
+  its own predictor and the parameter scale reported by `family_parameters()`.
+  For example, the second predictor of `mgcv::gaulss()` gives standard
+  deviations. Shared smooths require an explicit choice of transformation.
+
+* With `dist = NULL`, `too_far()` now marks no observations for exclusion
+  and `too_far_to_na()` leaves the input unchanged.
+
+* For a two-dimensional smooth with a factor `by` variable,
+  `smooth_estimates()` now measures distance to observations at that level.
+  Observations from other levels no longer keep unsupported regions visible
+  in the estimates or 3D plots. These surfaces keep separate panels even
+  when factor-by curves are grouped.
+
+* `overview()` now matches smooth types and basis sizes to the terms that
+  remain in the model summary when `random_effects = FALSE`.
+
+* `fitted_moments()` now handles a single prediction row with category
+  scores for ordinal and multinomial models.
+
+* `data_sim()` now returns one binary observation when `n = 1`.
+  Previously it passed the success probability to `rbinom()` as the number
+  of draws.
+
 * `difference_smooths()` now uses the fitted model to select the smooths and
   group effects that enter each comparison. This prevents unrelated smooths
   from entering the difference and gives the correct group contrast with

@@ -121,3 +121,20 @@ test_that("comparison plots reject invalid and misplaced levels before plotting"
       "ci_level.*one finite numeric value strictly between 0 and 1")
   }
 })
+
+test_that("fitted values and derivatives reject competing interval arguments", {
+  for (m in list(m_1_smooth, su_gamm_univar_4, m_gamm4, m_scam)) {
+    expect_error(fitted_values(m, level = .5), "level.*Use.*ci_level")
+    expect_error(fitted_values(m, ci_level = .8, level = .5), "level.*Use.*ci_level")
+    expect_error(fitted_values(m, coverage = .5), "coverage.*Use.*ci_level")
+    for (fun in list(derivatives, partial_derivatives)) {
+      expect_error(fun(m, ci_level = .5), "ci_level.*Use.*level")
+      expect_error(fun(m, level = .8, ci_level = .5), "ci_level.*Use.*level")
+      expect_error(fun(m, coverage = .5), "coverage.*Use.*level")
+    }
+  }
+  fv <- fitted_values(m_1_smooth, scale = "link", ci_level = .5)
+  expect_equal(fv$.upper_ci, fv$.fitted + qnorm(.75) * fv$.se)
+  dv <- derivatives(m_1_smooth, n = 5, level = .5)
+  expect_equal(dv$.upper_ci, dv$.derivative + qnorm(.75) * dv$.se)
+})

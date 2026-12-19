@@ -49,7 +49,9 @@ test_that("non-Gaussian marginal mer calibration uses native joint draws", {
   set.seed(73)
   d <- data.frame(g = factor(rep(1:10, each = 12)), x = runif(120))
   d$y <- rpois(120, exp(0.3 + d$x + rep(rnorm(10, sd = 0.7), each = 12)))
-  m <- lme4::glmer(y ~ x + (1 | g), data = d, family = poisson())
+  d$y[2L] <- NA
+  m <- lme4::glmer(y ~ x + (1 | g), data = d, family = poisson(),
+    na.action = na.exclude)
   before <- .Random.seed
   p <- mer_diagnostic_model(m, "marginal")
   expect_identical(.Random.seed, before)
@@ -65,6 +67,13 @@ test_that("non-Gaussian marginal mer calibration uses native joint draws", {
   overridden <- response_distribution(conditional, conditioning = "marginal")
   expect_identical(.Random.seed, before)
   expect_equal(overridden$mean, p$fitted.values)
+  expect_length(p$distribution$rd(), nrow(d) - 1L)
+  withr::local_options(gratia.diagnostics.marginal_draws = 19L)
+  for (mode in c("conditional", "marginal")) {
+    pit <- quantile_residuals(m, conditioning = mode, seed = 25)
+    expect_identical(is.na(unname(pit)), is.na(d$y))
+  }
+  expect_s3_class(na.action(m), "exclude")
 })
 
 test_that("correlated PQL keeps marginal families without inventing a copula", {

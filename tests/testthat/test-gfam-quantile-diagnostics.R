@@ -434,3 +434,15 @@ test_that("constant-axis detection does not collapse a variable component with t
   expect_equal(breaks(c(-.05, .05)), 0)
   expect_gte(length(breaks(c(-1.1, 1.1))), 2L)
 })
+
+test_that("grouped appraisals separate observed responses even with pooled residuals", {
+  for (type in c("dharma", "quantile")) {
+    for (scalable in c(FALSE, TRUE)) {
+      p <- appraise(gfam_model, type = type, scalable = scalable, seed = 10,
+        by_family = FALSE, n_dharma = if (type == "dharma") 5L else NULL)
+      panels <- ggplot2::ggplot_build(p[[4L]])$layout$layout
+      expect_setequal(as.character(panels$.family), gfam_diagnostic_labels(gfam_model))
+      expect_equal(nrow(ggplot2::ggplot_build(p[[2L]])$layout$layout), 1L)
+    }
+  }
+})

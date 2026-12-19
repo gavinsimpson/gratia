@@ -264,7 +264,7 @@ data_sim_template <- function(model, n, sim_fun = sim_signal, scale = 2,
   ilink <- inv_link(binomial())
   x <- (x - 5) * scale
   p <- ilink(x)
-  tibble(y = rbinom(p, 1, p), f = x)
+  tibble(y = rbinom(length(p), 1, p), f = x)
 }
 
 #' @importFrom stats rnbinom

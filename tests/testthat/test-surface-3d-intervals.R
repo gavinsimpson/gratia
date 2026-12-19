@@ -176,7 +176,10 @@ test_that("tensor types and higher dimensional TPRS retain bounds and facets", {
     "te(x,z,w,k=c(3,3,3))", "te(x,z,w,v,k=c(3,3,3,3))",
     "te(x,z,by=f,k=c(3,3))")) {
     m <- mgcv::gam(stats::as.formula(paste("y ~", term)), data = d)
-    plots <- draw(m, surface = "3d", ci_3d = TRUE, n_2d = 4, n_3d = 2,
+    # Each level needs supported triangles after distance filtering. On the
+    # four-by-four grid one level has no complete triangle.
+    n_2d <- if (grepl("by=f", term, fixed = TRUE)) 6L else 4L
+    plots <- draw(m, surface = "3d", ci_3d = TRUE, n_2d = n_2d, n_3d = 2,
       n_4d = 2, rug = FALSE, wrap = FALSE)
     for (p in plots) expect_ci3d(p)
     if (grepl("x,z,w", term, fixed = TRUE)) {

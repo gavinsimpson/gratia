@@ -75,7 +75,7 @@ response_distribution.glm <- function(model, conditioning = NULL, ...) {
   model <- model_used_rows(model)
   distribution_from_family(stats::family(model), model$fitted.values,
     binomial_sampling_weights(model, model$prior.weights), summary(model)$dispersion,
-    y = model$y, eta = model$linear.predictors)
+    y = model$y %||% diagnostic_frame_response(model), eta = model$linear.predictors)
 }
 
 #' @export
@@ -241,6 +241,13 @@ distribution_from_family <- function(family, mu, wt, scale, y = NULL, eta = NULL
       mean = moments$mean, variance = moments$variance)
     d$approximation <- paste("Native epsilon-clamped observation approximation;",
       "underlying beta likelihood")
+  }
+  if (ft == "scaled_t") {
+    df <- family$getTheta(TRUE)[1L]
+    d$mean_available <- df > 1
+    d$variance_available <- df > 2
+    if (!d$mean_available) d$mean[] <- NA_real_
+    d$moment_reason <- student_moment_reason(df)
   }
   if (ft == "gevlss") {
     shape <- mu[, 3L]
@@ -705,6 +712,11 @@ distribution_from_parameters <- function(family, mu, dispersion = 1,
 }
 
 
+student_moment_reason <- function(df) {
+  paste0("Student-t degrees of freedom = ", paste(signif(unique(df), 5), collapse = ", "),
+    ". A finite mean requires df > 1 and a finite variance requires df > 2.")
+}
+
 # Student-t dispersion is a scale parameter. Its standard deviation also
 # depends on the degrees of freedom and does not exist when df <= 2.
 student_response_distribution <- function(location, scale, df) {
@@ -733,9 +745,7 @@ student_response_distribution <- function(location, scale, df) {
     variance = if (variance_available) scale^2 * df / (df - 2) else NULL,
     family = "student", cdf_left = cdf,
     mean_available = mean_available, variance_available = variance_available,
-    moment_reason = paste0("Student-t degrees of freedom = ",
-      paste(signif(unique(df), 5), collapse = ", "),
-      "; a finite mean requires df > 1 and a finite variance requires df > 2."))
+    moment_reason = student_moment_reason(df))
 }
 
 

@@ -249,6 +249,21 @@ test_that("leave-one-out checks share coefficient draws with likelihood weights"
     matrix(replicated$.response[order(replicated$.draw, replicated$.row)], 100, byrow = TRUE))
 })
 
+test_that("LOO plots align omitted observations with their likelihood columns", {
+  skip_on_cran()
+  skip_if_not_installed("bayesplot")
+  skip_if_not_installed("loo")
+  d <- tiny_eg1
+  d$x0[c(1L, 7L)] <- NA_real_
+  m <- mgcv::gam(y ~ x0, data = d, na.action = na.omit, method = "REML")
+  p <- suppressWarnings(bayesplot_test_prepare(m, type = "loo_pit_overlay", n = 100))
+  ll <- log_lik(m, n_draws = 100, seed = 42)
+  expected <- suppressWarnings(loo::loo(ll, r_eff = 1, save_psis = TRUE))
+  expect_equal(p$args$y, d$y[-c(1L, 7L)])
+  expect_identical(attr(ll, "observation"), which(!is.na(d$x0)))
+  expect_equal(p$args$lw, stats::weights(expected$psis_object, log = TRUE))
+})
+
 test_that("bayesplot renders LOO-PIT checks with rstantools", {
   skip_on_cran()
   skip_if_not_installed("bayesplot")

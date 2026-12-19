@@ -11,7 +11,7 @@ too_far(x, y, ref_1, ref_2, dist = NULL)
 the observed data}
 
 \item{ref_1, ref_2}{numeric; vectors of covariate values that represent the
-reference against which \verb{x1 and }x2` are compared}
+reference against which \code{x} and \code{y} are compared}
 
 \item{dist}{if supplied, a numeric vector of length 1 representing the
 distance from the data beyond which an observation is excluded. For
@@ -19,7 +19,8 @@ example, you want to exclude values that lie further from an observation
 than 10\% of the range of the observed data, use \code{0.1}.}
 }
 \value{
-Returns a logical vector of the same length as \code{x1}.
+A logical vector of the same length as \code{x}. \code{TRUE} marks a pair
+for exclusion. With \code{dist = NULL}, all entries are \code{FALSE}.
 }
 \description{
 Identifies pairs of covariate values that lie too far from the original data.

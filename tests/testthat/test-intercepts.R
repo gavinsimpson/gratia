@@ -133,3 +133,45 @@ test_that("shared formula intercepts agree with native predictor constants", {
     }
   }
 })
+
+test_that("transformed intervals use each smooth's own distribution parameter", {
+  for (m in list(intercept_test_model("gaulss"),
+      intercept_test_model("gaulss_no_scale"), m_gammals)) {
+    ids <- c(1L, length(smooths(m)))
+    for (select in list(ids, ids[2L])) {
+      original <- confint(m, parm = select, n = 5, shift = TRUE)
+      transformed <- confint(m, parm = select, n = 5, shift = TRUE, transform = TRUE)
+      expect_identical(transformed$.se, original$.se)
+      for (j in seq_along(ids)) {
+        rows <- which(original$.smooth == smooths(m)[ids[j]])
+        if (!length(rows)) next
+        for (column in c(".estimate", ".lower_ci", ".upper_ci")) {
+          native <- family(m)$linfo[[j]]$linkinv(original[[column]][rows])
+          expected <- if (family_type(m) == "gammals") exp(native) else
+            if (j == 2L) 1 / native else native
+          expect_equal(transformed[[column]][rows], expected)
+        }
+      }
+    }
+  }
+})
+
+test_that("shared smooths have no unique automatic shift or transformation", {
+  m <- intercept_test_model("gaulss_shared")
+  shared <- grep("x1", smooths(m), value = TRUE)
+  expect_error(confint(m, shared, shift = TRUE), "no unique linear predictor")
+  expect_error(confint(m, shared, transform = TRUE), "no unique linear predictor")
+  original <- confint(m, shared, n = 5)
+  expect_equal(confint(m, shared, n = 5, transform = exp)$.estimate,
+    exp(original$.estimate))
+})
+
+test_that("a smooth interval cannot be inverted across zero", {
+  m <- intercept_test_model("gaulss_inverse")
+  raw <- confint(m, parm = 1L, n = 30)
+  expect_true(any(raw$.lower_ci <= 0 & raw$.upper_ci >= 0))
+  expect_error(confint(m, parm = 1L, n = 30, transform = TRUE),
+    "inverse-link domain.*transform = FALSE")
+  shifted <- confint(m, parm = 1L, n = 30, shift = TRUE, transform = TRUE)
+  expect_true(all(is.finite(shifted$.estimate)))
+})

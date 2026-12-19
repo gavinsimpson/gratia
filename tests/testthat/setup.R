@@ -413,6 +413,16 @@ m_univar_t2 <- gam(y ~ t2(x2), data = quick_eg1, method = "REML")
 
 m_lm <- lm(y ~ x0 + x1 + x2 + x3, data = quick_eg1)
 
+diagnostic_binomial_glm <- function(keep_y) {
+  shared_test_fixture(paste0("diagnostic-binomial-glm-", keep_y), {
+    d <- quick_eg1[1:60, ]
+    d$success <- rep(0:2, 20L)
+    d$x0[4L] <- NA_real_
+    glm(cbind(success, 2 - success) ~ x0, data = d, family = binomial(),
+      y = keep_y, na.action = na.exclude)
+  })
+}
+
 m_glm <- glm(y ~ x0 + x1 + x2 + x3, data = quick_eg1)
 
 #utils::data(CO2, package = "datasets")
@@ -977,6 +987,14 @@ withr::with_seed(269272, {
   gfam_model <- gam(cbind(y, family_id) ~ group + s(x, k = 5) + offset(off),
     data = gfam_data, weights = weight, method = "REML",
     family = gfam(list(binomial(), gaussian(), poisson())))
+  delayedAssign("gfam_scat_model", {
+    d <- subset(gfam_data, family_id > 1L)
+    d$family_id <- d$family_id - 1L
+    rows <- d$family_id == 1L
+    d$y[rows] <- withr::with_seed(437, .5 + .4 * d$x[rows] + .3 * rt(sum(rows), df = .7))
+    gam(cbind(y, family_id) ~ group + x, data = d, method = "REML",
+      family = mgcv::gfam(list(mgcv::scat(min.df = .1), poisson())))
+  })
   gfam_bam <- bam(cbind(y, family_id) ~ group + s(x, k = 5) + offset(off),
     data = gfam_data, weights = weight, method = "fREML", discrete = TRUE,
     family = gfam(list(binomial(), gaussian(), poisson())))
@@ -1883,6 +1901,9 @@ intercept_test_model <- function(type = "gaulss") {
     switch(type,
       gaulss = gam(list(y ~ s(x0, k = 5), ~ s(x1, k = 5)),
         data = tiny_eg1, family = gaulss(), method = "REML"),
+      gaulss_inverse = gam(list(I(y + 20) ~ s(x0, k = 5), ~ 1),
+        data = tiny_eg1, family = gaulss(link = list("inverse", "logb")),
+        method = "REML"),
       gaulss_no_location = gam(list(y ~ 0 + s(x0, k = 5), ~ s(x1, k = 5)),
         data = tiny_eg1, family = gaulss(), method = "REML"),
       gaulss_no_scale = gam(list(y ~ s(x0, k = 5), ~ 0 + s(x1, k = 5)),
@@ -1958,6 +1979,11 @@ comparison_distributional_surface_fixture <- function() {
       family = gaulss(), method = "REML")
   })
 }
+
+delayedAssign("response_similar_names", {
+  d <- transform(quick_eg1, x = x0, index = x1)
+  gam(y ~ s(x, k = 5) + x2 + index, data = d, method = "REML")
+})
 
 response_scat_fixture <- function(df, estimated = FALSE) {
   shared_test_fixture(paste("response-scat", df, estimated, sep = ":"), {

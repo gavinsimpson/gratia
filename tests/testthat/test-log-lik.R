@@ -359,16 +359,19 @@ test_that("fitting rows and transformed responses retain their identity", {
   d$y <- exp(d$y)
   d$x[c(4, 9)] <- NA_real_
   rownames(d) <- paste0("observation-", seq_len(nrow(d)))
-  m <- mgcv::gam(log(y) ~ x + offset(off), data = d, subset = seq_len(60),
-    na.action = na.exclude, method = "REML")
-  B <- matrix(coef(m), 1L)
-  ll <- log_lik(m, method = "user", draws = B)
-  used <- setdiff(seq_len(60), c(4, 9))
-  expected <- dnorm(log(d$y[used]), B[1, 1] + B[1, 2] * d$x[used] +
-    d$off[used], sqrt(m$sig2), log = TRUE)
-  expect_equal(as.numeric(ll), expected)
-  expect_equal(ncol(ll), length(used))
-  expect_identical(colnames(ll), rownames(m$model))
+  for (action in list(na.omit, na.exclude)) {
+    m <- mgcv::gam(log(y) ~ x + offset(off), data = d, subset = seq_len(60),
+      na.action = action, method = "REML")
+    B <- matrix(coef(m), 1L)
+    ll <- log_lik(m, method = "user", draws = B)
+    used <- setdiff(seq_len(60), c(4, 9))
+    expected <- dnorm(log(d$y[used]), B[1, 1] + B[1, 2] * d$x[used] +
+      d$off[used], sqrt(m$sig2), log = TRUE)
+    expect_equal(as.numeric(ll), expected)
+    expect_equal(ncol(ll), length(used))
+    expect_identical(colnames(ll), rownames(m$model))
+    expect_equal(attr(ll, "observation"), used)
+  }
 })
 
 test_that("seeded likelihood extraction restores RNG and preserves scalar logLik", {

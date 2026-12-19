@@ -97,7 +97,8 @@ chain, or the chain mapping in supplied draws. \code{n_draws} must be divisible 
 \code{chains}. Burn-in is applied separately to each MH chain.}
 
 \item{seed}{numeric or \code{NULL}; seed for the complete sampling operation.
-An explicit seed restores the caller's random-number state on exit.}
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.}
 
 \item{method}{character; which algorithm to use to sample from the posterior.
 Currently implemented methods are: \code{"gaussian"} and \code{"mh"}. \code{"gaussian"}

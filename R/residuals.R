@@ -254,6 +254,7 @@ quantile_residuals.gam <- function(model, type = c("pit", "quantile"),
 #' @rdname quantile_residuals
 quantile_residuals.glm <- function(model, type = c("pit", "quantile"),
                                     seed = NULL, ...) {
+  if (is.null(model$y)) model$y <- diagnostic_frame_response(model)
   quantile_residuals.gam(model, type = type, seed = seed, ...)
 }
 

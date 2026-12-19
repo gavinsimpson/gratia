@@ -126,6 +126,9 @@ repeated group labels share effects within a replicate. Unfamiliar labels
 are allowed only when those factors occur exclusively in selected terms.
 The \code{random_effect_info} attribute records the fixed covariance estimates.
 
+For models with AR1 correlation, leave \code{data = NULL} to simulate responses
+in fitting order. The model does not define the correlation between new rows.
+
 With \code{data = NULL}, \code{\link[stats:na.exclude]{stats::na.exclude()}} restores excluded observations as \code{NA} in
 every simulation; \code{\link[stats:na.omit]{stats::na.omit()}} returns retained observations only. Positions
 refer to the fitting data after any \code{subset}. Explicit \code{data} are evaluated

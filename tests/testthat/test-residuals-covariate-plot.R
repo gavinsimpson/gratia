@@ -211,6 +211,23 @@ test_that("multivariate responses and grouped families are separated", {
   expect_equal(p$data$residuals, diagnostic_data(m, seed = 1)$data$residuals)
 })
 
+test_that("multinomial surrogate panels identify each category including the baseline", {
+  m <- multinom_surrogate_fit()
+  expected <- surrogate_residuals(m, seed = 29)
+  ordinary <- residuals_covariate_plot(m, covariates = "x", type = "surrogate",
+    seed = 29, smooth = FALSE)
+  scalable <- scalable_residuals_covariate_plot(m, covariates = "x",
+    type = "surrogate", seed = 29, smooth = FALSE, density_method = "histogram")
+  for (j in seq_len(ncol(expected))) {
+    for (p in list(ordinary[[j]], scalable[[j]])) {
+      panels <- ggplot2::ggplot_build(p)$layout$layout
+      expect_identical(as.character(panels$.panel), paste("Category", j - 1L))
+    }
+    expect_equal(ordinary[[j]]$data$residuals, unname(expected[, j]))
+    expect_equal(sum(scalable[[j]]$data$count), nrow(expected))
+  }
+})
+
 test_that("randomised residuals are shared across panels and preserve RNG state", {
   f <- covariate_plot_fixture()
   d <- f$data

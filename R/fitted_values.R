@@ -213,6 +213,7 @@
                                 family_index = NULL, marginalise = NULL,
                                 integration = c("quadrature", "monte_carlo"),
                                 n_quad = 40L, n_integrate = 5000L) {
+  check_interval_level(ci_level, "ci_level", ...names())
   interval <- match.arg(interval)
   object <- with_model_envir(object, envir)
   choice <- prediction_choice(quantity[1L], scale[1L])

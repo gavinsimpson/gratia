@@ -63,15 +63,21 @@
   nms <- c("term", "type", "k", "edf", "ref.edf", "statistic", "p.value")
 
   # smooth terms
-  out <- if (is.null(smry$s.table)) {
+  out <- if (is.null(smry$s.table) || !nrow(smry$s.table)) {
     tibble(
       term = character(), type = character(), k = double(),
       edf = double(), ref.edf = double(), statistic = double(),
       p.value = double()
     )
   } else {
-    types <- vapply(model$smooth, smooth_type, character(1))
-    dfs <- vapply(model$smooth, basis_size, double(1))
+    terms <- model$smooth
+    if (nrow(smry$s.table) != length(terms)) {
+      # summary.gam() can omit random effects from its table of tests.
+      labels <- vapply(terms, smooth_label, character(1))
+      terms <- terms[match(rownames(smry$s.table), labels)]
+    }
+    types <- vapply(terms, smooth_type, character(1))
+    dfs <- vapply(terms, basis_size, double(1))
     as.data.frame(smry$s.table) |>
       rownames_to_column() |>
       as_tibble() |>

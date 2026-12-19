@@ -11,6 +11,11 @@ test_that("AR1 posterior response draws retain correlation and segment resets", 
   samples <- posterior_samples(m, n_draws = 1, method = "user", draws = fixed, seed = 11)
   expected <- withr::with_seed(11, response_distribution(m)$rd())
   expect_equal(samples$.response, unname(expected))
+  expect_equal(simulate(m, seed = 11)[[1L]], unname(expected))
+  expect_error(simulate(m, data = d), "require fitting observations")
+  expect_error(simulate(m, newdata = d), "require fitting observations")
+  expect_error(predicted_samples(m, n_draws = 2, data = d),
+    "require fitting observations")
   samples <- posterior_samples(m, n_draws = 1200, method = "user",
     draws = matrix(rep(coef(m), 1200), nrow = 1200, byrow = TRUE), seed = 11)
   values <- matrix(samples$.response, nrow = nrow(d))

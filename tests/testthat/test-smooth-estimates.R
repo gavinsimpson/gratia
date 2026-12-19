@@ -300,3 +300,29 @@ test_that("check_all_vars works if smooths is null", {
   skip_on_cran()
   expect_silent(check_all_vars(m_gam, data = su_eg1))
 })
+
+test_that("each factor-by surface uses its own observed locations", {
+  sm <- smooth_estimates(m_2d_by, n_2d = 15, dist = .05)
+  support <- attr(sm, "surface_support")
+  panels <- draw(sm, grouped = "factor-by", contour = FALSE)
+  expect_length(panels, length(m_2d_by$smooth))
+  for (term in m_2d_by$smooth) {
+    level <- by_level(term)
+    ref <- dat_2d_by[dat_2d_by$fac == level, ]
+    grid <- sm[sm$fac == level, ]
+    away <- mgcv::exclude.too.far(grid$x0, grid$x1, ref$x0, ref$x1, dist = .05)
+    expect_true(any(away) && any(!away))
+    expect_identical(is.na(grid$.estimate), away)
+    expect_identical(is.na(grid$.se), away)
+    observed <- support[[smooth_label(term)]]$observed
+    expect_equal(observed$x, ref$x0)
+    expect_equal(observed$y, ref$x1)
+  }
+})
+
+test_that("sparse factor levels exclude grid points outside their own support", {
+  x <- c(0, .5, 1)
+  expect_identical(too_far(x, x, numeric(), numeric(), .1), rep(TRUE, 3))
+  expect_identical(too_far(x, x, .5, .5, .1), c(TRUE, FALSE, TRUE))
+  expect_identical(too_far(x, x, c(0, 1), c(0, 1), .1), c(FALSE, TRUE, FALSE))
+})

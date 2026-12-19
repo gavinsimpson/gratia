@@ -97,8 +97,9 @@
 #' @param dist numeric; if greater than 0, this is used to determine when
 #'   a location is too far from data to be plotted when plotting 2-D smooths.
 #'   The data are scaled into the unit square before deciding what to exclude,
-#'   and `dist` is a distance within the unit square. See
-#'   [mgcv::exclude.too.far()] for further details.
+#'   and `dist` is a distance within the unit square. For smooths with a factor
+#'   `by` variable, the reference observations are those at the smooth's factor
+#'   level. See [mgcv::exclude.too.far()] for further details.
 #' @param unnest logical; unnest the smooth objects?
 #' @param partial_match logical; in the case of character `select`, should
 #'   `select` match partially against `smooths`? If `partial_match = TRUE`,

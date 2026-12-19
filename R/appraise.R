@@ -444,9 +444,13 @@
         point_alpha
       )
     }
-    if (!use_scalable && by_family && ".family" %in% names(d$data)) {
-      plt2 <- plt2 + ggplot2::facet_wrap(ggplot2::vars(.data$.family), scales = "free")
-      plt4 <- plt4 + ggplot2::facet_wrap(ggplot2::vars(.data$.family), scales = "free")
+    if (!use_scalable && ".family" %in% names(d$data)) {
+      if (by_family) {
+        plt2 <- plt2 + ggplot2::facet_wrap(ggplot2::vars(.data$.family), scales = "free")
+      }
+      if (is.null(mean_panel) && (by_family || is_gfam_family(family(d$source)))) {
+        plt4 <- plt4 + ggplot2::facet_wrap(ggplot2::vars(.data$.family), scales = "free")
+      }
     }
     layout <- prepare_plot_layout(4L, ncol = ncol, nrow = nrow)
     return(wrap_diagnostic_appraisal(

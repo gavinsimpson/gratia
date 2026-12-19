@@ -196,21 +196,9 @@ distribution_spec.family <- function(object, ...) {
     if (multinom) return(multinomial_probability_transform(eta)$probability)
     if (mvn || categorical) return(eta)
     if (!lss) return(matrix(if (zip) exp(eta[, 1L]) else f$linkinv(eta[, 1L]), ncol = 1L))
-    p <- do.call(cbind, lapply(seq_len(ncol(eta)), function(j) f$linfo[[j]]$linkinv(eta[, j])))
-    if (ft == "gaulss") p[, 2L] <- 1 / p[, 2L]
-    if (ft == "gammals") p[, 1:2] <- exp(p[, 1:2])
-    if (ft == "gumbls") p[, 2L] <- exp(p[, 2L])
-    if (ft == "gevlss") p[, 2L] <- exp(p[, 2L])
-    if (ft == "shash") p[, c(2L, 4L)] <- exp(p[, c(2L, 4L)])
-    if (ft == "ziplss") {
-      p[, 1L] <- exp(p[, 1L]); p[, 2L] <- -expm1(-exp(p[, 2L]))
-    }
-    if (ft == "twlss") {
-      bounds <- get_tw_params(f)
-      p[, 2L] <- twlss_theta_2_power(p[, 2L], bounds[1L], bounds[2L])
-      p[, 3L] <- exp(p[, 3L])
-    }
-    p
+    do.call(cbind, lapply(seq_len(ncol(eta)), function(j) {
+      lss_parameter(f, ft, j, eta[, j])
+    }))
   }
   to_native <- function(p = NULL, eta = NULL) {
     # Keep the native evaluation path when predictors are available. Avoiding
@@ -295,6 +283,24 @@ prediction_choice <- function(quantity, scale) {
     "Expected responses are available only on the response scale. ",
     "Use quantity = 'parameters' for parameter predictors on the link scale.", call. = FALSE)
   list(quantity = quantity, scale = if (scale == "response") scale else "link")
+}
+
+# Convert one predictor to the same parameter scale for full predictions
+# and for intervals on individual smooths.
+lss_parameter <- function(family, ft, j, eta) {
+  value <- family$linfo[[j]]$linkinv(eta)
+  if (ft == "gaulss" && j == 2L) return(1 / value)
+  if (ft == "ziplss" && j == 2L) return(-expm1(-exp(value)))
+  if (ft == "twlss" && j == 2L) {
+    bounds <- get_tw_params(family)
+    return(twlss_theta_2_power(value, bounds[1L], bounds[2L]))
+  }
+  if (ft %in% c("gammals", "ziplss") ||
+      (ft %in% c("gumbls", "gevlss", "shash") && j == 2L) ||
+      (ft == "shash" && j == 4L) || (ft == "twlss" && j == 3L)) {
+    return(exp(value))
+  }
+  value
 }
 
 distribution_output <- function(spec, eta, quantity, scale) {

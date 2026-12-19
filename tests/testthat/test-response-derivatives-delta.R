@@ -26,6 +26,21 @@ test_that("delta derivatives agree with analytic log and logit gradients", {
   }
 })
 
+test_that("derivative grids preserve covariates with overlapping names", {
+  m <- response_similar_names
+  variables <- c("x", "x2", "index")
+  for (focal in c("x", "index")) {
+    delta <- response_derivatives(m, focal = focal, n = 5, uncertainty = "delta")
+    sim <- response_derivatives(m, focal = focal, n = 5, uncertainty = "simulation",
+      n_sim = 10, seed = 12)
+    expect_setequal(intersect(names(sim), variables), variables)
+    for (v in variables) {
+      expect_equal(sim[[v]], delta[[v]])
+      expect_length(unique(sim[[v]]), if (v == focal) 5L else 1L)
+    }
+  }
+})
+
 test_that("identity and linear predictor derivatives use analytic covariance", {
   m <- response_delta_fixture(gaussian())
   orders <- test_cases_for_cran(1:2, 1L)

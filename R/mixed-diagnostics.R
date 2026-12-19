@@ -368,6 +368,9 @@ mer_response_generator <- function(mer, conditioning, mu = NULL, zl = NULL,
     }
   }
   re <- if (conditioning == "marginal") NA else NULL
+  # Keep the fitting rows and prior weights aligned during simulation.
+  # The diagnostic method restores excluded rows after calculating residuals.
+  attr(mer@frame, "na.action") <- NULL
   function() {
     value <- stats::simulate(mer, nsim = 1, re.form = re)[[1L]]
     if (fam$family == "binomial") {
