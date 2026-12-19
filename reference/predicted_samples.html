@@ -134,15 +134,18 @@ at the fitted parameters. Required; coefficient chains are not used.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>numeric; a random seed for the simulations.</p></dd>
+<dd><p>numeric or <code>NULL</code>; seed for the complete sampling operation.
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
 <dd><p>numeric; response sampling weights for GAM methods. An
 explicit vector overrides the fitting weights; a single value applies to
 every observation. With <code>data = NULL</code>, the default is the fitted prior
-weights, except factor-valued binomial responses retain one Bernoulli trial
-per observation. Native <code><a href="https://rdrr.io/pkg/mgcv/man/gaulss.html" class="external-link">mgcv::gaulss()</a></code> ignores fitting weights in its likelihood,
+weights. For binomial responses, paired success and failure counts give
+the total trials per row and factors give one trial per row, regardless
+of replication weights. Native <code><a href="https://rdrr.io/pkg/mgcv/man/gaulss.html" class="external-link">mgcv::gaulss()</a></code> ignores fitting weights in its likelihood,
 so its default response weights are also ones; explicitly supplied sampling
 weights still override this default. With prediction data, weights default
 to a vector of ones.

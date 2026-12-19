@@ -20,7 +20,7 @@ too_far(x, y, ref_1, ref_2, dist = NULL)
 - ref_1, ref_2:
 
   numeric; vectors of covariate values that represent the reference
-  against which `x1 and `x2\` are compared
+  against which `x` and `y` are compared
 
 - dist:
 
@@ -31,4 +31,5 @@ too_far(x, y, ref_1, ref_2, dist = NULL)
 
 ## Value
 
-Returns a logical vector of the same length as `x1`.
+A logical vector of the same length as `x`. `TRUE` marks a pair for
+exclusion. With `dist = NULL`, all entries are `FALSE`.

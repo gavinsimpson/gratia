@@ -158,10 +158,13 @@ confidence limits, so both limit columns are `NA`.
 With `type = "penalty"`, models fitted by
 [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) and
 [`mgcv::bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) have one row per
-penalty, including penalties supplied through `paraPen`. Fixed smoothing
-parameters are included, and terms sharing a smoothing parameter each
-have their own rows. A smooth with several penalties has several rows.
-Unpenalised parametric terms have no variance parameter and are omitted.
+penalty, including penalties supplied through `paraPen`. For fits with
+`min.sp`, the lower bounds must be stored in the fit or supplied as
+numeric constants in the fitting call. This restriction does not apply
+to `type = "terms"`. Fixed smoothing parameters are included, and terms
+sharing a smoothing parameter each have their own rows. A smooth with
+several penalties has several rows. Unpenalised parametric terms have no
+variance parameter and are omitted.
 
 The variance component is the fitted scale parameter divided by the
 smoothing parameter. With `rescale = TRUE`, the smoothing parameter is

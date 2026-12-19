@@ -1,6 +1,6 @@
-# Set rows of data to `NA` if the lie too far from a reference set of values
+# Set rows of data to `NA` if they lie too far from a reference set of values
 
-Set rows of data to `NA` if the lie too far from a reference set of
+Set rows of data to `NA` if they lie too far from a reference set of
 values
 
 ## Usage
@@ -32,4 +32,5 @@ too_far_to_na(smooth, input, reference, cols, dist = NULL)
 - dist:
 
   numeric, the distance from the reference set beyond which elements of
-  `input` will be set to `NA`
+  `input` will be set to `NA`. The default `NULL` leaves `input`
+  unchanged.

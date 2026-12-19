@@ -132,7 +132,9 @@ sizes, and Monte Carlo standard errors using the optional posterior package.</p>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Optional random seed. The caller's random-number state is retained.</p></dd>
+<dd><p>numeric or <code>NULL</code>; seed for the complete sampling operation.
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -170,8 +172,9 @@ multivariate-normal and grouped families are supported. A multivariate-normal
 observation contributes one joint log density; its precision coefficients
 vary with each draw. Grouped observations use their fitted component family.
 Custom families can supply the <code>log_lik</code> hook in <a href="family_diagnostics.html">family_diagnostics</a>. Quasi,
-censored and Cox families, residual-correlated BAMs and full mixed models
-are not supported. Only retained fitting observations are evaluated.</p>
+censored and Cox families, residual-correlated BAMs, mixed models and
+GAM components extracted from <code><a href="https://rdrr.io/pkg/mgcv/man/gamm.html" class="external-link">mgcv::gamm()</a></code> are unsupported.
+Only retained fitting observations are evaluated.</p>
 <p>Gaussian draws approximate the coefficient posterior. Parameters represented
 by coefficients vary jointly, including distributional-model scale and shape
 predictors. Other scale, shape and smoothing parameters remain at fitted

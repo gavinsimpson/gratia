@@ -26,12 +26,14 @@ A tibble with `parameter`, `symbol`, `definition`, `native`,
 `predictor`, `source`, `link`, `component`, `returned`, and
 `uncertainty`. Predictor indices follow the fitting package's equation
 order. Global parameters have no predictor and are omitted from fitted
-parameter output; they remain fixed during coefficient sampling. Derived
-rows identify constraints such as a multinomial reference category. The
-`package` and `family` attributes identify the parameterisation
-provider. The `parameterisation` attribute describes the mathematical
-distribution. `expectation_condition` records conditions for a finite
-expected response.
+parameter output. They remain fixed during coefficient sampling except
+for [`mgcv::mvn()`](https://rdrr.io/pkg/mgcv/man/mvn.html), whose
+coefficients include the precision factor that determines the response
+covariance. Derived rows identify constraints such as a multinomial
+reference category. The `package` and `family` attributes identify the
+parameterisation provider. The `parameterisation` attribute describes
+the mathematical distribution. `expectation_condition` records
+conditions for a finite expected response.
 
 ## Details
 

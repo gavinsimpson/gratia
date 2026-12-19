@@ -207,7 +207,9 @@ GCV and UBRE fits do not supply the likelihood-based smoothing-parameter
 covariance needed for confidence limits, so both limit columns are <code>NA</code>.</p>
 <p>With <code>type = "penalty"</code>, models fitted by <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code> and
 <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">mgcv::bam()</a></code> have one row per penalty, including penalties supplied through
-<code>paraPen</code>.
+<code>paraPen</code>. For fits with <code>min.sp</code>, the lower bounds must be stored in the
+fit or supplied as numeric constants in the fitting call. This restriction
+does not apply to <code>type = "terms"</code>.
 Fixed smoothing parameters are included, and terms sharing a smoothing
 parameter each have their own rows. A smooth with several penalties has
 several rows. Unpenalised parametric terms have no variance parameter and

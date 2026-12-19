@@ -155,7 +155,8 @@ to subset the mean vector and covariance matrix extracted from <code>model</code
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>numeric or <code>NULL</code>; seed for the complete sampling operation.
-An explicit seed restores the caller's random-number state on exit.</p></dd>
+An explicit seed restores the caller's random-number state on exit.
+Without a seed, sampling advances the caller's random-number stream.</p></dd>
 
 
 <dt id="arg-chains">chains<a class="anchor" aria-label="anchor" href="#arg-chains"></a></dt>
@@ -218,6 +219,11 @@ The new MH backends reject <code>bam</code> fits with nonzero prescribed smooth
 contributions: mgcv fitting and prediction can use different offsets for
 those fits. Supplied coefficient draws can still be evaluated with the
 native prediction conventions.</p>
+<p>The mgcv backend also rejects GAMM components, <code>paraPen</code>, <code>H</code> and fits
+made from pre-fit <code>G</code> objects. These require additional information to
+reconstruct the likelihood or penalty.
+For MH sampling with <code>min.sp</code>, the fitted lower bounds must be stored in
+the model or supplied as numeric constants in the fitting call.</p>
 <p>All MH backends sample the conditional coefficient posterior with fitted
 smoothing, dispersion, and additional family parameters fixed. Parameters
 represented in the fitted coefficient vector are sampled, including scale

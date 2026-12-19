@@ -324,8 +324,11 @@ the fitted smoothing parameters. Other families support pointwise intervals
 only.</p>
 <p>Response-scale simultaneous intervals support the identity, log, logit,
 probit, cloglog, cauchit, square-root, inverse, and inverse-squared links.
-Intervals crossing an inverse-link domain boundary are rejected; use
-<code>scale = "link"</code> for these intervals or for other links.</p>
+Both pointwise and simultaneous intervals reject response limits when
+the link interval crosses zero for the inverse link, includes nonpositive
+values for the inverse-squared link or includes negative values for the
+square-root link. Use <code>quantity = "parameters"</code> and <code>scale = "link"</code>
+to inspect those intervals.</p>
 <p><code>terms</code> and <code>exclude</code> in <code>...</code> retain <code><a href="https://rdrr.io/pkg/mgcv/man/predict.gam.html" class="external-link">mgcv::predict.gam()</a></code> semantics and
 apply to both prediction and interval calculation. If terms are selected or
 excluded, intervals concern that selected quantity, not necessarily the full

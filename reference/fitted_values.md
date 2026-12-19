@@ -312,8 +312,11 @@ pointwise intervals only.
 
 Response-scale simultaneous intervals support the identity, log, logit,
 probit, cloglog, cauchit, square-root, inverse, and inverse-squared
-links. Intervals crossing an inverse-link domain boundary are rejected;
-use `scale = "link"` for these intervals or for other links.
+links. Both pointwise and simultaneous intervals reject response limits
+when the link interval crosses zero for the inverse link, includes
+nonpositive values for the inverse-squared link or includes negative
+values for the square-root link. Use `quantity = "parameters"` and
+`scale = "link"` to inspect those intervals.
 
 `terms` and `exclude` in `...` retain
 [`mgcv::predict.gam()`](https://rdrr.io/pkg/mgcv/man/predict.gam.html)

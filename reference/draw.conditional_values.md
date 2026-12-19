@@ -2,9 +2,10 @@
 
 Curves show predictions and intervals. Grouped numeric conditions show a
 surface, with predictions mapped to fill and, for `surface = "3d"`,
-height. Remaining conditions create separate facets. Flat surfaces show
-estimates; `ci_3d = TRUE` adds the returned lower and upper interval
-surfaces in 3D.
+height. Remaining conditions create separate facets, as do distinct
+distribution parameters, categories, responses or families. Flat
+surfaces show estimates. `ci_3d = TRUE` adds the returned lower and
+upper interval surfaces in 3D.
 
 ## Usage
 

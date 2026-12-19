@@ -163,8 +163,9 @@ the model will be used for <code>newdata</code>, if available in <code>object</c
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
 <dd><p>numeric; response sampling weights. An explicit vector
 overrides the fitting weights; a single value applies to every observation.
-With <code>data = NULL</code>, the default is the fitted prior weights, except
-factor-valued binomial responses retain one Bernoulli trial per observation.
+With <code>data = NULL</code>, the default is the fitted prior weights. For binomial
+responses, paired success and failure counts give the total trials per row
+and factors give one trial per row, regardless of replication weights.
 Native <code><a href="https://rdrr.io/pkg/mgcv/man/gaulss.html" class="external-link">mgcv::gaulss()</a></code> ignores fitting weights in its likelihood, so its default
 response weights are ones; explicit sampling weights still override this.
 With prediction data, the default is a vector of ones. For ordinary Gaussian
@@ -212,6 +213,8 @@ variance parameters stay fixed. Supply grouping columns for new data;
 repeated group labels share effects within a replicate. Unfamiliar labels
 are allowed only when those factors occur exclusively in selected terms.
 The <code>random_effect_info</code> attribute records the fixed covariance estimates.</p>
+<p>For models with AR1 correlation, leave <code>data = NULL</code> to simulate responses
+in fitting order. The model does not define the correlation between new rows.</p>
 <p>With <code>data = NULL</code>, <code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">stats::na.exclude()</a></code> restores excluded observations as <code>NA</code> in
 every simulation; <code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">stats::na.omit()</a></code> returns retained observations only. Positions
 refer to the fitting data after any <code>subset</code>. Explicit <code>data</code> are evaluated

@@ -110,7 +110,9 @@ fitted_samples(
 
 - seed:
 
-  numeric; a random seed for the simulations.
+  numeric or `NULL`; seed for the complete sampling operation. An
+  explicit seed restores the caller's random-number state on exit.
+  Without a seed, sampling advances the caller's random-number stream.
 
 - method:
 

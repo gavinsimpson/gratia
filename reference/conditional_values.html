@@ -133,7 +133,9 @@ supply the horizontal and vertical axes, in that order. The remaining
 elements supply facet columns and rows; there is no categorical colour
 channel. Use a nested list to supply axis values or helpers, for example
 <code>list(list(x1 = c(0, 0.5, 1), x2 = "quartile"), "treatment")</code>.
-At most four covariates are allowed, counting both surface axes.</p></dd>
+At most four covariates are allowed, counting both surface axes.
+A named factor condition matching a level selects that level even if
+it is also a function name. Supply a function directly to apply it.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>

@@ -283,10 +283,10 @@ The intervals use the joint coefficient covariance selected by
 smooths. The covariance must be positive semidefinite. With
 `frequentist = TRUE`, simulation instead uses the frequentist covariance
 of the coefficient estimators. `n_sim`, `n_cores`, and `seed` are
-ignored for pointwise intervals. An explicit seed scopes the entire
-call: each pair uses a new batch of coefficient draws, and the caller's
-random number state is restored on exit. With `seed = NULL`, the current
-random number state is used and advanced.
+ignored for pointwise intervals. All pairs share one set of coefficient
+draws, with a separate critical value for each comparison. An explicit
+seed restores the caller's random number state on exit. With
+`seed = NULL`, simulation advances the current random number state.
 
 With `order > 0`, the estimate is the difference between the derivatives
 of the selected smooths, on the linear predictor scale. Equivalently, it
@@ -331,12 +331,12 @@ prepared in the caller. Workers receive the coordinates and coefficient
 columns needed for their calculation. Custom prediction methods are
 evaluated in the caller, including custom tensor margins and
 factor-smooth bases; workers receive their prediction matrices.
-Simultaneous intervals use successive draws in selection order, so
-[`base::set.seed()`](https://rdrr.io/r/base/Random.html) gives the same
-results with or without workers, independently of their number or
-completion order.
+Simulated simultaneous intervals use the same joint coefficient draws
+for all selected smooths or comparisons. Each smooth or comparison still
+has its own critical value. With the same seed, results are independent
+of selection order and the number of workers.
 [`derivatives()`](https://gavinsimpson.github.io/gratia/reference/derivatives.md)
-uses [`base::set.seed()`](https://rdrr.io/r/base/Random.html); the other
+uses [`base::set.seed()`](https://rdrr.io/r/base/Random.html). The other
 functions also accept `seed`, which restores the caller's random number
 state on exit.
 

@@ -383,7 +383,10 @@ bands are calculated separately for each utility. See
 [`surrogate_residuals()`](https://gavinsimpson.github.io/gratia/reference/surrogate_residuals.md).
 
 With `type = NULL`, ordinary lm/glm/GAM fits use deviance residuals.
-Models fitted with
+When a GAM contains censored observations, the default is randomised
+quantile residuals using the fitted probabilities at the censoring
+bounds. Use `method = NULL` because simulated deviance references would
+require a rule for censoring new responses. Models fitted with
 [`mgcv::gfam()`](https://rdrr.io/pkg/mgcv/man/gfam.html) use randomised
 quantile (Dunn–Smyth) residuals when every active component supplies a
 supported CDF and probability limits for discrete or censored

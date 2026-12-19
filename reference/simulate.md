@@ -105,9 +105,10 @@ simulate(
 
   numeric; response sampling weights. An explicit vector overrides the
   fitting weights; a single value applies to every observation. With
-  `data = NULL`, the default is the fitted prior weights, except
-  factor-valued binomial responses retain one Bernoulli trial per
-  observation. Native
+  `data = NULL`, the default is the fitted prior weights. For binomial
+  responses, paired success and failure counts give the total trials per
+  row and factors give one trial per row, regardless of replication
+  weights. Native
   [`mgcv::gaulss()`](https://rdrr.io/pkg/mgcv/man/gaulss.html) ignores
   fitting weights in its likelihood, so its default response weights are
   ones; explicit sampling weights still override this. With prediction
@@ -162,6 +163,10 @@ repeated group labels share effects within a replicate. Unfamiliar
 labels are allowed only when those factors occur exclusively in selected
 terms. The `random_effect_info` attribute records the fixed covariance
 estimates.
+
+For models with AR1 correlation, leave `data = NULL` to simulate
+responses in fitting order. The model does not define the correlation
+between new rows.
 
 With `data = NULL`,
 [`stats::na.exclude()`](https://rdrr.io/r/stats/na.fail.html) restores

@@ -64,7 +64,9 @@ conditional_values(model, ..., unconditional = FALSE)
   categorical colour channel. Use a nested list to supply axis values or
   helpers, for example
   `list(list(x1 = c(0, 0.5, 1), x2 = "quartile"), "treatment")`. At most
-  four covariates are allowed, counting both surface axes.
+  four covariates are allowed, counting both surface axes. A named
+  factor condition matching a level selects that level even if it is
+  also a function name. Supply a function directly to apply it.
 
 - data:
 

@@ -307,7 +307,7 @@ grids with
 - [`too_far_to_na()`](https://gavinsimpson.github.io/gratia/reference/too_far_to_na.md)
   :
 
-  Set rows of data to `NA` if the lie too far from a reference set of
+  Set rows of data to `NA` if they lie too far from a reference set of
   values
 
 ## Sample from fitted models

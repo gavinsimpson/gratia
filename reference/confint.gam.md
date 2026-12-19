@@ -91,11 +91,15 @@ confint(
 
 - transform:
 
-  logical; should the smooth be evaluated on a transformed scale? For
-  generalised models, this involves applying the inverse of the link
-  function used to fit the model. Alternatively, the name of, or an
-  actual, function can be supplied to transform the smooth and it's
-  confidence interval.
+  Set to `TRUE` to apply the inverse link. For distributional models the
+  result uses the parameter scale described by
+  [`family_parameters()`](https://gavinsimpson.github.io/gratia/reference/family_parameters.md),
+  for example the standard deviation for the second predictor of
+  [`mgcv::gaulss()`](https://rdrr.io/pkg/mgcv/man/gaulss.html). A smooth
+  shared by several predictors has no unique intercept or inverse link,
+  so use `shift = FALSE` and leave it untransformed or supply a
+  transformation function. Standard errors remain on the linear
+  predictor scale.
 
 - unconditional:
 

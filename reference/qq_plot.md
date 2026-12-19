@@ -273,7 +273,8 @@ qq_plot(
 
 ## Details
 
-See
+For GAMs with censored observations, leave `method = NULL` to use
+randomised quantile residuals based on the censoring bounds. See
 [`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md)
 for grouped-family defaults, supported distributions, pooling and
 separate component panels. PIT and quantile residuals use fixed uniform

@@ -283,8 +283,9 @@ the smooth?</p></dd>
 <dd><p>numeric; if greater than 0, this is used to determine when
 a location is too far from data to be plotted when plotting 2-D smooths.
 The data are scaled into the unit square before deciding what to exclude,
-and <code>dist</code> is a distance within the unit square. See
-<code><a href="https://rdrr.io/pkg/mgcv/man/exclude.too.far.html" class="external-link">mgcv::exclude.too.far()</a></code> for further details.</p></dd>
+and <code>dist</code> is a distance within the unit square. For smooths with a factor
+<code>by</code> variable, the reference observations are those at the smooth's factor
+level. See <code><a href="https://rdrr.io/pkg/mgcv/man/exclude.too.far.html" class="external-link">mgcv::exclude.too.far()</a></code> for further details.</p></dd>
 
 
 <dt id="arg-envir">envir<a class="anchor" aria-label="anchor" href="#arg-envir"></a></dt>

@@ -145,3 +145,8 @@ The default subtitle identifies the response family. Conditioning and
 field choices appear in the caption where relevant. Supply `caption` to
 replace this text, or `caption = ""` to omit it. The scalable version
 uses the same labels.
+
+For [`mgcv::multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html)
+fits with one residual per observation, the horizontal axis shows the
+log odds of category 1 relative to category 0. Surrogate residuals have
+separate panels for each category.

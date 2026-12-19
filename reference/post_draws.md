@@ -107,6 +107,7 @@ generate_draws(model, ...)
 
   numeric or `NULL`; seed for the complete sampling operation. An
   explicit seed restores the caller's random-number state on exit.
+  Without a seed, sampling advances the caller's random-number stream.
 
 - method:
 
@@ -276,6 +277,12 @@ backend. The new MH backends reject `bam` fits with nonzero prescribed
 smooth contributions: mgcv fitting and prediction can use different
 offsets for those fits. Supplied coefficient draws can still be
 evaluated with the native prediction conventions.
+
+The mgcv backend also rejects GAMM components, `paraPen`, `H` and fits
+made from pre-fit `G` objects. These require additional information to
+reconstruct the likelihood or penalty. For MH sampling with `min.sp`,
+the fitted lower bounds must be stored in the model or supplied as
+numeric constants in the fitting call.
 
 All MH backends sample the conditional coefficient posterior with fitted
 smoothing, dispersion, and additional family parameters fixed.

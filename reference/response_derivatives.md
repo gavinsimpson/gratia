@@ -30,7 +30,9 @@ response_derivatives(
   mvn_method = c("mvnfast", "mgcv"),
   ...,
   uncertainty = c("simulation", "delta"),
-  unconditional = FALSE
+  unconditional = FALSE,
+  frequentist = NULL,
+  freq = NULL
 )
 
 # S3 method for class 'scam'
@@ -50,7 +52,9 @@ response_derivatives(
   mvn_method = c("mvnfast", "mgcv"),
   ...,
   uncertainty = c("simulation", "delta"),
-  unconditional = FALSE
+  unconditional = FALSE,
+  frequentist = NULL,
+  freq = NULL
 )
 
 # S3 method for class 'gamm4'
@@ -66,10 +70,8 @@ response_derivatives(object, ...)
 - ...:
 
   arguments passed to posterior sampling or prediction, such as `draws`,
-  `envir`, and `exclude`. `freq = TRUE` selects frequentist coefficient
-  covariance for delta uncertainty or Gaussian draws. For delta
-  uncertainty, `newdata`, `se.fit`, and `terms` are not supported; use
-  `data` and `exclude`.
+  `envir`, and `exclude`. For delta uncertainty, `newdata`, `se.fit`,
+  and `terms` are not supported; use `data` and `exclude`.
 
 - focal:
 
@@ -170,6 +172,16 @@ response_derivatives(object, ...)
   logical; include smoothing-parameter uncertainty in the Bayesian
   covariance, if available, for delta intervals and Gaussian draws. This
   does not modify MH or user-supplied draws.
+
+- frequentist:
+
+  logical. Set to `TRUE` to use the frequentist coefficient covariance
+  for delta uncertainty or Gaussian draws. The default uses the Bayesian
+  covariance.
+
+- freq:
+
+  An alias for `frequentist`. Supply only one spelling.
 
 ## Value
 

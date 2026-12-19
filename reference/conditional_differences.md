@@ -150,7 +150,7 @@ conditional_differences(model, ..., unconditional = FALSE)
   simultaneous calibration. An explicit seed preserves the caller's RNG
   state. With `NULL`, delta-method calibration advances the current RNG
   state; posterior simulation follows
-  [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md)
+  [`post_draws()`](https://gavinsimpson.github.io/gratia/reference/post_draws.md)
   seed handling.
 
 - n_cores:
@@ -158,12 +158,12 @@ conditional_differences(model, ..., unconditional = FALSE)
   integer; number of cores used by
   [`mvnfast::rmvn()`](https://rdrr.io/pkg/mvnfast/man/rmvn.html) for
   delta-method simultaneous calibration, or passed to
-  [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md).
+  [`post_draws()`](https://gavinsimpson.github.io/gratia/reference/post_draws.md).
 
 - method:
 
   character; posterior sampler used by
-  [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md).
+  [`post_draws()`](https://gavinsimpson.github.io/gratia/reference/post_draws.md).
   `"gaussian"` uses the Gaussian posterior approximation; `"mh"` uses
   Metropolis-Hastings; `"user"` uses supplied coefficient draws.
   `"inla"` is reserved by the sampling machinery but is not implemented.
@@ -244,11 +244,12 @@ differences even when they cancel on the link scale.
 
 Intervals describe uncertainty in conditional mean differences, not
 observation noise. Simulation uses
-[`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md)
-once for the entire prediction grid, retaining dependence between
-predictions by subtracting within draws. The estimate is always the
-difference of fitted predictions. Pointwise simulation intervals need
-not be centred on this estimate.
+[`post_draws()`](https://gavinsimpson.github.io/gratia/reference/post_draws.md)
+once for the entire prediction grid. Each block of conditioning values
+uses the same draws for every group. Predictions are subtracted within
+draws to retain their dependence. The estimate is always the difference
+of fitted predictions. Pointwise simulation intervals need not be
+centred on this estimate.
 
 Simultaneous intervals use the `ci_level` quantile of the maximum
 absolute standardised deviation over the selected coverage set. They are

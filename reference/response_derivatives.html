@@ -90,7 +90,9 @@
 <span>  mvn_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mvnfast"</span>, <span class="st">"mgcv"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  uncertainty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"simulation"</span>, <span class="st">"delta"</span><span class="op">)</span>,</span>
-<span>  unconditional <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  unconditional <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  frequentist <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  freq <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'scam'</span></span>
@@ -110,7 +112,9 @@
 <span>  mvn_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mvnfast"</span>, <span class="st">"mgcv"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  uncertainty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"simulation"</span>, <span class="st">"delta"</span><span class="op">)</span>,</span>
-<span>  unconditional <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  unconditional <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  frequentist <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  freq <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'gamm4'</span></span>
@@ -127,8 +131,7 @@
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>arguments passed to posterior sampling or prediction, such as
-<code>draws</code>, <code>envir</code>, and <code>exclude</code>. <code>freq = TRUE</code> selects frequentist coefficient
-covariance for delta uncertainty or Gaussian draws. For delta uncertainty,
+<code>draws</code>, <code>envir</code>, and <code>exclude</code>. For delta uncertainty,
 <code>newdata</code>, <code>se.fit</code>, and <code>terms</code> are not supported; use <code>data</code> and <code>exclude</code>.</p></dd>
 
 
@@ -227,6 +230,16 @@ including <code>n_sim</code>, <code>method</code>, and <code>seed</code>, are ig
 <dd><p>logical; include smoothing-parameter uncertainty in the
 Bayesian covariance, if available, for delta intervals and Gaussian draws.
 This does not modify MH or user-supplied draws.</p></dd>
+
+
+<dt id="arg-frequentist">frequentist<a class="anchor" aria-label="anchor" href="#arg-frequentist"></a></dt>
+<dd><p>logical. Set to <code>TRUE</code> to use the frequentist coefficient
+covariance for delta uncertainty or Gaussian draws. The default uses
+the Bayesian covariance.</p></dd>
+
+
+<dt id="arg-freq">freq<a class="anchor" aria-label="anchor" href="#arg-freq"></a></dt>
+<dd><p>An alias for <code>frequentist</code>. Supply only one spelling.</p></dd>
 
 </dl></div>
     <div class="section level2">

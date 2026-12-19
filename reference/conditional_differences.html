@@ -207,16 +207,16 @@ and for simulation with <code>method = "user"</code>, which uses all supplied dr
 <dd><p>integer or <code>NULL</code>; seed for posterior simulation or delta-method
 simultaneous calibration. An explicit seed preserves the caller's RNG state.
 With <code>NULL</code>, delta-method calibration advances the current RNG state;
-posterior simulation follows <code><a href="fitted_samples.html">fitted_samples()</a></code> seed handling.</p></dd>
+posterior simulation follows <code><a href="post_draws.html">post_draws()</a></code> seed handling.</p></dd>
 
 
 <dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
 <dd><p>integer; number of cores used by <code><a href="https://rdrr.io/pkg/mvnfast/man/rmvn.html" class="external-link">mvnfast::rmvn()</a></code> for
-delta-method simultaneous calibration, or passed to <code><a href="fitted_samples.html">fitted_samples()</a></code>.</p></dd>
+delta-method simultaneous calibration, or passed to <code><a href="post_draws.html">post_draws()</a></code>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>character; posterior sampler used by <code><a href="fitted_samples.html">fitted_samples()</a></code>.
+<dd><p>character; posterior sampler used by <code><a href="post_draws.html">post_draws()</a></code>.
 <code>"gaussian"</code> uses the Gaussian posterior approximation; <code>"mh"</code> uses
 Metropolis-Hastings; <code>"user"</code> uses supplied coefficient draws. <code>"inla"</code>
 is reserved by the sampling machinery but is not implemented.</p></dd>
@@ -293,8 +293,9 @@ response scale the inverse link is applied to each prediction before
 subtraction. Shared terms can therefore affect response-scale differences
 even when they cancel on the link scale.</p>
 <p>Intervals describe uncertainty in conditional mean differences, not observation
-noise. Simulation uses <code><a href="fitted_samples.html">fitted_samples()</a></code> once for the entire prediction
-grid, retaining dependence between predictions by subtracting within draws.
+noise. Simulation uses <code><a href="post_draws.html">post_draws()</a></code> once for the entire prediction grid.
+Each block of conditioning values uses the same draws for every group.
+Predictions are subtracted within draws to retain their dependence.
 The estimate is always the difference of fitted predictions. Pointwise
 simulation intervals need not be centred on this estimate.</p>
 <p>Simultaneous intervals use the <code>ci_level</code> quantile of the maximum absolute

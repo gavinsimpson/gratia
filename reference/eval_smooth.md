@@ -224,7 +224,9 @@ eval_smooth(
   numeric; if greater than 0, this is used to determine when a location
   is too far from data to be plotted when plotting 2-D smooths. The data
   are scaled into the unit square before deciding what to exclude, and
-  `dist` is a distance within the unit square. See
+  `dist` is a distance within the unit square. For smooths with a factor
+  `by` variable, the reference observations are those at the smooth's
+  factor level. See
   [`mgcv::exclude.too.far()`](https://rdrr.io/pkg/mgcv/man/exclude.too.far.html)
   for further details.
 

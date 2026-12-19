@@ -72,7 +72,9 @@ log_lik(model, ..., unconditional = FALSE)
 
 - seed:
 
-  Optional random seed. The caller's random-number state is retained.
+  numeric or `NULL`; seed for the complete sampling operation. An
+  explicit seed restores the caller's random-number state on exit.
+  Without a seed, sampling advances the caller's random-number stream.
 
 - method:
 
@@ -119,9 +121,10 @@ precision coefficients vary with each draw. Grouped observations use
 their fitted component family. Custom families can supply the `log_lik`
 hook in
 [family_diagnostics](https://gavinsimpson.github.io/gratia/reference/family_diagnostics.md).
-Quasi, censored and Cox families, residual-correlated BAMs and full
-mixed models are not supported. Only retained fitting observations are
-evaluated.
+Quasi, censored and Cox families, residual-correlated BAMs, mixed models
+and GAM components extracted from
+[`mgcv::gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html) are
+unsupported. Only retained fitting observations are evaluated.
 
 Gaussian draws approximate the coefficient posterior. Parameters
 represented by coefficients vary jointly, including distributional-model

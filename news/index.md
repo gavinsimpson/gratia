@@ -10,6 +10,67 @@
   easier to see against the default grey background
   ([\#448](https://github.com/gavinsimpson/gratia/issues/448)).
 
+- [`rtw()`](https://gavinsimpson.github.io/gratia/reference/rtw.md) now
+  draws one Gamma total per observation with a positive event count.
+  This reduces memory use and preserves the Tweedie distribution, but
+  simulations with a fixed seed can give different values. This also
+  affects later draws from the same random number stream.
+
+- [`derivatives()`](https://gavinsimpson.github.io/gratia/reference/derivatives.md),
+  [`partial_derivatives()`](https://gavinsimpson.github.io/gratia/reference/partial_derivatives.md)
+  and
+  [`difference_smooths()`](https://gavinsimpson.github.io/gratia/reference/difference_smooths.md)
+  now reuse one set of joint coefficient draws for simulated
+  simultaneous bands. Each smooth or comparison retains its own critical
+  value. With a fixed seed, bands after the first can differ from
+  previous versions.
+
+### Performance improvements
+
+- [`random_effect_samples()`](https://gavinsimpson.github.io/gratia/reference/random_effect_samples.md)
+  now groups rows and factors each covariance matrix once. Marginal
+  response simulations reuse these calculations across draws, preserving
+  the order of the random effects.
+
+- Tweedie probability and quantile calculations now group observations
+  by their fitted power once. This reduces repeated searches when the
+  power varies between observations.
+
+- [`log_lik()`](https://gavinsimpson.github.io/gratia/reference/log_lik.md)
+  and leave-one-out calculations now evaluate common response densities
+  for many coefficient draws at once.
+  [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md)
+  builds prediction tables in batches when a design matrix is available.
+
+- [`smooth_estimates()`](https://gavinsimpson.github.io/gratia/reference/smooth_estimates.md)
+  now uses only the coefficients that contribute to each smooth and its
+  uncertainty when calculating simultaneous bands. The smooths still
+  share the same joint coefficient draws.
+
+- [`rootogram()`](https://gavinsimpson.github.io/gratia/reference/rootogram.md)
+  reuses fitted means and sums probabilities one bin at a time. Gaussian
+  rootograms reuse the cumulative probabilities at shared bin
+  boundaries.
+
+- [`conditional_differences()`](https://gavinsimpson.github.io/gratia/reference/conditional_differences.md)
+  now simulates groups together in blocks of conditioning values. This
+  avoids storing a table of every fitted draw while retaining exact
+  pointwise quantiles and simultaneous bands.
+
+- [`posterior_predictive_plot()`](https://gavinsimpson.github.io/gratia/reference/posterior_predictive_plot.md)
+  now reuses prediction matrices and response generators across
+  replications for common GAM families in scalable mode. The returned
+  plot no longer keeps the model and sampler in its mappings.
+
+- [`posterior_samples()`](https://gavinsimpson.github.io/gratia/reference/posterior_samples.md)
+  now groups fitted rows by draw once when simulating responses with
+  AR(1) errors. This avoids scanning all draws for each replicated
+  response vector.
+
+- Marginal predictions with identity, log and probit links now skip
+  quadrature setup when a closed form is available. Other links reuse
+  quadrature rules and request finer rules only when needed.
+
 ### New features
 
 - [`draw.basis()`](https://gavinsimpson.github.io/gratia/reference/draw.basis.md)
@@ -35,6 +96,131 @@
 
 ### Bug fixes
 
+- [`post_draws()`](https://gavinsimpson.github.io/gratia/reference/post_draws.md),
+  [`smooth_samples()`](https://gavinsimpson.github.io/gratia/reference/smooth_samples.md),
+  [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md)
+  and
+  [`log_lik()`](https://gavinsimpson.github.io/gratia/reference/log_lik.md)
+  now advance the random-number stream when no seed is supplied, as does
+  [`mh_draws()`](https://gavinsimpson.github.io/gratia/reference/mh_draws.md)
+  with multiple chains. An explicit seed restores the previous state
+  even if the session had no random seed.
+
+- [`simulate()`](https://gavinsimpson.github.io/gratia/reference/simulate.md)
+  and
+  [`predicted_samples()`](https://gavinsimpson.github.io/gratia/reference/predicted_samples.md)
+  now reject explicit data for
+  [`mgcv::bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) models with AR1
+  correlation. Previously supplying the fitting data explicitly produced
+  independent responses.
+
+- [`log_lik()`](https://gavinsimpson.github.io/gratia/reference/log_lik.md)
+  now records the original row positions after subsetting for both
+  [`na.omit()`](https://rdrr.io/r/stats/na.fail.html) and
+  [`na.exclude()`](https://rdrr.io/r/stats/na.fail.html). Omitted
+  observations no longer shift the indices of subsequent observations.
+
+- [`vcov()`](https://rdrr.io/r/stats/vcov.html) now honours
+  `untransformed = TRUE` for SCAM models regardless of package load
+  order. This returns the covariance on the scale used to fit the model
+  for both Bayesian and frequentist estimates.
+
+- Marginal diagnostics for lme4 models fitted with
+  [`na.exclude()`](https://rdrr.io/r/stats/na.fail.html) now simulate on
+  the retained rows and restore missing positions once. Previously the
+  weights and simulated responses could have different lengths.
+
+- Diagnostics for
+  [`mgcv::scat()`](https://rdrr.io/pkg/mgcv/man/scat.html) now require
+  more than one degree of freedom for a finite mean and more than two
+  for Pearson residuals. PIT and quantile residuals remain available at
+  lower degrees of freedom.
+
+- **Multinomial residual plots**
+
+  [`residuals_linpred_plot()`](https://gavinsimpson.github.io/gratia/reference/residuals_linpred_plot.md)
+  now shows each scalar residual once against the log odds of category 1
+  relative to category 0, as in the scalable plot. Both plots identify
+  the comparison on the horizontal axis.
+
+  [`residuals_covariate_plot()`](https://gavinsimpson.github.io/gratia/reference/residuals_covariate_plot.md)
+  and
+  [`scalable_residuals_covariate_plot()`](https://gavinsimpson.github.io/gratia/reference/residuals_covariate_plot.md)
+  now label each surrogate residual panel with its category, including
+  category 0.
+
+- GLM diagnostics now recover the response from the model frame when
+  [`stats::glm()`](https://rdrr.io/r/stats/glm.html) was called with
+  `y = FALSE`. For paired binomial counts, plots and residuals use the
+  observed proportion for each fitting row.
+
+- [`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md)
+  now separates observed and fitted responses by family for grouped
+  models even when the residuals are pooled. The ordinary plot with
+  DHARMa-style residuals previously combined responses on different
+  scales.
+
+- [`draw()`](https://gavinsimpson.github.io/gratia/reference/draw.md)
+  now centres Gaussian rootogram bars and the fitted curve on the
+  midpoint of each bin, including bins of unequal width. Count
+  rootograms retain their integer positions.
+
+- [`response_derivatives()`](https://gavinsimpson.github.io/gratia/reference/response_derivatives.md)
+  and
+  [`derivative_samples()`](https://gavinsimpson.github.io/gratia/reference/derivative_samples.md)
+  now match covariate names exactly. Selecting `x` leaves `x2` in the
+  conditioning grid, and simulated results retain variables such as
+  `index`.
+
+- [`fitted_values()`](https://gavinsimpson.github.io/gratia/reference/fitted_values.md),
+  [`derivatives()`](https://gavinsimpson.github.io/gratia/reference/derivatives.md)
+  and
+  [`partial_derivatives()`](https://gavinsimpson.github.io/gratia/reference/partial_derivatives.md)
+  now reject misplaced interval arguments instead of silently using the
+  default coverage. Use `ci_level` for fitted values and `level` for
+  derivatives.
+
+- [`add_confint()`](https://gavinsimpson.github.io/gratia/reference/add_confint.md)
+  now removes the old simultaneous calibration and curve critical values
+  when replacing a smooth’s tube band with pointwise limits. The
+  interval metadata describe the new coverage and method.
+
+- [`confint()`](https://rdrr.io/r/stats/confint.html) now shifts and
+  transforms each distributional smooth using its own predictor and the
+  parameter scale reported by
+  [`family_parameters()`](https://gavinsimpson.github.io/gratia/reference/family_parameters.md).
+  For example, the second predictor of
+  [`mgcv::gaulss()`](https://rdrr.io/pkg/mgcv/man/gaulss.html) gives
+  standard deviations. Shared smooths require an explicit choice of
+  transformation.
+
+- With `dist = NULL`,
+  [`too_far()`](https://gavinsimpson.github.io/gratia/reference/too_far.md)
+  now marks no observations for exclusion and
+  [`too_far_to_na()`](https://gavinsimpson.github.io/gratia/reference/too_far_to_na.md)
+  leaves the input unchanged.
+
+- For a two-dimensional smooth with a factor `by` variable,
+  [`smooth_estimates()`](https://gavinsimpson.github.io/gratia/reference/smooth_estimates.md)
+  now measures distance to observations at that level. Observations from
+  other levels no longer keep unsupported regions visible in the
+  estimates or 3D plots. These surfaces keep separate panels even when
+  factor-by curves are grouped.
+
+- [`overview()`](https://gavinsimpson.github.io/gratia/reference/overview.md)
+  now matches smooth types and basis sizes to the terms that remain in
+  the model summary when `random_effects = FALSE`.
+
+- [`fitted_moments()`](https://gavinsimpson.github.io/gratia/reference/fitted_moments.md)
+  now handles a single prediction row with category scores for ordinal
+  and multinomial models.
+
+- [`data_sim()`](https://gavinsimpson.github.io/gratia/reference/data_sim.md)
+  now returns one binary observation when `n = 1`. Previously it passed
+  the success probability to
+  [`rbinom()`](https://rdrr.io/r/stats/Binomial.html) as the number of
+  draws.
+
 - [`difference_smooths()`](https://gavinsimpson.github.io/gratia/reference/difference_smooths.md)
   now uses the fitted model to select the smooths and group effects that
   enter each comparison. This prevents unrelated smooths from entering
@@ -43,6 +229,118 @@
   [@chenyangsu](https://github.com/chenyangsu) for reporting the issue
   and proposing a fix
   ([\#449](https://github.com/gavinsimpson/gratia/issues/449)).
+
+- Metropolis–Hastings sampling and
+  [`variance_comp()`](https://gavinsimpson.github.io/gratia/reference/variance_comp.md)
+  now include the lower bounds on smoothing penalties set by `min.sp`.
+  They report an error if the fitted bounds cannot be recovered safely.
+
+- For crossed random effects fitted by
+  [`mgcv::bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) with
+  `discrete = TRUE`,
+  [`basis()`](https://gavinsimpson.github.io/gratia/reference/basis.md),
+  [`response_derivatives()`](https://gavinsimpson.github.io/gratia/reference/response_derivatives.md),
+  [`ale()`](https://gavinsimpson.github.io/gratia/reference/ale.md) and
+  Metropolis–Hastings sampling now match coefficients to the correct
+  combinations of factor levels.
+
+- The default Metropolis–Hastings sampler now rejects fits with `H`,
+  `paraPen` or a pre-fit `G` object to avoid omitting penalties. It and
+  [`log_lik()`](https://gavinsimpson.github.io/gratia/reference/log_lik.md)
+  reject GAM components from
+  [`mgcv::gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html) because these
+  can omit residual dependence.
+
+- [`simulate()`](https://gavinsimpson.github.io/gratia/reference/simulate.md)
+  and
+  [`predicted_samples()`](https://gavinsimpson.github.io/gratia/reference/predicted_samples.md)
+  now use the log Poisson intensity when generating responses from
+  [`mgcv::ziP()`](https://rdrr.io/pkg/mgcv/man/ziP.html) models. Passing
+  the expected response to the generator could inflate the simulated
+  counts.
+
+- [`posterior_samples()`](https://gavinsimpson.github.io/gratia/reference/posterior_samples.md)
+  and posterior predictive checks for
+  [`mgcv::mvn()`](https://rdrr.io/pkg/mgcv/man/mvn.html) now use the
+  covariance matrix from each coefficient draw. Previously they used the
+  fitted covariance for every replicate.
+
+- For paired binomial counts,
+  [`simulate()`](https://gavinsimpson.github.io/gratia/reference/simulate.md),
+  [`posterior_samples()`](https://gavinsimpson.github.io/gratia/reference/posterior_samples.md)
+  and residual diagnostics now use the sum of successes and failures as
+  the trial count. Replication weights no longer inflate this count.
+
+- Gamma mixed models fitted with lme4 or gamm4 now use the estimated
+  dispersion for conditional residual diagnostics. Posterior response
+  draws from gamm4 also use this dispersion while retaining the fitted
+  scale of random effects.
+
+- Marginal Gaussian simulations for weighted lme4 and gamm4 models now
+  scale residuals by the inverse square root of the precision weights.
+  Observations in the same group still share each simulated group
+  effect.
+
+- Conditional
+  [`posterior_samples()`](https://gavinsimpson.github.io/gratia/reference/posterior_samples.md)
+  for glmmTMB now restores fixed and shared coefficients from the fitted
+  parameter map before computing the mean, dispersion and zero-inflation
+  probability.
+
+- [`rootogram()`](https://gavinsimpson.github.io/gratia/reference/rootogram.md)
+  now includes fitting-call offsets in expected frequencies. It rejects
+  inverse Gaussian and quasi-Poisson models, which previously matched
+  other families.
+
+- For censored GAM responses,
+  [`qq_plot()`](https://gavinsimpson.github.io/gratia/reference/qq_plot.md),
+  [`worm_plot()`](https://gavinsimpson.github.io/gratia/reference/worm_plot.md)
+  and
+  [`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md)
+  now default to randomised quantile residuals calculated from the
+  censoring bounds. They reject deviance references that would compare
+  censored observations with uncensored simulations.
+
+- [`fitted_values()`](https://gavinsimpson.github.io/gratia/reference/fitted_values.md)
+  now checks pointwise response intervals for inverse, inverse-squared
+  and square-root links, including grouped families. It directs users to
+  the link scale when transforming the limits would give a misleading
+  interval.
+
+- [`parametric_effects()`](https://gavinsimpson.github.io/gratia/reference/parametric_effects.md)
+  and `variance_comp(type = "terms")` now match terms to retained
+  coefficients when mgcv drops redundant columns from shared formulas.
+  Estimates, uncertainty and predictor labels use the same fitted
+  columns.
+
+- [`conditional_values()`](https://gavinsimpson.github.io/gratia/reference/conditional_values.md)
+  and
+  [`conditional_differences()`](https://gavinsimpson.github.io/gratia/reference/conditional_differences.md)
+  now treat exact factor levels such as `"c"` as values even when a
+  function has the same name. A single comparison level no longer
+  selects every pair.
+
+- [`draw()`](https://gavinsimpson.github.io/gratia/reference/draw.md)
+  now gives distinct distribution parameters, categories, responses and
+  families separate panels in conditional plots. Curves and ribbons no
+  longer join values from different quantities.
+
+- [`smooth_estimates()`](https://gavinsimpson.github.io/gratia/reference/smooth_estimates.md)
+  and
+  [`smooth_data()`](https://gavinsimpson.github.io/gratia/reference/smooth_data.md)
+  keep full precision for the third and later coordinates of a smooth.
+  Rounding before prediction could merge distinct slices or move them
+  outside the observed range.
+
+- [`response_derivatives()`](https://gavinsimpson.github.io/gratia/reference/response_derivatives.md)
+  now accepts `frequentist` and its documented alias `freq` for both
+  delta intervals and Gaussian simulation. Previously the delta method
+  ignored `frequentist` and simulation rejected `freq`.
+
+- [`log_lik()`](https://gavinsimpson.github.io/gratia/reference/log_lik.md)
+  now evaluates binomial log probabilities directly from the linear
+  predictor for standard links. This preserves extreme tail
+  probabilities, trial counts and replication weights.
 
 ## gratia 0.12.1
 

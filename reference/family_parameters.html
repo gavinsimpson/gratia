@@ -89,8 +89,10 @@ family object. Other fitting packages require their own specification.</p></dd>
     <p>A tibble with <code>parameter</code>, <code>symbol</code>, <code>definition</code>, <code>native</code>,
 <code>predictor</code>, <code>source</code>, <code>link</code>, <code>component</code>, <code>returned</code>, and <code>uncertainty</code>.
 Predictor indices follow the fitting package's equation order. Global
-parameters have no predictor and are omitted from fitted parameter output;
-they remain fixed during coefficient sampling. Derived rows identify
+parameters have no predictor and are omitted from fitted parameter output.
+They remain fixed during coefficient sampling except for <code><a href="https://rdrr.io/pkg/mgcv/man/mvn.html" class="external-link">mgcv::mvn()</a></code>,
+whose coefficients include the precision factor that determines the
+response covariance. Derived rows identify
 constraints such as a multinomial reference category. The <code>package</code> and
 <code>family</code> attributes identify the parameterisation provider. The
 <code>parameterisation</code> attribute describes the mathematical distribution.

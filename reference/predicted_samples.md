@@ -74,15 +74,18 @@ predicted_samples(
 
 - seed:
 
-  numeric; a random seed for the simulations.
+  numeric or `NULL`; seed for the complete sampling operation. An
+  explicit seed restores the caller's random-number state on exit.
+  Without a seed, sampling advances the caller's random-number stream.
 
 - weights:
 
   numeric; response sampling weights for GAM methods. An explicit vector
   overrides the fitting weights; a single value applies to every
   observation. With `data = NULL`, the default is the fitted prior
-  weights, except factor-valued binomial responses retain one Bernoulli
-  trial per observation. Native
+  weights. For binomial responses, paired success and failure counts
+  give the total trials per row and factors give one trial per row,
+  regardless of replication weights. Native
   [`mgcv::gaulss()`](https://rdrr.io/pkg/mgcv/man/gaulss.html) ignores
   fitting weights in its likelihood, so its default response weights are
   also ones; explicitly supplied sampling weights still override this
