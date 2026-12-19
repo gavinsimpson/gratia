@@ -32,6 +32,33 @@ test_that("posterior predictive curves retain the posterior draws", {
   expect_equal(p$data$.response[p$data$.draw > 0L], sims$.response)
 })
 
+test_that("posterior predictive plots do not retain the model or sampling frame", {
+  # This fit exercises discrete and continuous layers and the facet mapping.
+  m <- gfam_model
+  marker <- new.env(parent = emptyenv())
+  attr(m, "model_marker") <- marker
+  check_reference <- function(x) {
+    if (identical(x, marker)) stop("Plot retains the fitted model.")
+    NULL
+  }
+  for (scalable in c(FALSE, TRUE)) {
+    p <- posterior_predictive_plot(m, n = 2L, seed = 12, scalable = scalable)
+    expect_identical(p$plot_env, asNamespace("gratia"))
+    mappings <- c(list(p$mapping, p$facet$params$facets),
+      lapply(p$layers, function(layer) layer$mapping))
+    for (mapping in mappings) {
+      for (value in mapping) {
+        if (rlang::is_quosure(value)) {
+          expect_identical(rlang::quo_get_env(value), asNamespace("gratia"))
+        }
+      }
+    }
+    # Serialization also follows indirect references outside the mappings.
+    expect_no_error(invisible(serialize(p, NULL, refhook = check_reference)))
+    expect_equal(nrow(ggplot2::ggplot_build(p)$layout$layout), 3L)
+  }
+})
+
 test_that("discrete comparisons summarize replicated masses on shared support", {
   for (m in list(b_pois, m_nb, m_ocat, m_multinom)) {
     p <- posterior_predictive_plot(m, n = 3, seed = 12)

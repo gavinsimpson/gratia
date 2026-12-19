@@ -25,6 +25,53 @@ test_that("ordinary posterior diagnostics respect weights, trials and offsets", 
     family = quasipoisson()), n = 2), "quasi families")
 })
 
+test_that("streamed GAM diagnostics match individual posterior response draws", {
+  check <- function(model, ...) {
+    beta <- coef(model)
+    draws <- rbind(beta, beta + 0.05, beta - 0.1)
+    index <- seq_len(nrow(draws))
+    expected <- withr::with_seed(73, lapply(index, function(i) {
+      out <- posterior_samples(model, n_draws = 1L, method = "user",
+        draws = draws[i, , drop = FALSE], ...)
+      out[!is.na(out$.response), , drop = FALSE]
+    }))
+
+    original <- lss_prediction_context
+    setups <- 0L
+    local_mocked_bindings(lss_prediction_context = function(...) {
+      setups <<- setups + 1L
+      original(...)
+    })
+    actual <- withr::with_seed(73, {
+      sampler <- diagnostic_posterior_sampler(model, n = nrow(draws),
+        method = "user", draws = draws, ...)
+      lapply(index, sampler)
+    })
+    expect_identical(setups, 1L)
+    for (i in index) {
+      expect_equal(actual[[i]]$.row, expected[[i]]$.row)
+      expect_identical(actual[[i]]$.draw, rep(i, nrow(expected[[i]])))
+      expect_equal(actual[[i]]$.response, expected[[i]]$.response,
+        tolerance = 1e-12)
+    }
+  }
+
+  check(sampling_test_model())
+  check(sampling_test_model(binomial()))
+  fixture <- smoothing_family_fixture("nb", missing = TRUE, call_offset = TRUE)
+  check(fixture$model, exclude = "s(x)")
+})
+
+test_that("a one-column response generator keeps the scalar response label", {
+  m <- m_tiny_eg1
+  m$family$rd <- function(mu, wt, scale) matrix(mu, ncol = 1L)
+  B <- matrix(coef(m), nrow = 1L)
+  sampler <- diagnostic_posterior_sampler(m, n = 1L, method = "user", draws = B)
+  draw <- sampler(1L)
+  expect_identical(unique(draw$.parameter), "response")
+  expect_equal(draw$.response, as.numeric(fitted(m)))
+})
+
 test_that("streamed PPC summaries equal retained draws for every batch size", {
   models <- list(m_lm, m_glm, m_tiny_eg1, b_pois, m_mvn, m_multinom,
     m_gaulss, m_twlss, gfam_bam)

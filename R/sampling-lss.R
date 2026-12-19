@@ -66,6 +66,20 @@ lss_sampling_weights <- function(context, weights = NULL) {
   if (!length(weights)) 1 else weights
 }
 
+# Prepare the predictor matrices once for draws that are processed separately.
+lss_predictor_generator <- function(context, betas) {
+  if (length(context$index) == 1L &&
+      identical(context$index[[1L]], seq_len(ncol(context$X)))) {
+    return(function(i) context$X %*% betas[i, ] + context$offsets)
+  }
+  design <- lapply(context$index, function(j) context$X[, j, drop = FALSE])
+  function(i) {
+    do.call(cbind, lapply(seq_along(design), function(k) {
+      drop(design[[k]] %*% betas[i, context$index[[k]]])
+    })) + context$offsets
+  }
+}
+
 # Cache design blocks once. Keep the same matrix-vector products and one family
 # generator call per draw so numerical results and RNG order remain unchanged.
 lss_response_generator <- function(context, betas, weights = NULL) {
@@ -84,13 +98,11 @@ lss_response_generator <- function(context, betas, weights = NULL) {
   rd <- missing_safe_rd(rd)
   wt <- lss_sampling_weights(context, weights)
   dispersion <- context$model$sig2 %||% 1
-  design <- lapply(context$index, function(j) context$X[, j, drop = FALSE])
+  predictors <- lss_predictor_generator(context, betas)
   missing <- all(is.na(context$layout$map))
   function(i) {
     if (missing) return(rep(NA_real_, NROW(context$X)))
-    eta <- do.call(cbind, lapply(seq_along(design), function(k) {
-      drop(design[[k]] %*% betas[i, context$index[[k]]])
-    })) + context$offsets
+    eta <- predictors(i)
     mu <- context$spec$to_native(eta = eta)
     as.numeric(rd(mu = mu, wt = wt, scale = dispersion))
   }

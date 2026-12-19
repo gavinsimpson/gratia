@@ -42,6 +42,10 @@
   conditioning values. This avoids storing a table of every fitted draw
   while retaining exact pointwise quantiles and simultaneous bands.
 
+* `posterior_predictive_plot()` now reuses prediction matrices and response
+  generators across replications for common GAM families in scalable mode.
+  The returned plot no longer keeps the model and sampler in its mappings.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or

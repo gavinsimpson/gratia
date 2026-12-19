@@ -215,35 +215,23 @@ posterior_predictive_plot <- function(
   curves <- prepared$curves
   replicated <- curves[curves$.draw > 0L, , drop = FALSE]
   observed_curves <- curves[curves$.draw == 0L, , drop = FALSE]
-  plt <- gratia_plot(data, ggplot2::aes(
-    x = .data$.response, y = .data$.density, group = .data$.draw
-  ))
+  masses <- densities <- NULL
   if (any(discrete)) {
     discrete_names <- names(discrete)[discrete]
-    intervals <- posterior_predictive_intervals(
-      replicated[replicated$.parameter %in% discrete_names, ], level)
-    plt <- plt + geom_gratia_replicated_pointrange(
-      data = intervals,
-      mapping = ggplot2::aes(x = .data$.response, y = .data$.density,
-        ymin = .data$.lower, ymax = .data$.upper),
-      inherit.aes = FALSE, colour = replicated_col, alpha = replicated_alpha
-    ) + geom_gratia_observed_point(
-      data = observed_curves[observed_curves$.parameter %in% discrete_names, ],
-      colour = observed_col)
+    masses <- list(
+      replicated = posterior_predictive_intervals(
+        replicated[replicated$.parameter %in% discrete_names, ], level),
+      observed = observed_curves[observed_curves$.parameter %in% discrete_names, ]
+    )
   }
   if (any(!discrete)) {
     continuous_names <- names(discrete)[!discrete]
-    plt <- plt + geom_gratia_replicated_line(
-      data = replicated[replicated$.parameter %in% continuous_names, ],
-      colour = replicated_col, alpha = replicated_alpha
-    ) + geom_gratia_observed_line(
-      data = observed_curves[observed_curves$.parameter %in% continuous_names, ],
-      colour = observed_col)
+    densities <- list(
+      replicated = replicated[replicated$.parameter %in% continuous_names, ],
+      observed = observed_curves[observed_curves$.parameter %in% continuous_names, ]
+    )
   }
-  if (length(parameters) > 1L) {
-    plt <- plt + ggplot2::facet_wrap(ggplot2::vars(.data$.parameter), scales = "free")
-  }
-  plt + ggplot2::labs(
+  labels <- ggplot2::labs(
     x = if (is.null(xlab)) "Response" else xlab,
     y = if (is.null(ylab)) {
       if (all(discrete)) {
@@ -254,6 +242,47 @@ posterior_predictive_plot <- function(
     },
     title = title, subtitle = subtitle, caption = caption
   )
+  render_posterior_predictive_plot(data, masses, densities, length(parameters) > 1L,
+    labels, observed_col, replicated_col, replicated_alpha)
+}
+
+# Keep the model, sampler and intermediate draws out of the plotting environment.
+# Force every argument so unused promises cannot retain the calling frame.
+render_posterior_predictive_plot <- function(data, masses, densities, facet,
+    labels, observed_col, replicated_col, replicated_alpha) {
+  force(data)
+  force(masses)
+  force(densities)
+  force(facet)
+  force(labels)
+  force(observed_col)
+  force(replicated_col)
+  force(replicated_alpha)
+  plt <- gratia_plot(data, ggplot2::aes(
+    x = .data$.response, y = .data$.density, group = .data$.draw
+  ))
+  if (!is.null(masses)) {
+    plt <- plt + geom_gratia_replicated_pointrange(
+      data = masses$replicated,
+      mapping = ggplot2::aes(x = .data$.response, y = .data$.density,
+        ymin = .data$.lower, ymax = .data$.upper),
+      inherit.aes = FALSE, colour = replicated_col, alpha = replicated_alpha
+    ) + geom_gratia_observed_point(
+      data = masses$observed,
+      colour = observed_col)
+  }
+  if (!is.null(densities)) {
+    plt <- plt + geom_gratia_replicated_line(
+      data = densities$replicated,
+      colour = replicated_col, alpha = replicated_alpha
+    ) + geom_gratia_observed_line(
+      data = densities$observed,
+      colour = observed_col)
+  }
+  if (facet) {
+    plt <- plt + ggplot2::facet_wrap(ggplot2::vars(.data$.parameter), scales = "free")
+  }
+  compact_diagnostic_plot(plt + labels)
 }
 
 # Summarize only posterior replicates; the observed masses are not draws.
