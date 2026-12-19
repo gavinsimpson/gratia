@@ -91,6 +91,9 @@
   For example, the second predictor of `mgcv::gaulss()` gives standard
   deviations. Shared smooths require an explicit choice of transformation.
 
+* With `dist = NULL`, `too_far()` now marks no observations for exclusion
+  and `too_far_to_na()` leaves the input unchanged.
+
 # gratia 0.12.1
 
 ## CRAN submission

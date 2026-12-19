@@ -1,4 +1,4 @@
-#' Set rows of data to `NA` if the lie too far from a reference set of values
+#' Set rows of data to `NA` if they lie too far from a reference set of values
 #'
 #' @param smooth an mgcv smooth object
 #' @param input data frame containing the input observations and the columns to
@@ -7,7 +7,7 @@
 #' @param cols character vector of columns whose elements will be set to `NA` if
 #'   the data lies too far from the reference set
 #' @param dist numeric, the distance from the reference set beyond which
-#'   elements of `input` will be set to `NA`
+#'   elements of `input` will be set to `NA`. The default `NULL` leaves `input` unchanged.
 #'
 #' @export
 `too_far_to_na` <- function(smooth, input, reference, cols, dist = NULL) {
@@ -85,20 +85,20 @@
 #' @param x,y numeric; vector of values of the covariates to compare with
 #'   the observed data
 #' @param ref_1,ref_2 numeric; vectors of covariate values that represent the
-#'   reference against which `x1 and `x2` are compared
+#'   reference against which `x` and `y` are compared
 #' @param dist if supplied, a numeric vector of length 1 representing the
 #'   distance from the data beyond which an observation is excluded. For
 #'   example, you want to exclude values that lie further from an observation
 #'   than 10% of the range of the observed data, use `0.1`.
 #'
-#' @return Returns a logical vector of the same length as `x1`.
+#' @return A logical vector of the same length as `x`. `TRUE` marks a pair
+#'   for exclusion. With `dist = NULL`, all entries are `FALSE`.
 #'
 #' @importFrom mgcv exclude.too.far
 #' @export
 `too_far` <- function(x, y, ref_1, ref_2, dist = NULL) {
   ind <- if (is.null(dist)) {
-    # If `NULL` keep everything == vector of TRUEs of correct length
-    rep(TRUE, length.out = length(x))
+    rep(FALSE, length(x))
   } else {
     # if `dist` is provided, check it is of the correct kind
     if (!is.numeric(dist) || !identical(length(dist), 1L)) {
@@ -152,6 +152,7 @@
 #'
 #' @keywords internal
 `.call_too_far` <- function(smooth, input, reference, cols, dist) {
+  if (is.null(dist)) return(input)
   # Handle the case where `input` is a nested tibble & data are in $data
   was_nested <- FALSE
   if (!is.null(input[["data"]]) &&

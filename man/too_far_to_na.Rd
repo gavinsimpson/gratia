@@ -2,7 +2,7 @@
 % Please edit documentation in R/too_far.R
 \name{too_far_to_na}
 \alias{too_far_to_na}
-\title{Set rows of data to \code{NA} if the lie too far from a reference set of values}
+\title{Set rows of data to \code{NA} if they lie too far from a reference set of values}
 \usage{
 too_far_to_na(smooth, input, reference, cols, dist = NULL)
 }
@@ -18,8 +18,8 @@ be set to \code{NA}}
 the data lies too far from the reference set}
 
 \item{dist}{numeric, the distance from the reference set beyond which
-elements of \code{input} will be set to \code{NA}}
+elements of \code{input} will be set to \code{NA}. The default \code{NULL} leaves \code{input} unchanged.}
 }
 \description{
-Set rows of data to \code{NA} if the lie too far from a reference set of values
+Set rows of data to \code{NA} if they lie too far from a reference set of values
 }

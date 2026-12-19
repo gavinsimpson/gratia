@@ -126,6 +126,11 @@ test_that("public utility functions retain their basic numerical contracts", {
   mask <- mgcv::exclude.too.far(input$x, input$z, reference$x, reference$z, dist = 0.1)
   expect_identical(too_far(input$x, input$z, reference$x, reference$z, dist = 0.1), mask)
   sm <- su_m_bivar_te$smooth[[1L]]
+  expect_identical(too_far(input$x, input$z, reference$x, reference$z),
+    c(FALSE, FALSE))
+  expect_identical(too_far_to_na(sm, input, reference, cols = "value"), input)
+  expect_identical(too_far_to_na(sm, input, reference, cols = "value", dist = NULL),
+    input)
   actual <- too_far_to_na(sm, input, reference, cols = "value", dist = 0.1)
   expect_equal(actual$value, replace(input$value, mask, NA_real_))
 })
