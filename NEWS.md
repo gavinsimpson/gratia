@@ -41,6 +41,10 @@
   both `na.omit()` and `na.exclude()`. Omitted observations no longer shift
   the indices of subsequent observations.
 
+* `vcov()` now honours `untransformed = TRUE` for SCAM models regardless of
+  package load order. This returns the covariance on the scale used to fit
+  the model for both Bayesian and frequentist estimates.
+
 # gratia 0.12.1
 
 ## CRAN submission

@@ -1,7 +1,19 @@
 #' @export
 `vcov.scam` <- function(
     object, freq = FALSE, dispersion = NULL,
-    parametrized = TRUE, ...) {
+    parametrized = TRUE, ..., untransformed = !parametrized) {
+  # scam uses the third positional argument for a logical scale choice.
+  # Earlier gratia versions used this position for a numeric dispersion.
+  if (is.logical(dispersion) && missing(untransformed)) {
+    untransformed <- dispersion
+    dispersion <- NULL
+  }
+  if (!missing(parametrized) && !missing(untransformed) &&
+      !identical(parametrized, !untransformed)) {
+    stop("Arguments 'parametrized' and 'untransformed' specify different ",
+      "coefficient scales.", call. = FALSE)
+  }
+  parametrized <- !untransformed
   if (freq) {
     vc <- if (parametrized) {
       object$Ve.t

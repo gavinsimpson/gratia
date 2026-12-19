@@ -24,6 +24,21 @@ test_that("vcov.scam works", {
   expect_identical(dim(V), c(5L, 5L))
 })
 
+test_that("SCAM covariance uses the requested coefficient scale", {
+  for (freq in c(FALSE, TRUE)) {
+    raw <- if (freq) sw$Ve else sw$Vp
+    transformed <- if (freq) sw$Ve.t else sw$Vp.t
+    expect_equal(unname(vcov(sw, freq, untransformed = TRUE)), unname(raw))
+    expect_equal(unname(vcov(sw, freq, TRUE)), unname(raw))
+    expect_equal(unname(vcov(sw, freq, untransformed = FALSE)), unname(transformed))
+    expect_equal(unname(vcov.scam(sw, freq, parametrized = FALSE)), unname(raw))
+    expect_equal(unname(vcov.scam(sw, freq, 2)), unname(2 * transformed / sw$sig2))
+    expect_equal(unname(vcov.scam(sw, freq, untransformed = TRUE)), unname(raw))
+  }
+  expect_error(vcov.scam(sw, parametrized = TRUE, untransformed = TRUE),
+    "different coefficient scales")
+})
+
 test_that("coef.scam works", {
   beta <- coef(sw)
   expect_identical(length(beta), 5L)
