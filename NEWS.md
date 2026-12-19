@@ -66,6 +66,10 @@
   shared coefficients from the fitted parameter map before computing the
   mean, dispersion and zero-inflation probability.
 
+* `rootogram()` now includes fitting-call offsets in expected frequencies
+  and uses less memory when summing bin probabilities. It rejects inverse
+  Gaussian and quasi-Poisson models, which previously matched other families.
+
 # gratia 0.12.1
 
 ## CRAN submission

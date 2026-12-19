@@ -35,3 +35,36 @@ test_that("rootogram fails for a a non-supported response", {
     fixed = TRUE
   )
 })
+
+test_that("rootograms use fitted means with fitting-call offsets on retained rows", {
+  for (name in c("poisson", "nb", "gaussian_log")) {
+    m <- smoothing_family_fixture(name, missing = TRUE, call_offset = TRUE)$model
+    mu <- m$fitted.values
+    g <- rootogram(m)
+    expected <- switch(name,
+      poisson = vapply(g$.bin, function(k) sum(dpois(k, mu)), numeric(1)),
+      nb = vapply(g$.bin, function(k) sum(dnbinom(k, mu = mu,
+        size = m$family$getTheta(TRUE))), numeric(1)),
+      gaussian_log = {
+        edges <- hist(m$y, plot = FALSE)$breaks
+        sigma <- sqrt(m$sig2 / m$prior.weights)
+        diff(vapply(edges, function(q) sum(pnorm(q, mu, sigma)), numeric(1)))
+      })
+    expect_equal(unname(g$.fitted), unname(expected), tolerance = 1e-10)
+  }
+})
+
+test_that("rootograms reject similarly named unsupported families", {
+  for (name in c("inverse.gaussian", "quasipoisson")) {
+    expect_error(rootogram(smoothing_family_fixture(name)$model), "models supported")
+  }
+})
+
+test_that("rootograms recognise negative binomial sizes in scientific notation", {
+  m <- m_nb
+  m$family <- mgcv::nb(theta = 1e6)
+  m$family$family <- "Negative Binomial(1e+06)"
+  g <- rootogram(m, max_count = 2L)
+  expect_identical(attr(g, "distribution"), "Negative Binomial")
+  expect_equal(unname(g$.fitted[1L]), sum(dnbinom(0, mu = m$fitted.values, size = 1e6)))
+})

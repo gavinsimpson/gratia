@@ -41,36 +41,31 @@
 }
 
 #' @rdname rootogram
-#' @importFrom stringr str_detect str_to_title
 #' @export
 `rootogram.gam` <- function(object, max_count = NULL, breaks = "Sturges", ...) {
-  ## limit this to a few distributions at the moment
-  distrs <- c("poisson", "Negative Binomial", "gaussian")
-  fname <- family_name(object)
-
-  ## check model family is supported
-  supported <- stringr::str_detect(fname, distrs)
-  if (!any(supported)) {
-    stop("Only <", paste(str_to_title(distrs), collapse = ", "),
-      "> models supported.",
-      call. = FALSE
-    )
+  distrs <- c(poisson = "Poisson", negative_binomial = "Negative Binomial",
+    gaussian = "Gaussian")
+  ft <- family_type(object)
+  if (!ft %in% names(distrs)) {
+    stop("Only <", paste(distrs, collapse = ", "), "> models supported.",
+      call. = FALSE)
   }
 
-  df <- switch(distrs[supported],
+  # Supplying the model frame as new data can drop the fitting-call offset.
+  object <- model_used_rows(object)
+  df <- switch(ft,
     poisson = fitted_poisson(object, max_count = max_count),
-    `Negative Binomial` = fitted_neg_bin(object,
+    negative_binomial = fitted_neg_bin(object,
       max_count = max_count
     ),
     gaussian = fitted_gaussian(object, breaks = breaks)
   )
   class(df) <- append(class(df), "rootogram", after = 0L)
-  attr(df, "distribution") <- stringr::str_to_title(distrs[supported])
+  attr(df, "distribution") <- distrs[[ft]]
   df
 }
 
-#' @importFrom purrr map_dfc
-#' @importFrom stats dpois na.omit
+#' @importFrom stats dpois
 #' @importFrom tibble tibble
 #' @keywords internal
 `fitted_poisson` <- function(model, max_count = NULL) {
@@ -82,12 +77,8 @@
   bin <- seq(0, max_count, by = 1L)
   names(bin) <- as.character(bin)
   obs <- table(factor(y, levels = bin))
-  lambda <- predict(model,
-    newdata = mf, na.action = na.omit,
-    type = "response"
-  )
-  fitted <- purrr::map_dfc(bin, .f = dpois, lambda = lambda)
-  fitted <- colSums(fitted)
+  lambda <- model$fitted.values
+  fitted <- vapply(bin, function(k) sum(dpois(k, lambda)), numeric(1L))
   tibble(
     .bin = bin,
     .observed = as.integer(obs[seq_along(bin)]),
@@ -95,8 +86,7 @@
   )
 }
 
-#' @importFrom purrr map_dfc
-#' @importFrom stats dnbinom na.omit
+#' @importFrom stats dnbinom
 #' @importFrom tibble tibble
 #' @keywords internal
 `fitted_neg_bin` <- function(model, max_count = NULL) {
@@ -108,13 +98,10 @@
   bin <- seq(0, max_count, by = 1L)
   names(bin) <- as.character(bin)
   obs <- table(factor(y, levels = bin))
-  mu <- predict(model,
-    newdata = mf, na.action = na.omit,
-    type = "response"
-  )
+  mu <- model$fitted.values
   theta <- nb_theta(model)
-  fitted <- purrr::map_dfc(bin, .f = dnbinom, mu = mu, size = theta)
-  fitted <- colSums(fitted)
+  fitted <- vapply(bin, function(k) sum(dnbinom(k, mu = mu, size = theta)),
+    numeric(1L))
   df <- tibble(
     .bin = bin,
     .observed = as.integer(obs[seq_along(bin)]),
@@ -124,8 +111,7 @@
   df
 }
 
-#' @importFrom purrr map_dfc
-#' @importFrom stats pnorm na.omit
+#' @importFrom stats pnorm
 #' @importFrom graphics hist
 #' @importFrom tibble tibble
 #' @keywords internal
@@ -135,7 +121,7 @@
   }
   mf <- model.frame(model)
   y <- model.response(mf)
-  mu <- predict(model, newdata = mf, na.action = na.omit, type = "response")
+  mu <- model$fitted.values
   h <- hist(y, breaks = breaks, plot = FALSE)
   bin <- h$breaks
   names(bin) <- as.character(bin)
@@ -152,11 +138,11 @@
     )
   }
   sigma <- sqrt(model$sig2 / w)
-  pdf <- purrr::map_dfc(bin, .f = pnorm, mean = mu, sd = sigma)
   nc <- length(bin)
-  fitted <- pdf[, seq(1, nc - 1, by = 1L)]
-  fitted[] <- pdf[, seq(2, nc, by = 1L)] - pdf[, seq(1, nc - 1, by = 1L)]
-  fitted <- colSums(fitted)
+  fitted <- vapply(seq_len(nc - 1L), function(i) {
+    sum(pnorm(bin[i + 1L], mu, sigma) - pnorm(bin[i], mu, sigma))
+  }, numeric(1L))
+  names(fitted) <- names(bin)[-nc]
   df <- tibble::tibble(
     .bin = bin[-nc],
     .observed = obs,
