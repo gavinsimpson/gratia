@@ -36,6 +36,11 @@
   `basis()`, `response_derivatives()`, `ale()` and Metropolis–Hastings sampling
   now match coefficients to the correct combinations of factor levels.
 
+* The default Metropolis–Hastings sampler now rejects fits with `H`,
+  `paraPen` or a pre-fit `G` object to avoid omitting penalties. It and
+  `log_lik()` reject GAM components from `mgcv::gamm()` because these can
+  omit residual dependence.
+
 # gratia 0.12.1
 
 ## CRAN submission

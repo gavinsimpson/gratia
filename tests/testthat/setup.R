@@ -1554,6 +1554,13 @@ scasm_integration_fixture <- function() {
 # Compact sampling references retain their fitted coefficient dimensions.
 delayedAssign("sampling_interface_model",
   gam(mpg ~ s(wt, k = 4), data = mtcars))
+sampling_prefit_model <- function(engine) {
+  shared_test_fixture(paste0("sampling-prefit-", engine), {
+    fit <- get(engine, asNamespace("mgcv"))
+    G <- fit(mpg ~ s(wt, k = 4), data = mtcars, fit = FALSE)
+    fit(G = G)
+  })
+}
 delayedAssign("sampling_linear_model",
   gam(mpg ~ wt, data = mtcars, method = "REML"))
 

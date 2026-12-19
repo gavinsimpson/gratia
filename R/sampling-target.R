@@ -204,6 +204,11 @@ sampling_factor <- function(target) {
   target$R
 }
 
+# The extracted GAM does not retain the full mixed-model likelihood.
+is_gamm_component <- function(model) {
+  any(startsWith(model$method %||% "", "lme.")) || identical(model$method, "PQL")
+}
+
 # Shared checks and penalty setup run before any chains are started.
 sampling_target_check <- function(model, backend) {
   if (!inherits(model, "gam") || inherits(model, "scam") ||
@@ -212,19 +217,24 @@ sampling_target_check <- function(model, backend) {
   if (has_inequality_constraints(model)) stop(
     sampling_target_label(backend, mh = FALSE), " does not support linear inequality constraints; ",
     "its posterior evaluator does not enforce them.", call. = FALSE)
-  if (any(startsWith(model$method %||% "", "lme.")) ||
-      identical(model$method, "PQL")) stop(
+  if (is_gamm_component(model)) stop(
     sampling_target_label(backend), " does not support GAMM components; use Gaussian sampling.",
     call. = FALSE)
   if (!is.null(model$AR1.rho) && model$AR1.rho != 0) stop(
     sampling_target_label(backend), " requires independent observations (rho = 0).", call. = FALSE)
-}
-
-sampling_target_penalty <- function(model, backend) {
+  # gam(G = ...) and bam(G = ...) can retain the original setup call.
+  # A variable used for fit may have changed since that call.
+  fit <- model$call[["fit"]]
+  if (!is.null(fit) && !isTRUE(fit)) stop(sampling_target_label(backend),
+    " cannot exclude a pre-fit 'G' object from the stored 'fit' argument. ",
+    "Use a direct fit with 'fit = TRUE' or omit 'fit'.", call. = FALSE)
   unsupported <- c("paraPen", "H", "G")
   if (!is.null(model$paraPen) || any(vapply(unsupported, function(nm) {
     !is.null(model$call[[nm]]) && !identical(model$call[[nm]], quote(NULL))
   }, logical(1L)))) stop(sampling_target_label(backend), " does not yet support 'paraPen', 'H', or pre-fit 'G' objects.", call. = FALSE)
+}
+
+sampling_target_penalty <- function(model, backend) {
   p <- length(stats::coef(model))
   # full.sp expands shared and fixed smoothing parameters to penalty order.
   sp <- fitted_penalty_sp(model)

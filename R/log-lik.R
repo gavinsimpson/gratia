@@ -29,8 +29,9 @@
 #' observation contributes one joint log density; its precision coefficients
 #' vary with each draw. Grouped observations use their fitted component family.
 #' Custom families can supply the `log_lik` hook in [family_diagnostics]. Quasi,
-#' censored and Cox families, residual-correlated BAMs and full mixed models
-#' are not supported. Only retained fitting observations are evaluated.
+#' censored and Cox families, residual-correlated BAMs, mixed models and
+#' GAM components extracted from [mgcv::gamm()] are unsupported.
+#' Only retained fitting observations are evaluated.
 #'
 #' Gaussian draws approximate the coefficient posterior. Parameters represented
 #' by coefficients vary jointly, including distributional-model scale and shape
@@ -97,7 +98,7 @@ log_lik.bam <- log_lik.gam
 posterior_likelihood_prepare <- function(model, n = NULL, seed = NULL,
                                          sampling_args = list()) {
   if (!inherits(model, "gam") || inherits(model, c("gamm", "gamm4")) ||
-      isTRUE(attr(model, "gratia.gamm4"))) {
+      isTRUE(attr(model, "gratia.gamm4")) || is_gamm_component(model)) {
     stop("Pointwise likelihoods require an independent gam, bam or scam fit.", call. = FALSE)
   }
   if (!is.null(model$AR1.rho) && model$AR1.rho != 0) stop(
