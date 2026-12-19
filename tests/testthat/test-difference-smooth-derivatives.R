@@ -209,14 +209,15 @@ test_that("derivative intervals use each comparison design and preserve seed sco
   expect_identical(.Random.seed, before)
   expect_identical(actual, withr::with_seed(42, calculate(interval = "simultaneous")))
   D <- difference_derivative_reference(m, f$data, 1L, "central", .001)
-  expected <- withr::with_seed(42, lapply(
+  deviations <- withr::with_seed(42, simultaneous_coefficient_deviations(m$Vp, 200, 1))
+  expected <- lapply(
     combn(levels(f$data$group), 2, simplify = FALSE), function(pair) {
       K <- D[f$data$group == pair[1], , drop = FALSE] -
         D[f$data$group == pair[2], , drop = FALSE]
       estimate <- drop(K %*% coef(m))
       se <- sqrt(rowSums((K %*% m$Vp) * K))
-      simultaneous_intervals(estimate, se, K, m$Vp, n_sim = 200)
-    }))
+      simultaneous_intervals(estimate, se, K, m$Vp, n_sim = 200, deviations = deviations)
+    })
   expect_equal(unname(actual$.lower_ci), unname(unlist(lapply(expected, `[[`, "lower"))), tolerance = 1e-7)
   expect_equal(unname(actual$.upper_ci), unname(unlist(lapply(expected, `[[`, "upper"))), tolerance = 1e-7)
   calculate(interval = "simultaneous")

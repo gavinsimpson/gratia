@@ -88,23 +88,34 @@ smooth_task_smooth <- function(smooth) {
   smooth
 }
 
-# The first worker pass returns compact designs and SEs. Draw only for terms
-# with a valid positive SE, as in the serial interval calculation, then send
-# each design with its own coefficient deviations for calibration. Keeping
-# random draws in the caller preserves their order and the caller's RNG kind.
+# Each smooth or comparison has its own critical value, calculated from
+# the same joint draws. Generate them in the caller, independent of workers.
 smooth_interval_map <- function(results, columns, V, level, n_sim, ncores,
                                 estimate, critical) {
-  tasks <- lapply(seq_along(results), function(i) {
-    result <- results[[i]]
+  if (!length(results)) return(list())
+  needs_draws <- vapply(results, function(result) {
     valid <- !is.na(result$data[[estimate]]) & !is.na(result$data$.se) &
       rowSums(is.na(result$X)) == 0L
-    deviations <- if (any(valid & result$data$.se > 0)) {
-      simultaneous_coefficient_deviations(V, n_sim, ncores)[, columns[[i]], drop = FALSE]
-    } else NULL
-    list(result = result, level = level, n_sim = n_sim,
-      deviations = deviations, estimate = estimate, critical = critical)
-  })
-  smooth_task_map(tasks, "calculate_smooth_interval")
+    any(valid & result$data$.se > 0)
+  }, logical(1))
+  if (any(needs_draws)) {
+    draws <- simultaneous_coefficient_deviations(V, n_sim, ncores)
+  }
+
+  # Limit copies of selected columns to about a million values per batch,
+  # allowing at least two tasks so workers can still run concurrently.
+  size <- max(2L, floor(1e6 / n_sim / max(1L, lengths(columns))))
+  out <- vector("list", length(results))
+  for (start in seq.int(1L, length(results), by = size)) {
+    idx <- seq.int(start, min(start + size - 1L, length(results)))
+    tasks <- lapply(idx, function(i) {
+      deviations <- if (needs_draws[i]) draws[, columns[[i]], drop = FALSE] else NULL
+      list(result = results[[i]], level = level, n_sim = n_sim,
+        deviations = deviations, estimate = estimate, critical = critical)
+    })
+    out[idx] <- smooth_task_map(tasks, "calculate_smooth_interval")
+  }
+  out
 }
 
 calculate_smooth_interval <- function(result, level, n_sim, deviations,

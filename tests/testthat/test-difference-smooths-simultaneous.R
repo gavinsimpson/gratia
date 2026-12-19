@@ -1,5 +1,5 @@
 # Construct contrasts independently of calc_difference() using smooth metadata.
-difference_joint_reference <- function(model, data, pair, group_means, V) {
+difference_joint_reference <- function(model, data, pair, group_means, V, draws) {
   first <- data[data$group == pair[1], , drop = FALSE]
   second <- first
   second$group <- factor(pair[2], levels = levels(data$group))
@@ -15,7 +15,6 @@ difference_joint_reference <- function(model, data, pair, group_means, V) {
   X[, !keep] <- 0
   estimate <- drop(X %*% coef(model))
   se <- sqrt(diag(X %*% V %*% t(X)))
-  draws <- mvnfast::rmvn(300, rep(0, ncol(X)), V, ncores = 1)
   maxima <- apply(abs(sweep(draws %*% t(X), 2, se, `/`)), 1, max)
   critical <- quantile(maxima, .9, type = 8)
   list(estimate = unname(estimate), se = unname(se),
@@ -38,7 +37,7 @@ difference_joint_fixture <- function(multivariate = FALSE) {
     select = if (multivariate) "te(x,z)" else "s(x)")
 }
 
-test_that("smooth differences reuse joint covariance separately for each pair", {
+test_that("smooth differences share coefficient draws but calibrate each pair separately", {
   f <- difference_joint_fixture()
   for (group_means in c(FALSE, TRUE)) {
     for (freq in c(FALSE, TRUE)) {
@@ -46,9 +45,12 @@ test_that("smooth differences reuse joint covariance separately for each pair", 
         model <- f$model
         V <- if (freq) model$Ve else if (unc) model$Vc else model$Vp
         expect_false(is.null(V))
-        expected <- withr::with_seed(381, lapply(
-          combn(levels(f$data$group), 2, simplify = FALSE),
-          function(pair) difference_joint_reference(model, f$data, pair, group_means, V)))
+        draws <- withr::with_seed(381,
+          mvnfast::rmvn(300, rep(0, ncol(V)), V, ncores = 1))
+        pairs <- combn(levels(f$data$group), 2, simplify = FALSE)
+        expected <- lapply(pairs, function(pair) {
+          difference_joint_reference(model, f$data, pair, group_means, V, draws)
+        })
         actual <- difference_smooths(model, select = f$select, data = f$data,
           group_means = group_means, frequentist = freq, unconditional = unc,
           interval = "simultaneous", ci_level = .9, n_sim = 300, seed = 381)

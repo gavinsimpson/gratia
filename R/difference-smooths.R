@@ -93,10 +93,10 @@
 #' smooths. The covariance must be positive semidefinite. With
 #' `frequentist = TRUE`, simulation instead uses the frequentist covariance
 #' of the coefficient estimators. `n_sim`, `n_cores`, and `seed` are ignored for
-#' pointwise intervals. An explicit seed scopes the entire call: each pair uses
-#' a new batch of coefficient draws, and the caller's random number state is
-#' restored on exit. With `seed = NULL`, the current random number state is
-#' used and advanced.
+#' pointwise intervals. All pairs share one set of coefficient draws, with a
+#' separate critical value for each comparison. An explicit seed restores
+#' the caller's random number state on exit. With `seed = NULL`, simulation
+#' advances the current random number state.
 #'
 #' With `order > 0`, the estimate is the difference between the derivatives
 #' of the selected smooths, on the linear predictor scale. Equivalently, it is

@@ -216,10 +216,10 @@ The intervals use the joint coefficient covariance selected by
 smooths. The covariance must be positive semidefinite. With
 \code{frequentist = TRUE}, simulation instead uses the frequentist covariance
 of the coefficient estimators. \code{n_sim}, \code{n_cores}, and \code{seed} are ignored for
-pointwise intervals. An explicit seed scopes the entire call: each pair uses
-a new batch of coefficient draws, and the caller's random number state is
-restored on exit. With \code{seed = NULL}, the current random number state is
-used and advanced.
+pointwise intervals. All pairs share one set of coefficient draws, with a
+separate critical value for each comparison. An explicit seed restores
+the caller's random number state on exit. With \code{seed = NULL}, simulation
+advances the current random number state.
 
 With \code{order > 0}, the estimate is the difference between the derivatives
 of the selected smooths, on the linear predictor scale. Equivalently, it is
@@ -259,10 +259,11 @@ Model selection, evaluation of model expressions and random draws are
 prepared in the caller. Workers receive the coordinates and coefficient
 columns needed for their calculation. Custom prediction methods are evaluated
 in the caller, including custom tensor margins and factor-smooth bases;
-workers receive their prediction matrices. Simultaneous intervals use successive
-draws in selection order, so \code{\link[base:set.seed]{base::set.seed()}} gives the same results with or
-without workers, independently of their number or completion order.
-\code{derivatives()} uses \code{\link[base:set.seed]{base::set.seed()}}; the other functions also accept \code{seed},
+workers receive their prediction matrices. Simulated simultaneous intervals
+use the same joint coefficient draws for all selected smooths or comparisons.
+Each smooth or comparison still has its own critical value. With the same
+seed, results are independent of selection order and the number of workers.
+\code{derivatives()} uses \code{\link[base:set.seed]{base::set.seed()}}. The other functions also accept \code{seed},
 which restores the caller's random number state on exit.
 
 \code{\link[=smooth_samples]{smooth_samples()}} draws coefficients jointly once, then reuses those draws

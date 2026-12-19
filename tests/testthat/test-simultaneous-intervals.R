@@ -109,17 +109,21 @@ test_that("joint interval inputs and covariance are validated", {
     "positive-semidefinite")
 })
 
-test_that("modern derivative adapters preserve the original joint calculation", {
+test_that("derivative bands match separate maxima from shared joint draws", {
   skip_on_cran()
-  # Reference to the pre-refactor calculation, including one batch per smooth.
-  original <- function(x, Xi, level, Vb, n_sim, ncores) {
-    draws <- mvnfast::rmvn(n_sim, rep(0, nrow(Vb)), Vb, ncores = ncores)
-    errors <- tcrossprod(Xi, draws)
-    maxima <- apply(abs(sweep(errors, 1, x$.se, `/`)), 2, max)
-    crit <- quantile(maxima, level, type = 8)
-    tibble::add_column(x, .crit = rep(crit, nrow(x)),
-      .lower_ci = x$.derivative - crit * x$.se,
-      .upper_ci = x$.derivative + crit * x$.se)
+  reference <- function(results, columns, V, level, n_sim, ncores, estimate, critical) {
+    draws <- mvnfast::rmvn(n_sim, rep(0, nrow(V)), V, ncores = ncores)
+    lapply(seq_along(results), function(i) {
+      x <- results[[i]]$data
+      X <- matrix(0, nrow(x), ncol(V))
+      X[, columns[[i]]] <- results[[i]]$X
+      errors <- tcrossprod(X, draws)
+      maxima <- apply(abs(sweep(errors, 1, x$.se, `/`)), 2, max)
+      crit <- quantile(maxima, level, type = 8)
+      tibble::add_column(x, .crit = rep(crit, nrow(x)),
+        .lower_ci = x$.derivative - crit * x$.se,
+        .upper_ci = x$.derivative + crit * x$.se)
+    })
   }
   evaluate <- function() {
     out <- list()
@@ -136,7 +140,7 @@ test_that("modern derivative adapters preserve the original joint calculation", 
     list(result = out, rng = .Random.seed)
   }
   actual <- withr::with_seed(44, evaluate())
-  local_mocked_bindings(derivative_simultaneous_int = original)
+  local_mocked_bindings(smooth_interval_map = reference)
   expected <- withr::with_seed(44, evaluate())
   expect_equal(actual, expected, tolerance = 1e-12)
 })

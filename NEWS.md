@@ -11,6 +11,11 @@
   but simulations with a fixed seed can give different values. This also
   affects later draws from the same random number stream.
 
+* `derivatives()`, `partial_derivatives()` and `difference_smooths()` now
+  reuse one set of joint coefficient draws for simulated simultaneous bands.
+  Each smooth or comparison retains its own critical value. With a fixed
+  seed, bands after the first can differ from previous versions.
+
 ## Performance improvements
 
 * `random_effect_samples()` now groups rows and factors each covariance
