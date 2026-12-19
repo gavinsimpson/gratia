@@ -36,3 +36,21 @@ test_that("rootograms gaussian works", {
   m <- gam(y ~ x, weights = weight, data = d, method = "REML")
   expect_error(rootogram(m), "positive prior weights")
 })
+
+test_that("rootogram bars and fitted curves share the bin centres", {
+  breaks <- as.numeric(quantile(m_gam$y, c(0, .1, .6, .9, 1)))
+  continuous <- rootogram(m_gam, breaks = breaks)
+  counts <- rootogram(b_pois)
+  for (r in list(continuous, counts)) {
+    layers <- ggplot2::ggplot_build(draw(r))$data
+    bars <- layers[[1L]]
+    centres <- if (identical(r, counts)) unname(r$.bin) else
+      head(breaks, -1L) + diff(breaks) / 2
+    expect_equal((bars$xmin + bars$xmax) / 2, centres)
+    expect_equal(layers[[2L]]$x, centres)
+    expect_equal(layers[[3L]]$x, centres)
+    if (identical(r, continuous)) {
+      expect_equal(bars$xmax - bars$xmin, .9 * diff(breaks))
+    }
+  }
+})

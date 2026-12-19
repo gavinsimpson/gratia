@@ -254,22 +254,13 @@
     xlab <- "Response"
   }
 
-  ## bin width
-  distr <- attr(object, "distribution")
-  ## bins for counts are 1 unit wide so make bins 5% narrower on either side
-  width <- if (distr %in% c("Poisson", "Negative Binomial")) {
-    0.45
-  } else {
-    ## but if a continuous distrib then we capture the width attribute and
-    ## scale it by 90 (dividing by 2 as we +/- half the width to observed
-    ## value)
-    w <- attr(object, "width")
-    (w * 0.9) / 2
-  }
-
+  # Count positions are already centres. Continuous bins store left edges.
+  centre <- attr(object, "mid") %||% object$.bin
+  half_width <- 0.45 * (attr(object, "width") %||% 1)
   object <- mutate(object,
-    x_low = .data$.bin - width,
-    x_high = .data$.bin + width
+    .mid = centre,
+    x_low = .data$.mid - half_width,
+    x_high = .data$.mid + half_width
   )
 
   nr <- nrow(object)
@@ -302,14 +293,14 @@
     ) +
     geom_gratia_rootogram_fitted_line(
       aes(
-        x = .data$.bin,
+        x = .data$.mid,
         y = .data$.fitted
       ),
       colour = fitted_colour, linewidth = 1
     ) +
     geom_gratia_rootogram_fitted_point(
       aes(
-        x = .data$.bin,
+        x = .data$.mid,
         y = .data$.fitted
       ),
       colour = fitted_colour, size = 2.5

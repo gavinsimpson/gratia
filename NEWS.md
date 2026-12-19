@@ -70,6 +70,10 @@
   grouped models even when the residuals are pooled. The ordinary plot with
   DHARMa-style residuals previously combined responses on different scales.
 
+* `draw()` now centres Gaussian rootogram bars and the fitted curve on the
+  midpoint of each bin, including bins of unequal width. Count rootograms
+  retain their integer positions.
+
 # gratia 0.12.1
 
 ## CRAN submission
