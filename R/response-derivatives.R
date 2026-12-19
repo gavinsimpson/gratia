@@ -92,7 +92,7 @@ response_fdiff_function <- function(order, type) {
 }
 
 response_derivatives_delta <- function(object, focal, data, order, type,
-    scale, n, eps, level, unconditional, envir = NULL, freq = FALSE, ...) {
+    scale, n, eps, level, unconditional, envir = NULL, frequentist = FALSE, ...) {
   object <- with_model_envir(object, envir)
   fam <- stats::family(object)
   supported <- c("gaussian", "poisson", "binomial", "gamma",
@@ -150,7 +150,7 @@ response_derivatives_delta <- function(object, focal, data, order, type,
   G <- G[map, , drop = FALSE]
   estimate <- apply_response_fdiff(fitted, fd, order, type, grid$eps)
   J <- apply_response_fdiff(G, fd, order, type, grid$eps)
-  V <- get_vcov(object, unconditional = unconditional, frequentist = freq)
+  V <- get_vcov(object, unconditional = unconditional, frequentist = frequentist)
   se <- sqrt(pmax(0, rowSums((J %*% V) * J)))
   crit <- coverage_normal(level)
   covariates <- grid$data

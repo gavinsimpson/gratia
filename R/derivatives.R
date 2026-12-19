@@ -1179,9 +1179,12 @@
 #' @param unconditional logical; include smoothing-parameter uncertainty in the
 #'   Bayesian covariance, if available, for delta intervals and Gaussian draws.
 #'   This does not modify MH or user-supplied draws.
+#' @param frequentist logical. Set to `TRUE` to use the frequentist coefficient
+#'   covariance for delta uncertainty or Gaussian draws. The default uses
+#'   the Bayesian covariance.
+#' @param freq An alias for `frequentist`. Supply only one spelling.
 #' @param ... arguments passed to posterior sampling or prediction, such as
-#'   `draws`, `envir`, and `exclude`. `freq = TRUE` selects frequentist coefficient
-#'   covariance for delta uncertainty or Gaussian draws. For delta uncertainty,
+#'   `draws`, `envir`, and `exclude`. For delta uncertainty,
 #'   `newdata`, `se.fit`, and `terms` are not supported; use `data` and `exclude`.
 #' @param level numeric; `0 < level < 1`; the coverage level of the
 #'   credible interval. The default is `0.95` for a 95% interval.
@@ -1286,7 +1289,7 @@
   mvn_method = c("mvnfast", "mgcv"),
   ...,
   uncertainty = c("simulation", "delta"),
-  unconditional = FALSE
+  unconditional = FALSE, frequentist = NULL, freq = NULL
 ) {
 
   do_response_derivatives(
@@ -1304,7 +1307,7 @@
     seed = seed,
     mvn_method = mvn_method,
     uncertainty = uncertainty, unconditional = unconditional,
-    ...
+    frequentist = frequentist, freq = freq, ...
   )
 }
 
@@ -1324,14 +1327,15 @@
   mvn_method = c("mvnfast", "mgcv"),
   ...,
   uncertainty = c("simulation", "delta"),
-  unconditional = FALSE
+  unconditional = FALSE, frequentist = NULL, freq = NULL
 ) {
   check_scam_unconditional(object, unconditional)
   do_response_derivatives(
     object = object, focal = focal, data = data, order = order, type = type,
     scale = scale, method = method, n = n, eps = eps, n_sim = n_sim,
     level = level, seed = seed, mvn_method = mvn_method,
-    uncertainty = uncertainty, unconditional = unconditional, ...
+    uncertainty = uncertainty, unconditional = unconditional,
+    frequentist = frequentist, freq = freq, ...
   )
 }
 
@@ -1349,7 +1353,7 @@
   mvn_method = c("mvnfast", "mgcv"),
   ...,
   uncertainty = c("simulation", "delta"),
-  unconditional = FALSE
+  unconditional = FALSE, frequentist = NULL, freq = NULL
 ) {
   check_interval_level(level, "level", ...names())
   uncertainty <- match.arg(uncertainty)
@@ -1359,17 +1363,25 @@
       is.na(unconditional)) {
     cli::cli_abort("{.arg unconditional} must be {.val TRUE} or {.val FALSE}.")
   }
+  if (!is.null(freq) && !is.null(frequentist)) {
+    cli::cli_abort("Supply only one of {.arg frequentist} and {.arg freq}.")
+  }
+  frequentist <- frequentist %||% freq %||% FALSE
+  if (!is.logical(frequentist) || length(frequentist) != 1L || is.na(frequentist)) {
+    cli::cli_abort("{.arg frequentist} must be {.val TRUE} or {.val FALSE}.")
+  }
   if (uncertainty == "delta") {
     return(response_derivatives_delta(object, focal, data, order, type,
-      scale, n, eps, level, unconditional, ...))
+      scale, n, eps, level, unconditional, frequentist = frequentist, ...))
   }
   method <- match.arg(method)
+  if (frequentist) sampling_check_options(method, "frequentist")
   mvn_method <- match.arg(mvn_method)
   yd <- sampling_call(derivative_samples, list(object,
     focal = focal, data = data, order = order,
     type = type, scale = scale, method = method, n_grid = n, eps = eps,
     n_draws = if (method == "user") NULL else n_sim, seed = seed, mvn_method = mvn_method,
-    unconditional = unconditional, ...
+    unconditional = unconditional, frequentist = frequentist, ...
   ))
 
   qq <- (1 - level) / 2

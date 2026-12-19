@@ -156,3 +156,27 @@ test_that("delta supports BAM smooths and preserves single-row predictions", {
     expect_equal(zero$.se, c(0, 0))
   }
 })
+
+test_that("both response derivative methods honour the same covariance choice", {
+  m <- response_delta_fixture(gaussian())
+  # A linear Gaussian fit normally gives identical covariance estimates.
+  # Separate the matrices to make the choice observable with the same seed.
+  m$Ve <- 9 * m$Vp
+  reference <- m
+  reference$Vp <- m$Ve
+  for (method in c("delta", "simulation")) {
+    evaluate <- function(object, ...) response_derivatives(object,
+      focal = "x", n = 3, n_sim = 200, seed = 12, uncertainty = method, ...)
+    result <- evaluate(m, frequentist = TRUE)
+    expect_equal(result, evaluate(m, freq = TRUE))
+    expect_equal(result, evaluate(reference))
+    expect_false(isTRUE(all.equal(result$.se, evaluate(m)$.se)))
+    if (method == "delta") {
+      expect_equal(result$.se, rep(sqrt(m$Ve[2, 2]), 3), tolerance = 1e-6)
+    }
+    expect_error(evaluate(m, frequentist = NA), "frequentist")
+    expect_error(evaluate(m, frequentist = TRUE, freq = FALSE), "only one")
+  }
+  expect_error(response_derivatives(m, focal = "x", method = "user",
+    draws = rbind(coef(m), coef(m)), freq = TRUE), "frequentist")
+})

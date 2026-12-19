@@ -97,6 +97,10 @@
   third and later coordinates of a smooth. Rounding before prediction could
   merge distinct slices or move them outside the observed range.
 
+* `response_derivatives()` now accepts `frequentist` and its documented
+  alias `freq` for both delta intervals and Gaussian simulation. Previously
+  the delta method ignored `frequentist` and simulation rejected `freq`.
+
 # gratia 0.12.1
 
 ## CRAN submission

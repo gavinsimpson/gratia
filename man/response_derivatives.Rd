@@ -31,7 +31,9 @@ response_derivatives(object, ...)
   mvn_method = c("mvnfast", "mgcv"),
   ...,
   uncertainty = c("simulation", "delta"),
-  unconditional = FALSE
+  unconditional = FALSE,
+  frequentist = NULL,
+  freq = NULL
 )
 
 \method{response_derivatives}{scam}(
@@ -50,7 +52,9 @@ response_derivatives(object, ...)
   mvn_method = c("mvnfast", "mgcv"),
   ...,
   uncertainty = c("simulation", "delta"),
-  unconditional = FALSE
+  unconditional = FALSE,
+  frequentist = NULL,
+  freq = NULL
 )
 
 \method{response_derivatives}{gamm4}(object, ...)
@@ -59,8 +63,7 @@ response_derivatives(object, ...)
 \item{object}{an R object to compute derivatives for.}
 
 \item{...}{arguments passed to posterior sampling or prediction, such as
-\code{draws}, \code{envir}, and \code{exclude}. \code{freq = TRUE} selects frequentist coefficient
-covariance for delta uncertainty or Gaussian draws. For delta uncertainty,
+\code{draws}, \code{envir}, and \code{exclude}. For delta uncertainty,
 \code{newdata}, \code{se.fit}, and \code{terms} are not supported; use \code{data} and \code{exclude}.}
 
 \item{focal}{character; name of the focal variable. The response derivative
@@ -131,6 +134,12 @@ including \code{n_sim}, \code{method}, and \code{seed}, are ignored for delta un
 \item{unconditional}{logical; include smoothing-parameter uncertainty in the
 Bayesian covariance, if available, for delta intervals and Gaussian draws.
 This does not modify MH or user-supplied draws.}
+
+\item{frequentist}{logical. Set to \code{TRUE} to use the frequentist coefficient
+covariance for delta uncertainty or Gaussian draws. The default uses
+the Bayesian covariance.}
+
+\item{freq}{An alias for \code{frequentist}. Supply only one spelling.}
 }
 \value{
 A tibble, currently with the following variables:
