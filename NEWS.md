@@ -53,6 +53,11 @@
   residual diagnostics now use the sum of successes and failures as the
   trial count. Replication weights no longer inflate this count.
 
+* Gamma mixed models fitted with lme4 or gamm4 now use the estimated
+  dispersion for conditional residual diagnostics. Posterior response draws
+  from gamm4 also use this dispersion while retaining the fitted scale of
+  random effects.
+
 # gratia 0.12.1
 
 ## CRAN submission

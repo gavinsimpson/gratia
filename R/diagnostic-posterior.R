@@ -663,6 +663,7 @@ diagnostic_posterior_sampler.gamm4 <- function(model, n, seed = NULL,
   conditioning <- match.arg(conditioning, c("conditional", "marginal"))
   mer <- model$mer
   beta <- lme4::fixef(mer)
+  scale <- stats::sigma(mer)^2
   rows <- which(!is.na(model_row_map(model$gam)))
   if (conditioning == "marginal") {
     draws <- diagnostic_gaussian_draws(n, beta, as.matrix(stats::vcov(mer)))
@@ -674,10 +675,11 @@ diagnostic_posterior_sampler.gamm4 <- function(model, n, seed = NULL,
     if (!is.function(rd)) stop("No gamm4 response sampler for family <", fam$family, ">.", call. = FALSE)
     wt <- list(...)$.response_weights %||% binomial_sampling_weights(mer,
       stats::weights(mer, type = "prior") %||% rep(1, nrow(X)))
-    scale <- if (fam$family == "gaussian") stats::sigma(mer)^2 else 1
+    # Lambda is relative to the residual SD for linear mixed models only.
+    re_sd <- if (inherits(mer, "lmerMod")) sqrt(scale) else 1
     return(function(i) {
       eta <- as.numeric(X %*% draws[i, ]) + offset +
-        as.numeric(ZL %*% stats::rnorm(ncol(ZL), sd = sqrt(scale)))
+        as.numeric(ZL %*% stats::rnorm(ncol(ZL), sd = re_sd))
       diagnostic_response_table(rd(fam$linkinv(eta), wt, scale), i, rows = rows)
     })
   }
@@ -696,7 +698,6 @@ diagnostic_posterior_sampler.gamm4 <- function(model, n, seed = NULL,
   if (!is.function(rd)) stop("No gamm4 response sampler for family <", fam$family, ">.", call. = FALSE)
   wt <- list(...)$.response_weights %||% binomial_sampling_weights(mer,
     stats::weights(mer, type = "prior") %||% rep(1, nrow(X)))
-  scale <- if (fam$family == "gaussian") stats::sigma(mer)^2 else 1
   function(i) {
     mu <- fam$linkinv(as.numeric(X %*% draws[i, ]) + offset)
     diagnostic_response_table(rd(mu, wt, scale), i, rows = rows)

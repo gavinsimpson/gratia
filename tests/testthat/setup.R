@@ -934,6 +934,13 @@ withr::with_seed(11011, {
   gamm4_na_data <- gamm4_data
   gamm4_na_data$x[c(8, 14)] <- NA_real_
 })
+delayedAssign("gamm4_gamma", withr::with_seed(42, {
+  d <- gamm4_data
+  mu <- exp(sin(4 * d$x) + rnorm(nlevels(d$group), sd = 0.3)[d$group])
+  d$y <- rgamma(nrow(d), shape = 16, scale = mu / 16)
+  gamm4::gamm4(y ~ s(x, k = 5), random = ~(1 | group),
+    data = d, family = Gamma("log"))
+}))
 delayedAssign("gamm4_poisson", withr::with_seed(11011,
   gamm4::gamm4(count ~ fac + z + s(x, k = 5) + offset(off),
     random = ~(1 | group), data = gamm4_data, family = poisson())))

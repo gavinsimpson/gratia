@@ -249,3 +249,42 @@ test_that("native grouped-binomial posterior draws preserve the trial scale", {
       conditioning = conditioning), "ggplot")
   }
 })
+
+test_that("Gamma mixed models use estimated dispersion for responses only", {
+  m <- gamm4_gamma
+  mer <- m$mer
+  phi <- sigma(mer)^2
+  mu <- unname(fitted(mer))
+  y <- model.response(model.frame(mer))
+  pit <- pgamma(y, shape = 1 / phi, scale = mu * phi)
+  expect_equal(quantile_residuals(mer, type = "pit"), pit, ignore_attr = TRUE)
+  expect_equal(quantile_residuals(m, type = "pit", conditioning = "conditional"),
+    pit, ignore_attr = TRUE)
+  d <- mer_diagnostic_model(mer)$distribution
+  expect_equal(d$variance, phi * mu^2)
+  expect_equal(withr::with_seed(12, d$rd()),
+    withr::with_seed(12, rgamma(length(mu), 1 / phi, scale = mu * phi)))
+
+  X <- lme4::getME(mer, "X")
+  Z <- lme4::getME(mer, "Z")
+  beta <- lme4::fixef(mer)
+  for (mode in c("conditional", "marginal")) {
+    actual <- withr::with_seed(13, {
+      sampler <- diagnostic_posterior_sampler(m, n = 2L, conditioning = mode)
+      sampler(1L)$.response
+    })
+    expected <- withr::with_seed(13, {
+      if (mode == "conditional") {
+        center <- c(as.numeric(lme4::getME(mer, "b")), beta)
+        draws <- diagnostic_gaussian_draws(2L, center, as.matrix(vcov(mer, full = TRUE)))
+        eta <- cbind(Z, X) %*% draws[1, ]
+      } else {
+        draws <- diagnostic_gaussian_draws(2L, beta, as.matrix(vcov(mer)))
+        b <- lme4::getME(mer, "Lambda") %*% rnorm(ncol(Z))
+        eta <- X %*% draws[1, ] + Z %*% b
+      }
+      rgamma(length(mu), shape = 1 / phi, scale = exp(as.numeric(eta)) * phi)
+    })
+    expect_equal(actual, expected)
+  }
+})

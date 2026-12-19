@@ -263,7 +263,7 @@ mer_diagnostic_model <- function(mer, conditioning = "conditional", y = NULL,
   wt <- stats::weights(mer, type = "prior") %||% rep(1, length(y))
   if (length(wt) != length(y)) wt <- wt[!is.na(model_row_map(mer))]
   sampling_weights <- binomial_sampling_weights(mer, wt)
-  scale <- if (inherits(mer, "lmerMod")) stats::sigma(mer)^2 else 1
+  scale <- stats::sigma(mer)^2
   independent <- TRUE
   reason <- NULL
   if (conditioning == "marginal") {
