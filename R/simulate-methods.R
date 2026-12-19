@@ -55,6 +55,9 @@
 #' are allowed only when those factors occur exclusively in selected terms.
 #' The `random_effect_info` attribute records the fixed covariance estimates.
 #'
+#' For models with AR1 correlation, leave `data = NULL` to simulate responses
+#' in fitting order. The model does not define the correlation between new rows.
+#'
 #' With `data = NULL`, [stats::na.exclude()] restores excluded observations as `NA` in
 #' every simulation; [stats::na.omit()] returns retained observations only. Positions
 #' refer to the fitting data after any `subset`. Explicit `data` are evaluated
@@ -111,6 +114,11 @@
   nsim <- sampling_count(nsim, "nsim")
   object <- with_model_envir(object, envir)
   training <- is.null(data)
+  correlated <- !is.null(object$AR1.rho) && object$AR1.rho != 0
+  if (correlated && !training) {
+    stop("AR1 response draws require fitting observations. ",
+      "A joint correlation structure for new data is not defined.", call. = FALSE)
+  }
   had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
   if (!is.null(seed)) {
     if (had_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv)
@@ -213,7 +221,7 @@
     mu <- context$spec$to_native(eta = lss_predictors(context, stats::coef(object)))
   }
 
-  if (training && !is.null(object$AR1.rho) && object$AR1.rho != 0) {
+  if (correlated) {
     object$prior.weights <- weights
     distribution <- response_distribution(object)
     if (!is.function(distribution$rd)) stop("The working AR1 correction does not define a joint response simulator for this family.", call. = FALSE)
@@ -289,10 +297,6 @@ simulate.gamm <- function(object, nsim = 1, seed = NULL, data = newdata,
 `simulate.scam` <- function(object, nsim = 1, seed = NULL, data = newdata,
                             weights = NULL, ..., newdata = NULL, envir = NULL) {
   nsim <- sampling_count(nsim, "nsim")
-  if (!is.null(object$AR1.rho) && object$AR1.rho != 0 && !is.null(data)) {
-    stop("AR1 response draws require fitting observations; a joint correlation structure for new data is not defined.",
-      call. = FALSE)
-  }
   out <- simulate.gam(object, nsim = nsim, seed = seed, data = data,
                       weights = weights, ..., newdata = newdata, envir = envir)
   rng <- attr(out, "seed")

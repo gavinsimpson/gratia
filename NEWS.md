@@ -33,6 +33,10 @@
   `mh_draws()` with multiple chains. An explicit seed restores the previous
   state even if the session had no random seed.
 
+* `simulate()` and `predicted_samples()` now reject explicit data for
+  `mgcv::bam()` models with AR1 correlation. Previously supplying the fitting
+  data explicitly produced independent responses.
+
 # gratia 0.12.1
 
 ## CRAN submission
