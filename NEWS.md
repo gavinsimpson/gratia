@@ -45,6 +45,10 @@
   package load order. This returns the covariance on the scale used to fit
   the model for both Bayesian and frequentist estimates.
 
+* Marginal diagnostics for lme4 models fitted with `na.exclude()` now
+  simulate on the retained rows and restore missing positions once. Previously
+  the weights and simulated responses could have different lengths.
+
 # gratia 0.12.1
 
 ## CRAN submission
