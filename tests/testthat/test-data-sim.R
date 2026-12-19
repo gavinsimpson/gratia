@@ -24,5 +24,5 @@ test_that("data sim for gfam works", {
   expect_silent(sim <- data_sim("gfam", n = 400, seed = 2))
   # skip_on_ci() # testing without as moved to mac os x
   skip_on_cran()
-  expect_snapshot(print(sim))
+  expect_snapshot(print(sim), transform = function(x) trimws(x, which = "right"))
 })

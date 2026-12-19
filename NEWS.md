@@ -6,6 +6,11 @@
   (`#344054`) at 42% opacity so the bounds are easier to see against the
   default grey background (#448).
 
+* `rtw()` now draws one Gamma total per observation with a positive event
+  count. This reduces memory use and preserves the Tweedie distribution,
+  but simulations with a fixed seed can give different values. This also
+  affects later draws from the same random number stream.
+
 ## Performance improvements
 
 * `random_effect_samples()` now groups rows and factors each covariance
