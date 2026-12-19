@@ -202,6 +202,7 @@
   simultaneous_method = c('simulation', 'tube'),
   simultaneous_domain = NULL, tube_control = list()
 ) {
+  check_interval_level(level, "level", ...names())
   object_name <- deparse(substitute(object))
   object <- with_model_envir(object, envir)
   wrt <- match.arg(wrt)
@@ -908,6 +909,7 @@
     interval_method = c("auto", "gaussian", "bootstrap"),
     simultaneous_method = c("simulation", "tube"),
     simultaneous_domain = NULL, tube_control = list()) {
+  check_interval_level(level, "level", ...names())
   simultaneous_method <- match.arg(simultaneous_method)
   if (simultaneous_method != "simulation" || !is.null(simultaneous_domain) || length(tube_control)) {
     cli::cli_abort("Tube bands are supported by derivatives() for one-dimensional smooths; use simulation for partial derivatives.")

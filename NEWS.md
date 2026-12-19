@@ -78,6 +78,10 @@
   names exactly. Selecting `x` leaves `x2` in the conditioning grid, and
   simulated results retain variables such as `index`.
 
+* `fitted_values()`, `derivatives()` and `partial_derivatives()` now reject
+  misplaced interval arguments instead of silently using the default coverage.
+  Use `ci_level` for fitted values and `level` for derivatives.
+
 # gratia 0.12.1
 
 ## CRAN submission
