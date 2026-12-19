@@ -472,7 +472,7 @@
     class(out) <- c("posterior_samples", class(out))
     return(attach_sampling(out, betas, draw_index = TRUE))
   }
-  if (is_lss_family(fam)) {
+  if (is_lss_family(fam) || fam_type == "multivariate_normal") {
     context <- lss_prediction_context(model, data, ...)
     betas <- sampling_call(post_draws, list(model = context$model,
       n_draws = n, seed = coefficient_seed, method = method,
@@ -481,7 +481,11 @@
       dense_limit = dense_limit, burnin = burnin, thin = thin, t_df = t_df,
       rw_scale = rw_scale, frequentist = freq, unconditional = unconditional,
       draws = draws, mvn_method = mvn_method))
-    out <- lss_response_draws(context, betas, weights)
+    out <- if (fam_type == "multivariate_normal") {
+      mvn_response_draws(context, betas, weights)
+    } else {
+      lss_response_draws(context, betas, weights)
+    }
     class(out) <- c("posterior_samples", class(out))
     return(attach_sampling(out, betas, draw_index = TRUE))
   }
@@ -526,10 +530,7 @@
     sim_eta$.parameter <- sub("^category", "response", sim_eta$.category)
   }
   ## rd function if available
-  rd_fun <- missing_safe_rd(
-    choose_rd_fun(model),
-    n_response = if (fam_type == "multivariate_normal") n_eta(model) else 1L
-  )
+  rd_fun <- missing_safe_rd(choose_rd_fun(model))
 
   ## dispersion or scale variable for simulation
   scale_p <- model[["sig2"]]
@@ -570,8 +571,6 @@
   # scale <- rep(scale, times = n)
 
   # replace fitted with simulated response
-  # need to handle mvn() and multinom() with multiple linear predictors that
-  # are all really just location parameters
   if (!is.null(joint_distribution)) {
     sim_eta <- posterior_location_response_draws(
       sim_eta,
@@ -585,42 +584,17 @@
         values_from = ".fitted",
         names_from = ".parameter"
       )
-    # Different multivariate models need different handling because they expect
-    # (intake) and return different kinds of things. multinom() for example
-    # should return a predicted category for each sample, so the output looks
-    # more like a normal/standard family. mvn(), however, returns 1 value per
-    # response per draw
-    if (identical(fam_type, "multinom")) {
-      sim_eta <- sim_eta_w |>
-        select(all_of(c(".row", ".draw"))) |>
-        bind_cols(
-          rd_fun(
-            mu = sim_eta_w[, -c(1, 2)] |> as.matrix(),
-            wt = weights,
-            scale = scale_p
-          ) |>
-            as_tibble() |>
-            rename(".response" = "value")
-        )
-    } else if (identical(fam_type, "multivariate_normal")) {
-      sim_eta <- sim_eta_w |>
-        select(all_of(c(".row", ".draw"))) |>
-        bind_cols(
-          rd_fun(
-            mu = sim_eta_w[, -c(1, 2)] |> as.matrix(),
-            wt = weights,
-            scale = scale_p
-          ) |>
-            as_tibble()
+    sim_eta <- sim_eta_w |>
+      select(all_of(c(".row", ".draw"))) |>
+      bind_cols(
+        rd_fun(
+          mu = sim_eta_w[, -c(1, 2)] |> as.matrix(),
+          wt = weights,
+          scale = scale_p
         ) |>
-        pivot_longer(
-          cols = !c(".row", ".draw"),
-          values_to = ".response",
-          names_to = ".parameter"
-        )
-    } else {
-      stop("Unexpected multivariate model; file a bug report please!")
-    }
+          as_tibble() |>
+          rename(".response" = "value")
+      )
   } else {
     sim_eta <- sim_eta |>
       mutate(

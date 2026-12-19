@@ -16,8 +16,10 @@ family object. Other fitting packages require their own specification.}
 A tibble with \code{parameter}, \code{symbol}, \code{definition}, \code{native},
 \code{predictor}, \code{source}, \code{link}, \code{component}, \code{returned}, and \code{uncertainty}.
 Predictor indices follow the fitting package's equation order. Global
-parameters have no predictor and are omitted from fitted parameter output;
-they remain fixed during coefficient sampling. Derived rows identify
+parameters have no predictor and are omitted from fitted parameter output.
+They remain fixed during coefficient sampling except for \code{\link[mgcv:mvn]{mgcv::mvn()}},
+whose coefficients include the precision factor that determines the
+response covariance. Derived rows identify
 constraints such as a multinomial reference category. The \code{package} and
 \code{family} attributes identify the parameterisation provider. The
 \code{parameterisation} attribute describes the mathematical distribution.

@@ -45,6 +45,10 @@
   when generating responses from `mgcv::ziP()` models. Passing the expected
   response to the generator could inflate the simulated counts.
 
+* `posterior_samples()` and posterior predictive checks for `mgcv::mvn()`
+  now use the covariance matrix from each coefficient draw. Previously they
+  used the fitted covariance for every replicate.
+
 # gratia 0.12.1
 
 ## CRAN submission

@@ -816,57 +816,12 @@ diagnostic_joint_parameter_draws <- function(p, n, sdr, report, label,
 }
 
 
-# With a matrix of means, diagnostic_gaussian_draws() uses random numbers for
-# all observations and draws of one response before moving to the next response.
-# Save the generator state for each response to reproduce that order while
-# generating one replicated data set at a time.
 diagnostic_mvn_posterior_sampler <- function(model, betas, rows) {
-  n_obs <- nrow(model$model)
-  n <- nrow(betas)
-  p <- n_eta(model)
-  covariance <- solve(crossprod(stats::family(model)$data$R))
-  root <- mgcv::mroot(covariance, rank = p)
-  states <- vector("list", p)
-  for (j in seq_len(p)) {
-    states[[j]] <- get(".Random.seed", envir = .GlobalEnv)
-    remaining <- as.double(n_obs) * n
-    while (remaining > 0) {
-      size <- min(remaining, 100000L)
-      stats::rnorm(size)
-      remaining <- remaining - size
-    }
-  }
-  function(i) {
-    fits <- fitted_samples(
-      model,
-      quantity = "expectation",
-      n_draws = 1L,
-      method = "user",
-      draws = betas[i, , drop = FALSE]
-    )
-    mu <- vapply(
-      paste0("response", seq_len(p)),
-      function(parameter) {
-        fits$.fitted[fits$.y == parameter]
-      },
-      numeric(n_obs)
-    )
-    z <- vapply(
-      seq_len(p),
-      function(j) {
-        withr::with_preserve_seed({
-          assign(".Random.seed", states[[j]], envir = .GlobalEnv)
-          value <- stats::rnorm(n_obs)
-          states[[j]] <<- get(".Random.seed", envir = .GlobalEnv)
-          value
-        })
-      },
-      numeric(n_obs)
-    )
-    diagnostic_response_table(z %*% t(root) + mu, i, rows = rows)
-  }
+  generate <- mvn_response_generator(lss_prediction_context(model), betas)
+  out <- function(i) diagnostic_response_table(generate(i), i, rows = rows)
+  attr(out, "sampling") <- attr(betas, "sampling")
+  out
 }
-
 
 #' @export
 #' @rdname posterior_samples
