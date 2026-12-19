@@ -12,6 +12,10 @@
   matrix once. Marginal response simulations reuse these calculations across
   draws, preserving the order of the random effects.
 
+* Tweedie probability and quantile calculations now group observations
+  by their fitted power once. This reduces repeated searches when the power
+  varies between observations.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or
