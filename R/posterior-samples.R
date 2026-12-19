@@ -2231,9 +2231,9 @@ calculate_smooth_samples <- function(sm, data, model, betas, label, Xp = NULL) {
   yd <- compute_y_fdiff(fs, order = order, type = type, eps = eps)
 
   yd <- yd |>
+    select(!any_of(c("..xf", "..xb", "..x"))) |>
     left_join(data, by = join_by("..orig" == ".row")) |>
     rename("{focal}" := ".x", ".derivative" = "..fd", ".row" = "..orig") |>
-    select(!matches(c("..xf", "..xb", "..x"))) |>
     add_column(.focal = focal, .before = 1L) |>
     relocate(".row", .before = 1L)
 

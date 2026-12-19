@@ -24,7 +24,7 @@ prepare_response_derivative_data <- function(object, focal, data, n, eps,
     x <- object$var.summary[[focal]]
     x <- seq(x[1L], x[3L], length = n)
     tv <- typical_values(object,
-      vars = !matches(focal), data = data
+      vars = !all_of(focal), data = data
     )
     # if model only contains a single var, tv is empty
     data <- if (ncol(tv) > 0L) {

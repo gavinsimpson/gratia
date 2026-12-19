@@ -74,6 +74,10 @@
   midpoint of each bin, including bins of unequal width. Count rootograms
   retain their integer positions.
 
+* `response_derivatives()` and `derivative_samples()` now match covariate
+  names exactly. Selecting `x` leaves `x2` in the conditioning grid, and
+  simulated results retain variables such as `index`.
+
 # gratia 0.12.1
 
 ## CRAN submission

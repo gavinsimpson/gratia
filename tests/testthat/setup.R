@@ -1947,6 +1947,11 @@ comparison_distributional_surface_fixture <- function() {
   })
 }
 
+delayedAssign("response_similar_names", {
+  d <- transform(quick_eg1, x = x0, index = x1)
+  gam(y ~ s(x, k = 5) + x2 + index, data = d, method = "REML")
+})
+
 response_scat_fixture <- function(df, estimated = FALSE) {
   shared_test_fixture(paste("response-scat", df, estimated, sep = ":"), {
     d <- model.frame(response_delta_fixture(gaussian()))[1:80, ]
