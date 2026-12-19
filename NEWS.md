@@ -66,6 +66,10 @@
   `stats::glm()` was called with `y = FALSE`. For paired binomial counts,
   plots and residuals use the observed proportion for each fitting row.
 
+* `appraise()` now separates observed and fitted responses by family for
+  grouped models even when the residuals are pooled. The ordinary plot with
+  DHARMa-style residuals previously combined responses on different scales.
+
 # gratia 0.12.1
 
 ## CRAN submission
