@@ -37,8 +37,9 @@
 #' @param weights numeric; response sampling weights for GAM methods. An
 #'   explicit vector overrides the fitting weights; a single value applies to
 #'   every observation. With `data = NULL`, the default is the fitted prior
-#'   weights, except factor-valued binomial responses retain one Bernoulli trial
-#'   per observation. Native [mgcv::gaulss()] ignores fitting weights in its likelihood,
+#'   weights. For binomial responses, paired success and failure counts give
+#'   the total trials per row and factors give one trial per row, regardless
+#'   of replication weights. Native [mgcv::gaulss()] ignores fitting weights in its likelihood,
 #'   so its default response weights are also ones; explicitly supplied sampling
 #'   weights still override this default. With prediction data, weights default
 #'   to a vector of ones.

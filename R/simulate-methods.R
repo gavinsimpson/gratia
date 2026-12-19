@@ -21,8 +21,9 @@
 #'   the model will be used for `newdata`, if available in `object`.
 #' @param weights numeric; response sampling weights. An explicit vector
 #'   overrides the fitting weights; a single value applies to every observation.
-#'   With `data = NULL`, the default is the fitted prior weights, except
-#'   factor-valued binomial responses retain one Bernoulli trial per observation.
+#'   With `data = NULL`, the default is the fitted prior weights. For binomial
+#'   responses, paired success and failure counts give the total trials per row
+#'   and factors give one trial per row, regardless of replication weights.
 #'   Native [mgcv::gaulss()] ignores fitting weights in its likelihood, so its default
 #'   response weights are ones; explicit sampling weights still override this.
 #'   With prediction data, the default is a vector of ones. For ordinary Gaussian

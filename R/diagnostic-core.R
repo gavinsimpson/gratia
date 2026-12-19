@@ -20,7 +20,12 @@ diagnostic_sampling_weights <- function(model, weights) {
   f <- stats::family(model)
   ft <- family_type(f)
   response <- stats::model.response(stats::model.frame(model))
-  if (ft == "binomial" && is.factor(response)) return(rep(1, NROW(response)))
+  if (ft == "binomial") {
+    if (is.factor(response)) return(rep(1, NROW(response)))
+    if (is.matrix(response) && NCOL(response) == 2L) {
+      return(unname(rowSums(response)))
+    }
+  }
   # gaulss() ignores prior weights in its likelihood, although its rd function
   # divides the variance by those weights. Use unit weights to match the fit;
   # callers can still request different weights explicitly when sampling.

@@ -49,6 +49,10 @@
   now use the covariance matrix from each coefficient draw. Previously they
   used the fitted covariance for every replicate.
 
+* For paired binomial counts, `simulate()`, `posterior_samples()` and
+  residual diagnostics now use the sum of successes and failures as the
+  trial count. Replication weights no longer inflate this count.
+
 # gratia 0.12.1
 
 ## CRAN submission
