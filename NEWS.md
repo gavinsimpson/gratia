@@ -34,6 +34,10 @@
   each smooth and its uncertainty when calculating simultaneous bands.
   The smooths still share the same joint coefficient draws.
 
+* `rootogram()` reuses fitted means and sums probabilities one bin at a
+  time. Gaussian rootograms reuse the cumulative probabilities at shared
+  bin boundaries.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or

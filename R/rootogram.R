@@ -57,6 +57,8 @@
     )
   }
 
+  # Supplying the model frame as new data can drop the fitting-call offset.
+  object <- model_used_rows(object)
   df <- switch(distrs[supported],
     poisson = fitted_poisson(object, max_count = max_count),
     `Negative Binomial` = fitted_neg_bin(object,
@@ -69,8 +71,7 @@
   df
 }
 
-#' @importFrom purrr map_dfc
-#' @importFrom stats dpois na.omit
+#' @importFrom stats dpois
 #' @importFrom tibble tibble
 #' @keywords internal
 `fitted_poisson` <- function(model, max_count = NULL) {
@@ -82,12 +83,8 @@
   bin <- seq(0, max_count, by = 1L)
   names(bin) <- as.character(bin)
   obs <- table(factor(y, levels = bin))
-  lambda <- predict(model,
-    newdata = mf, na.action = na.omit,
-    type = "response"
-  )
-  fitted <- purrr::map_dfc(bin, .f = dpois, lambda = lambda)
-  fitted <- colSums(fitted)
+  lambda <- model$fitted.values
+  fitted <- vapply(bin, function(k) sum(dpois(k, lambda)), numeric(1L))
   tibble(
     .bin = bin,
     .observed = as.integer(obs[seq_along(bin)]),
@@ -95,8 +92,7 @@
   )
 }
 
-#' @importFrom purrr map_dfc
-#' @importFrom stats dnbinom na.omit
+#' @importFrom stats dnbinom
 #' @importFrom tibble tibble
 #' @keywords internal
 `fitted_neg_bin` <- function(model, max_count = NULL) {
@@ -108,13 +104,10 @@
   bin <- seq(0, max_count, by = 1L)
   names(bin) <- as.character(bin)
   obs <- table(factor(y, levels = bin))
-  mu <- predict(model,
-    newdata = mf, na.action = na.omit,
-    type = "response"
-  )
+  mu <- model$fitted.values
   theta <- nb_theta(model)
-  fitted <- purrr::map_dfc(bin, .f = dnbinom, mu = mu, size = theta)
-  fitted <- colSums(fitted)
+  fitted <- vapply(bin, function(k) sum(dnbinom(k, mu = mu, size = theta)),
+    numeric(1L))
   df <- tibble(
     .bin = bin,
     .observed = as.integer(obs[seq_along(bin)]),
@@ -124,8 +117,7 @@
   df
 }
 
-#' @importFrom purrr map_dfc
-#' @importFrom stats pnorm na.omit
+#' @importFrom stats pnorm
 #' @importFrom graphics hist
 #' @importFrom tibble tibble
 #' @keywords internal
@@ -135,7 +127,7 @@
   }
   mf <- model.frame(model)
   y <- model.response(mf)
-  mu <- predict(model, newdata = mf, na.action = na.omit, type = "response")
+  mu <- model$fitted.values
   h <- hist(y, breaks = breaks, plot = FALSE)
   bin <- h$breaks
   names(bin) <- as.character(bin)
@@ -152,11 +144,15 @@
     )
   }
   sigma <- sqrt(model$sig2 / w)
-  pdf <- purrr::map_dfc(bin, .f = pnorm, mean = mu, sd = sigma)
   nc <- length(bin)
-  fitted <- pdf[, seq(1, nc - 1, by = 1L)]
-  fitted[] <- pdf[, seq(2, nc, by = 1L)] - pdf[, seq(1, nc - 1, by = 1L)]
-  fitted <- colSums(fitted)
+  fitted <- numeric(nc - 1L)
+  previous <- pnorm(bin[1L], mu, sigma)
+  for (i in seq_along(fitted)) {
+    current <- pnorm(bin[i + 1L], mu, sigma)
+    fitted[i] <- sum(current - previous)
+    previous <- current
+  }
+  names(fitted) <- names(bin)[-nc]
   df <- tibble::tibble(
     .bin = bin[-nc],
     .observed = obs,
