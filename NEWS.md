@@ -28,6 +28,10 @@
   different factor codings and exact smooth selections. Thanks to @chenyangsu
   for reporting the issue and proposing a fix (#449).
 
+* Metropolis–Hastings sampling and `variance_comp()` now include the lower
+  bounds on smoothing penalties set by `min.sp`. They report an error if the
+  fitted bounds cannot be recovered safely.
+
 # gratia 0.12.1
 
 ## CRAN submission

@@ -114,6 +114,9 @@
 #' those fits. Supplied coefficient draws can still be evaluated with the
 #' native prediction conventions.
 #'
+#' For MH sampling with `min.sp`, the fitted lower bounds must be stored in
+#' the model or supplied as numeric constants in the fitting call.
+#'
 #' All MH backends sample the conditional coefficient posterior with fitted
 #' smoothing, dispersion, and additional family parameters fixed. Parameters
 #' represented in the fitted coefficient vector are sampled, including scale
@@ -647,6 +650,8 @@
       call. = FALSE
     )
   }
+  # gam.mh() reads full.sp in penalty order, including fixed penalties.
+  if (mh_backend == "mgcv") model$full.sp <- fitted_penalty_sp(model)
   target <- if (mh_backend == "family") {
     sampling_family_target(model)
   } else if (mh_backend == "gratia") {

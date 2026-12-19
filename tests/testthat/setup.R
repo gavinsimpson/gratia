@@ -1948,3 +1948,8 @@ sdmtmb_utility_fixture <- function(smooth = TRUE) {
       control = sdmTMB::sdmTMBcontrol(backend = "rtmb"))
   })
 }
+
+bounded_rail_fit <- function() {
+  shared_test_fixture("bounded-rail", mgcv::gam(travel ~ s(Rail, bs = "re"),
+    data = nlme::Rail, min.sp = 5, method = "REML"))
+}

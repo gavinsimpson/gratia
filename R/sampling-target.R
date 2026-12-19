@@ -227,7 +227,7 @@ sampling_target_penalty <- function(model, backend) {
   }, logical(1L)))) stop(sampling_target_label(backend), " does not yet support 'paraPen', 'H', or pre-fit 'G' objects.", call. = FALSE)
   p <- length(stats::coef(model))
   # full.sp expands shared and fixed smoothing parameters to penalty order.
-  sp <- model$full.sp %||% model$sp
+  sp <- fitted_penalty_sp(model)
   n_pen <- sum(vapply(model$smooth, function(sm) length(sm$S), integer(1L)))
   if (length(sp) != n_pen || any(!is.finite(sp) | sp < 0)) stop(
     "Cannot match fitted smoothing parameters to the smooth penalties.", call. = FALSE)
