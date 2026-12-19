@@ -288,3 +288,25 @@ test_that("Gamma mixed models use estimated dispersion for responses only", {
     expect_equal(actual, expected)
   }
 })
+
+test_that("marginal Gaussian draws preserve precision and shared random effects", {
+  m <- gamm4_missing
+  mer <- m$mer
+  wt <- model.weights(model.frame(mer))
+  sd <- sigma(mer)
+  ZL <- lme4::getME(mer, "Z") %*% lme4::getME(mer, "Lambda")
+  rows <- which(!is.na(model_row_map(m$gam)))
+  for (mode in c("marginal", "conditional")) {
+    d <- mer_diagnostic_model(mer, mode)$distribution
+    actual <- simulate(m, nsim = 2L, seed = 42, conditioning = mode)
+    expect_true(all(is.na(actual[[1]][-rows])))
+    expected <- withr::with_seed(42, replicate(2L, {
+      effect <- if (mode == "marginal") {
+        as.numeric(ZL %*% rnorm(ncol(ZL), sd = sd))
+      } else 0
+      d$mean + effect + rnorm(length(wt), sd = sd / sqrt(wt))
+    }))
+    expect_equal(unname(as.matrix(actual[rows, ])), unname(expected))
+    expect_equal(withr::with_seed(42, d$rd()), expected[, 1L], ignore_attr = TRUE)
+  }
+})

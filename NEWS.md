@@ -58,6 +58,10 @@
   from gamm4 also use this dispersion while retaining the fitted scale of
   random effects.
 
+* Marginal Gaussian simulations for weighted lme4 and gamm4 models now
+  scale residuals by the inverse square root of the precision weights.
+  Observations in the same group still share each simulated group effect.
+
 # gratia 0.12.1
 
 ## CRAN submission
