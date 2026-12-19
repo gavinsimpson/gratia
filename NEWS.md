@@ -37,6 +37,10 @@
   `mgcv::bam()` models with AR1 correlation. Previously supplying the fitting
   data explicitly produced independent responses.
 
+* `log_lik()` now records the original row positions after subsetting for
+  both `na.omit()` and `na.exclude()`. Omitted observations no longer shift
+  the indices of subsequent observations.
+
 # gratia 0.12.1
 
 ## CRAN submission

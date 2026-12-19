@@ -106,7 +106,7 @@ posterior_likelihood_prepare <- function(model, n = NULL, seed = NULL,
   layout <- sampling_resolve(n %||% if (method != "user") 4000L,
     sampling_args$chains, sampling_args$draws, method)
   n <- layout$n_draws
-  rows <- which(!is.na(model_row_map(model)))
+  rows <- ordered_model_rows(model, NROW(stats::model.frame(model)))$rows
   used <- model_used_rows(model)
   f <- stats::family(used)
   posterior_likelihood_check_family(f)
