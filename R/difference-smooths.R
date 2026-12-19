@@ -7,17 +7,16 @@
 #' partial derivatives across smooth surfaces, can also be estimated.
 #'
 #' @param model A fitted model.
-#' @param select character, logical, or numeric; which smooths to compare. If
-#'   `NULL`, the default, then all model smooths are factor-smooth interactions
-#'   are compared. Numeric `select` indexes the smooths in the order they are
-#'   specified in the formula and stored in `object`. Character `select` matches
+#' @param select character, logical, or numeric; which smooths to compare.
+#'   Numeric `select` indexes the smooths in the order they are stored in the
+#'   fitted model. Character `select` matches
 #'   the labels for smooths as shown for example in the output from
 #'   `summary(object)`. Logical `select` operates as per numeric `select` in the
 #'   order that smooths are stored. Careful selection is needed because it is
 #'   not allowed to compare smooths of different covariates or of different
-#'   factor-by variables.
+#'   factor-by variables. Smooths must belong to a common linear predictor.
 #'
-#'   For character `select`, specific named smooths cane be provided, in which
+#'   For character `select`, specific named smooths can be provided, in which
 #'   case, the exact names of the smooths (as given by [smooths()], for example,
 #'   can be specified, and `partial_match` must be set to `FALSE`.
 #' @param smooth `r lifecycle::badge("deprecated")` Use `select` instead.
@@ -35,7 +34,10 @@
 #' @param data data frame of locations at which to evaluate the difference
 #'   between smooths.
 #' @param group_means logical; should the group means be included in the
-#'   difference? Must be `FALSE` when `order > 0`.
+#'   difference? Includes parametric terms involving the grouping factor and
+#'   smooths that model group intercepts, such as a random intercept for that
+#'   factor. Group interactions are evaluated at the prediction values for each
+#'   group. Must be `FALSE` when `order > 0`.
 #' @param order numeric; `0` (the default) estimates smooth differences;
 #'   `1` and `2` estimate their first and second derivatives.
 #' @param focal character; one differentiation coordinate shared by all
@@ -44,9 +46,9 @@
 #' @param type character; finite-difference scheme for derivatives. One of
 #'   `"central"` (the default), `"forward"`, or `"backward"`.
 #' @inheritParams derivatives eps wrt
-#' @param partial_match logical; should `smooth` match partially against
-#'   `smooths`? If `partial_match = TRUE`, `smooth` must only be a single
-#'   string, a character vector of length 1. Unlike similar functions, the
+#' @param partial_match logical; should character `select` match partially
+#'   against the fitted smooth labels? If `partial_match = TRUE`, a character
+#'   `select` must be a single string. Unlike similar functions, the
 #'   default here is `TRUE` because the intention is that users will be matching
 #'   against factor-by smooth labels.
 #' @param unconditional logical; account for smoothness selection in the model?
@@ -73,6 +75,11 @@
 #' For supported univariate cubic splines, `simultaneous_method = "tube"`
 #' instead covers a continuous interval, including between returned points;
 #' see [simultaneous_bands]. Coverage remains separate for each pair.
+#'
+#' For `order = 0`, a partial label such as `"s(x)"` that selects all smooths
+#' for an ordered grouping factor includes its first level. This level has no
+#' fitted factor-by smooth, so its contribution from that smooth is zero.
+#' Comparisons involving that level can use pointwise or simulation intervals.
 #'
 #' `variables` determines the order used to generate and display the evaluation
 #' grid. The first two covariates are the x and y axes. The third covariate
@@ -151,7 +158,6 @@
 #' @importFrom stats qnorm coef
 #' @importFrom utils combn
 #' @importFrom lifecycle deprecated is_present
-#' @importFrom stringr str_detect str_replace_all
 #'
 #' @rdname difference_smooths
 `difference_smooths.gam` <- function(model,
@@ -218,37 +224,52 @@
   if (order > 0L && length(smooths) < 2L) {
     cli::cli_abort("Select at least two factor-by smooths to compare their derivatives.")
   }
+  comparison <- difference_smooth_comparison(model, smooths, group_means)
   model <- plan_smooth_variables(model, sm_ids, variables = variables)
   if (order > 0L) {
     type <- match.arg(type)
     wrt <- match.arg(wrt)
-    return(difference_smooth_derivatives(model, select, sm_ids, smooths,
+    return(difference_smooth_derivatives(model, select, sm_ids, smooths, comparison,
       data, n, n_2d, n_3d, n_4d, focal, wrt, type, order, eps,
       unconditional, frequentist, interval, ci_level, n_sim, n_cores, seed))
   }
+  by_var <- comparison$by
+  by_data <- model.frame(model)[[by_var]]
+  if (is.null(by_data)) by_data <- prepare_smooth_data(model, smooths[[1L]])[[by_var]]
+  selected_levels <- names(comparison$smooth_columns)
+  family_match <- is.character(select) && isTRUE(partial_match) &&
+    !select %in% vapply(smooths, smooth_label, character(1L))
+  reference <- character()
+  if (family_match && is.ordered(by_data) &&
+      setequal(selected_levels, levels(by_data)[-1L])) {
+    reference <- levels(by_data)[1L]
+  }
+  selected_levels <- c(reference, selected_levels)
+  if (family_match && is.factor(data[[by_var]])) {
+    selected_levels <- intersect(levels(data[[by_var]]), selected_levels)
+  }
+  pairs <- difference_smooth_pairs(selected_levels)
+
   if (is.null(data)) {
     sm_data <- map(sm_ids, function(id) smooth_data(model, id,
       n = n, n_2d = n_2d, n_3d = n_3d, n_4d = n_4d,
       var_order = smooth_plot_variables(model, id), include_all = TRUE))
+    if (length(reference)) {
+      ref_data <- sm_data[[1L]]
+      ref_data[[by_var]][] <- reference
+      sm_data <- c(list(ref_data), sm_data)
+    }
     data <- bind_rows(sm_data)
   } else {
     data <- as_tibble(data)
-    for (sm in smooths) data <- prepare_smooth_data(model, sm, data)
     # Expressions such as `group = levels(group)` supply character values.
     # Retain the fitted factor order when constructing their comparisons.
-    for (sm in smooths) {
-      by <- by_variable(sm)
-      if (is.character(data[[by]])) {
-        template <- prepare_smooth_data(model, sm)[[by]]
-        data[[by]] <- factor(data[[by]], levels = levels(template),
-          ordered = is.ordered(template))
-      }
+    if (is.character(data[[by_var]])) {
+      data[[by_var]] <- factor(data[[by_var]], levels = levels(by_data),
+        ordered = is.ordered(by_data))
     }
+    for (sm in smooths) data <- prepare_smooth_data(model, sm, data)
   }
-  comparison <- difference_smooth_pairs(smooths, select, data)
-  by_var <- comparison$by
-  smooth_var <- comparison$variables
-  pairs <- comparison$pairs
 
   Xp <- predict_model(model, newdata = data, type = "lpmatrix")
   V <- get_vcov(model,
@@ -256,17 +277,26 @@
     frequentist = frequentist
   )
   coefs <- coef(model)
+  parametric <- list()
+  group_columns <- integer()
+  if (isTRUE(group_means)) {
+    parametric <- difference_parametric_columns(model)
+    group_columns <- difference_group_columns(model, by_var, parametric,
+      comparison$predictor_columns)
+  }
+  columns <- difference_pair_columns(pairs, comparison$smooth_columns, group_columns)
+  pairs$columns <- columns
 
   calculate <- function() {
     tasks <- pmap(pairs, prepare_difference,
-      select = select, by_var = by_var,
-      smooth_var = smooth_var, data = data, Xp = Xp, V = V,
-      coefs = coefs, group_means = group_means,
-      interval = interval, ci_level = ci_level, n_sim = n_sim, n_cores = n_cores)
+      label = comparison$label, by_var = by_var,
+      smooth_var = comparison$variables, data = data, Xp = Xp, V = V,
+      coefs = coefs, interval = interval, ci_level = ci_level)
     result <- smooth_task_map(tasks, "calculate_difference")
     if (interval == 'simultaneous' && simultaneous_method == 'tube') {
-      result <- tube_difference_intervals(result, tasks, model, smooths, data,
-        by_var, ci_level, simultaneous_domain, tube_control)
+      result <- tube_difference_intervals(result, tasks, columns, model, smooths,
+        data, by_var, ci_level, simultaneous_domain, tube_control,
+        parametric = parametric)
       records <- attr(result, 'tube_records')
       result <- bind_rows(result)
       attr(result, 'interval_info') <- c(list(interval = interval, level = ci_level,
@@ -274,7 +304,6 @@
       return(result)
     }
     if (interval == "simultaneous") {
-      columns <- lapply(tasks, function(x) match(names(x$coefs), names(coefs)))
       result <- smooth_interval_map(result, columns, V, ci_level, n_sim, n_cores,
         estimate = ".diff", critical = FALSE)
     }
@@ -302,54 +331,101 @@ difference_smooth_selection <- function(model, select, partial_match) {
   list(ids = ids[is_by], smooths = smooths[is_by])
 }
 
-difference_smooth_pairs <- function(smooths, select, data, derivative = FALSE) {
-  if (length(select) == 1L && !derivative) {
-    by_var <- by_variable(smooths[[1L]])
-    smooth_var <- smooth_variable(smooths[[1L]])
-    pairs <- as_tibble(as.data.frame(t(combn(levels(data[[by_var]]), 2)),
-      stringsAsFactor = FALSE
-    ))
-  } else {
-    # Read factor levels from smooth metadata; function calls can contain
-    # parentheses and punctuation that cannot be parsed as simple labels.
-    # get the smooth variable part
-    smooth_var <- lapply(
-      smooths,
-      \(x) paste(smooth_variable(x), collapse = ",")
-    ) |> unique()
-    if (length(smooth_var) > 1L) {
-      stop("Can't currently compare across smooths of different variables.")
-    } else {
-      # now reset smooth_var so it can be found later
-      smooth_var <- smooth_variable(smooths[[1L]])
-    }
-    # get the by var part
-    by_var <- vapply(smooths, by_variable, character(1L)) |> unique()
-    if (length(unique(by_var)) > 1L) {
-      stop(
-        "Can't currently compare factor-by smooths with different `by`",
-        "variables.")
-    }
-
-    lvls <- unique(vapply(smooths, by_level, character(1L)))
-    if (derivative) {
-      if (length(lvls) != length(smooths)) {
-        cli::cli_abort("Select one smooth for each compared factor level.")
-      }
-      if (length(select) == 1L) {
-        lvls <- intersect(levels(data[[by_var]]), lvls)
-      }
-      if (length(lvls) < 2L) {
-        cli::cli_abort("At least two selected factor levels are required.")
-      }
-    }
-    # finally compute the pairs
-    pairs <- as_tibble(as.data.frame(t(combn(lvls, 2)),
-      stringsAsFactor = FALSE
-    ))
+difference_smooth_comparison <- function(model, smooths, group_means) {
+  if (!length(smooths)) cli::cli_abort("Select factor-by smooths to compare.")
+  variables <- lapply(smooths, smooth_variable)
+  if (length(unique(variables)) > 1L) {
+    cli::cli_abort("Can't currently compare across smooths of different variables.")
   }
-  names(pairs) <- paste0("f", 1:2)
-  list(pairs = pairs, by = by_var, variables = smooth_var)
+  by_var <- unique(vapply(smooths, by_variable, character(1L)))
+  if (length(by_var) > 1L) {
+    cli::cli_abort("Can't currently compare factor-by smooths with different {.arg by} variables.")
+  }
+  selected_levels <- vapply(smooths, by_level, character(1L))
+  smooth_columns <- setNames(lapply(smooths, smooth_coef_indices), selected_levels)
+  predictors <- lss_eta_index(model)
+  selected_columns <- unlist(smooth_columns, use.names = FALSE)
+  same_predictor <- vapply(predictors,
+    function(columns) all(selected_columns %in% columns), logical(1L))
+  if (!any(same_predictor)) {
+    cli::cli_abort("Compared smooths must belong to the same linear predictor.")
+  }
+  if (isTRUE(group_means) && sum(same_predictor) > 1L) {
+    cli::cli_abort("Group means require smooths that identify one linear predictor.")
+  }
+  if (anyDuplicated(selected_levels)) {
+    cli::cli_abort("Select one smooth for each compared factor level.")
+  }
+  label <- smooth_label(smooths[[1L]])
+  suffix <- paste0(":", by_var, selected_levels[[1L]])
+  if (endsWith(label, suffix)) {
+    label <- substr(label, 1L, nchar(label) - nchar(suffix))
+  }
+  list(by = by_var, variables = variables[[1L]], label = label,
+    smooth_columns = smooth_columns,
+    predictor_columns = unlist(predictors[same_predictor], use.names = FALSE))
+}
+
+difference_smooth_pairs <- function(selected_levels) {
+  if (length(selected_levels) < 2L) {
+    cli::cli_abort("At least two selected factor levels are required.")
+  }
+  pairs <- combn(selected_levels, 2L)
+  tibble::tibble(f1 = pairs[1L, ], f2 = pairs[2L, ])
+}
+
+difference_pair_columns <- function(pairs, smooth_columns, group_columns = integer()) {
+  purrr::map2(pairs$f1, pairs$f2, function(f1, f2) {
+    # The reference level of an ordered factor may have no smooth columns.
+    take <- match(c(f1, f2), names(smooth_columns), nomatch = 0L)
+    columns <- unlist(smooth_columns[take], use.names = FALSE)
+    sort(unique(c(columns, group_columns)))
+  })
+}
+
+# Assignments use positions in each parametric formula block. The starts and
+# any dropped columns refer to the design before fitting.
+difference_parametric_columns <- function(model) {
+  multiple <- is.list(model$pterms)
+  pterms <- if (multiple) model$pterms else list(model$pterms)
+  assignments <- if (multiple) model$assign else list(model$assign)
+  starts <- if (multiple) attr(model$nsdf, "pstart") else 1L
+  dropped <- attr(model$nsdf, "drop.ind")
+  kept <- setdiff(seq_len(length(coef(model)) + length(dropped)), dropped)
+  blocks <- lapply(seq_along(pterms), function(i) {
+    labels <- attr(pterms[[i]], "term.labels")
+    columns <- lapply(seq_along(labels), function(j) {
+      original <- which(assignments[[i]] == j) + starts[[i]] - 1L
+      fitted <- match(original, kept, nomatch = 0L)
+      fitted[fitted > 0L]
+    })
+    setNames(columns, labels)
+  })
+  unlist(blocks, recursive = FALSE)
+}
+
+difference_group_columns <- function(model, by_var, parametric, predictor_columns) {
+  by_expression <- term_expression(by_var, model)
+  if (is.symbol(by_expression)) {
+    is_group_term <- vapply(names(parametric), function(label) {
+      as.character(by_expression) %in% all.vars(term_expression(label, model))
+    }, logical(1L))
+  } else {
+    # When `by` is a call such as ordered(fac), look for that expression in the
+    # fitted terms. Other terms using fac may represent a different grouping.
+    pterms <- if (is.list(model$pterms)) model$pterms else list(model$pterms)
+    group_terms <- lapply(pterms, function(terms) {
+      factors <- attr(terms, "factors")
+      if (by_var %in% rownames(factors)) colnames(factors)[factors[by_var, ] > 0L]
+    })
+    is_group_term <- names(parametric) %in% unlist(group_terms, use.names = FALSE)
+  }
+  group_smooths <- vapply(model$smooth, function(sm) {
+    identical(smooth_variable(sm), by_var) && identical(by_variable(sm), "NA")
+  }, logical(1L))
+  columns <- c(unlist(parametric[is_group_term], use.names = FALSE),
+    unlist(lapply(model$smooth[group_smooths], smooth_coef_indices), use.names = FALSE))
+  intersect(columns, predictor_columns)
 }
 
 #' @export
@@ -369,63 +445,17 @@ difference_smooth_pairs <- function(smooths, select, data, derivative = FALSE) {
 
 #' @importFrom tibble new_tibble
 #' @importFrom dplyr bind_cols
-#' @importFrom stringr str_extract
-`prepare_difference` <- function(f1, f2, select, by_var, smooth_var, data, Xp, V,
-                              coefs, group_means = FALSE,
-                              interval = "confidence", ci_level = 0.95,
-                              n_sim = 10000, n_cores = 1) {
-  ## make sure f1 and f2 are characters
-  f1 <- as.character(f1)
-  f2 <- as.character(f2)
-  cnames <- colnames(Xp)
-
-  # what are we keeping?
-  keep <- if (isTRUE(group_means)) {
-    # still need to fix this to accept length(select) > 1L - Done, but not clean
-    if (length(select) > 1L) {
-      rg1 <- select[str_detect(select, paste0(":", by_var, f1))]
-      rg2 <- select[str_detect(select, paste0(":", by_var, f2))]
-    } else {
-      # columns of Xp associated with pair of smooths, including parametric
-      # terms for the group means
-      rg1 <- paste0(by_var, f1)
-      rg2 <- paste0(by_var, f2)
-    }
-    # coefs for smooths to be included
-    c1 <- str_detect(cnames, fixed(rg1))
-    c2 <- str_detect(cnames, fixed(rg2))
-    # group means could also be added via a random effect smooth
-    # check for s(by_var).1 in colnames of Xp
-    cg <- str_detect(
-      cnames,
-      paste0("^(s|[t][ei2])\\(", by_var, "\\)\\.{1}\\d+$")
-    )
-    # set the intercept to be included also
-    c0 <- str_detect(cnames, fixed("(Intercept)"))
-    (c0 | c1 | c2 | cg)
-  } else {
-    # columns of Xp associated with the pair of smooths, but not group means
-    if (length(select) > 1L) {
-      rg1 <- select[str_detect(select, paste0(":", by_var, f1))]
-      rg2 <- select[str_detect(select, paste0(":", by_var, f2))]
-    } else {
-      rg1 <- mgcv_by_smooth_labels(select, by_var, f1)
-      rg2 <- mgcv_by_smooth_labels(select, by_var, f2)
-    }
-    c1 <- str_detect(cnames, fixed(rg1))
-    c2 <- str_detect(cnames, fixed(rg2))
-    (c1 | c2)
-  }
-
+prepare_difference <- function(f1, f2, columns, label, by_var, smooth_var,
+                               data, Xp, V, coefs, interval, ci_level) {
   rows <- difference_smooth_rows(data, by_var, f1, f2, smooth_var)
   r1 <- rows$first
   r2 <- rows$second
 
   # Send only matched rows and active coefficient columns for this pair.
-  list(first = Xp[r1, keep, drop = FALSE], second = Xp[r2, keep, drop = FALSE],
-    V = V[keep, keep, drop = FALSE], coefs = coefs[keep],
+  list(first = Xp[r1, columns, drop = FALSE], second = Xp[r2, columns, drop = FALSE],
+    V = V[columns, columns, drop = FALSE], coefs = coefs[columns],
     data = smooth_task_data(data[r1, smooth_var, drop = FALSE]),
-    select = select, by_var = by_var, f1 = f1, f2 = f2,
+    label = label, by_var = by_var, f1 = f1, f2 = f2,
     interval = interval, ci_level = ci_level)
 }
 
@@ -449,7 +479,7 @@ difference_smooth_rows <- function(data, by_var, f1, f2, variables) {
   list(first = r1, second = r2[matched])
 }
 
-calculate_difference <- function(first, second, V, coefs, data, select,
+calculate_difference <- function(first, second, V, coefs, data, label,
                                  by_var, f1, f2, interval, ci_level,
                                  offset = NULL) {
   X <- first - second
@@ -459,12 +489,7 @@ calculate_difference <- function(first, second, V, coefs, data, select,
   se <- sqrt(rowSums((X %*% V) * X))
   nr <- NROW(X)
   out <- list(
-    .smooth = if(length(select) >1L) {
-      str_extract(select[[1]], "^(s|[t][ei2])\\([\\w\\.\\_,]*\\)") |>
-        rep(nr)
-    } else {
-      rep(select, nr)
-    },
+    .smooth = rep(label, nr),
     .by = rep(by_var, nr),
     .level_1 = rep(f1, nr),
     .level_2 = rep(f2, nr),

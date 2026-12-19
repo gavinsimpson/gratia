@@ -1,5 +1,5 @@
 # Prepare each smooth once, then retain the joint covariance for every pair.
-difference_smooth_derivatives <- function(model, select, ids, smooths,
+difference_smooth_derivatives <- function(model, select, ids, smooths, comparison,
     data, n, n_2d, n_3d, n_4d, focal, wrt, type, order, eps,
     unconditional, frequentist, interval, level, n_sim, n_cores, seed) {
   if (is.null(focal) && any(vapply(smooths, smooth_dim, numeric(1L)) > 1L)) {
@@ -58,9 +58,13 @@ difference_smooth_derivatives <- function(model, select, ids, smooths,
   if (!is.numeric(data[[focal]]) || is.matrix(data[[focal]])) {
     cli::cli_abort("The differentiation coordinate must be a numeric vector.")
   }
-  comparison <- difference_smooth_pairs(smooths, select, data, derivative = TRUE)
   by <- comparison$by
   variables <- comparison$variables
+  selected_levels <- names(comparison$smooth_columns)
+  if (length(select) == 1L) {
+    selected_levels <- intersect(levels(data[[by]]), selected_levels)
+  }
+  pairs <- difference_smooth_pairs(selected_levels)
   match_variables <- variables
   if (wrt == "covariate") {
     raw <- unique(unlist(lapply(variables, function(v) {
@@ -79,45 +83,42 @@ difference_smooth_derivatives <- function(model, select, ids, smooths,
 
   betas <- stats::coef(model)
   V <- get_vcov(model, unconditional = unconditional, frequentist = frequentist)
-  matrices <- lapply(smooths, function(sm) {
+  matrices <- purrr::map2(smooths, comparison$smooth_columns, function(sm, cols) {
     rows <- which(data[[by]] == by_level(sm))
     d <- data[rows, , drop = FALSE]
     stencil <- smooth_derivative_stencil(model, sm, d, focal, wrt, type, order, h)
-    cols <- smooth_coef_indices(sm)
     X <- smooth_derivative_matrix(sm, stencil, model, h, order,
       rownames(d), names(betas)[cols])
     list(rows = rows, columns = cols, X = X)
   })
-  matrix_levels <- vapply(smooths, by_level, character(1L))
-  label <- smooth_label(smooths[[1L]])
-  # Use the model's smooth label rather than parsing expressions with a regex.
-  label <- sub(paste0(":", by, by_level(smooths[[1L]])), "", label, fixed = TRUE)
-  tasks <- purrr::pmap(comparison$pairs, function(f1, f2) {
+  matrix_levels <- names(comparison$smooth_columns)
+  label <- comparison$label
+  columns <- difference_pair_columns(pairs, comparison$smooth_columns)
+  pairs$columns <- columns
+  tasks <- purrr::pmap(pairs, function(f1, f2, columns) {
     rows <- difference_smooth_rows(data, by, f1, f2, match_variables)
     a <- matrices[[match(f1, matrix_levels)]]
     b <- matrices[[match(f2, matrix_levels)]]
-    cols <- sort(union(a$columns, b$columns))
-    first <- second <- matrix(0, length(rows$first), length(cols),
-      dimnames = list(NULL, names(betas)[cols]))
+    first <- second <- matrix(0, length(rows$first), length(columns),
+      dimnames = list(NULL, names(betas)[columns]))
     ia <- match(rows$first, a$rows)
     ib <- match(rows$second, b$rows)
-    first[, match(a$columns, cols)] <- a$X[ia, , drop = FALSE]
-    second[, match(b$columns, cols)] <- b$X[ib, , drop = FALSE]
+    first[, match(a$columns, columns)] <- a$X[ia, , drop = FALSE]
+    second[, match(b$columns, columns)] <- b$X[ib, , drop = FALSE]
     offset_a <- attr(a$X, "offset", exact = TRUE)
     offset_b <- attr(b$X, "offset", exact = TRUE)
     offset <- if (!is.null(offset_a) || !is.null(offset_b)) {
       (if (is.null(offset_a)) 0 else offset_a[ia]) -
         (if (is.null(offset_b)) 0 else offset_b[ib])
     } else NULL
-    list(first = first, second = second, V = V[cols, cols, drop = FALSE],
-      coefs = betas[cols], data = smooth_task_data(data[rows$first, variables, drop = FALSE]),
-      select = label, by_var = by, f1 = f1, f2 = f2,
+    list(first = first, second = second, V = V[columns, columns, drop = FALSE],
+      coefs = betas[columns], data = smooth_task_data(data[rows$first, variables, drop = FALSE]),
+      label = label, by_var = by, f1 = f1, f2 = f2,
       interval = interval, ci_level = level, offset = offset)
   })
   calculate <- function() {
     results <- smooth_task_map(tasks, "calculate_difference")
     if (interval == "simultaneous") {
-      columns <- lapply(tasks, function(task) match(names(task$coefs), names(betas)))
       results <- smooth_interval_map(results, columns, V, level, n_sim, n_cores,
         estimate = ".diff", critical = FALSE)
     }
