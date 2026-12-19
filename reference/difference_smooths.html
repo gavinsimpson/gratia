@@ -128,16 +128,15 @@ partial derivatives across smooth surfaces, can also be estimated.</p>
 
 
 <dt id="arg-select">select<a class="anchor" aria-label="anchor" href="#arg-select"></a></dt>
-<dd><p>character, logical, or numeric; which smooths to compare. If
-<code>NULL</code>, the default, then all model smooths are factor-smooth interactions
-are compared. Numeric <code>select</code> indexes the smooths in the order they are
-specified in the formula and stored in <code>object</code>. Character <code>select</code> matches
+<dd><p>character, logical, or numeric; which smooths to compare.
+Numeric <code>select</code> indexes the smooths in the order they are stored in the
+fitted model. Character <code>select</code> matches
 the labels for smooths as shown for example in the output from
 <code>summary(object)</code>. Logical <code>select</code> operates as per numeric <code>select</code> in the
 order that smooths are stored. Careful selection is needed because it is
 not allowed to compare smooths of different covariates or of different
-factor-by variables.</p>
-<p>For character <code>select</code>, specific named smooths cane be provided, in which
+factor-by variables. Smooths must belong to a common linear predictor.</p>
+<p>For character <code>select</code>, specific named smooths can be provided, in which
 case, the exact names of the smooths (as given by <code><a href="smooths.html">smooths()</a></code>, for example,
 can be specified, and <code>partial_match</code> must be set to <code>FALSE</code>.</p></dd>
 
@@ -170,13 +169,16 @@ between smooths.</p></dd>
 
 <dt id="arg-group-means">group_means<a class="anchor" aria-label="anchor" href="#arg-group-means"></a></dt>
 <dd><p>logical; should the group means be included in the
-difference? Must be <code>FALSE</code> when <code>order &gt; 0</code>.</p></dd>
+difference? Includes parametric terms involving the grouping factor and
+smooths that model group intercepts, such as a random intercept for that
+factor. Group interactions are evaluated at the prediction values for each
+group. Must be <code>FALSE</code> when <code>order &gt; 0</code>.</p></dd>
 
 
 <dt id="arg-partial-match">partial_match<a class="anchor" aria-label="anchor" href="#arg-partial-match"></a></dt>
-<dd><p>logical; should <code>smooth</code> match partially against
-<code>smooths</code>? If <code>partial_match = TRUE</code>, <code>smooth</code> must only be a single
-string, a character vector of length 1. Unlike similar functions, the
+<dd><p>logical; should character <code>select</code> match partially
+against the fitted smooth labels? If <code>partial_match = TRUE</code>, a character
+<code>select</code> must be a single string. Unlike similar functions, the
 default here is <code>TRUE</code> because the intention is that users will be matching
 against factor-by smooth labels.</p></dd>
 
@@ -321,6 +323,10 @@ limits are on the linear predictor scale, including group means when requested.
 For supported univariate cubic splines, <code>simultaneous_method = "tube"</code>
 instead covers a continuous interval, including between returned points;
 see <a href="simultaneous_bands.html">simultaneous_bands</a>. Coverage remains separate for each pair.</p>
+<p>For <code>order = 0</code>, a partial label such as <code>"s(x)"</code> that selects all smooths
+for an ordered grouping factor includes its first level. This level has no
+fitted factor-by smooth, so its contribution from that smooth is zero.
+Comparisons involving that level can use pointwise or simulation intervals.</p>
 <p><code>variables</code> determines the order used to generate and display the evaluation
 grid. The first two covariates are the x and y axes. The third covariate
 defines facets for three-dimensional smooths, or facet rows for

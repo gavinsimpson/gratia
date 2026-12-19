@@ -59,17 +59,16 @@ difference_smooths(model, ..., unconditional = FALSE)
 
 - select:
 
-  character, logical, or numeric; which smooths to compare. If `NULL`,
-  the default, then all model smooths are factor-smooth interactions are
-  compared. Numeric `select` indexes the smooths in the order they are
-  specified in the formula and stored in `object`. Character `select`
-  matches the labels for smooths as shown for example in the output from
-  `summary(object)`. Logical `select` operates as per numeric `select`
-  in the order that smooths are stored. Careful selection is needed
-  because it is not allowed to compare smooths of different covariates
-  or of different factor-by variables.
+  character, logical, or numeric; which smooths to compare. Numeric
+  `select` indexes the smooths in the order they are stored in the
+  fitted model. Character `select` matches the labels for smooths as
+  shown for example in the output from `summary(object)`. Logical
+  `select` operates as per numeric `select` in the order that smooths
+  are stored. Careful selection is needed because it is not allowed to
+  compare smooths of different covariates or of different factor-by
+  variables. Smooths must belong to a common linear predictor.
 
-  For character `select`, specific named smooths cane be provided, in
+  For character `select`, specific named smooths can be provided, in
   which case, the exact names of the smooths (as given by
   [`smooths()`](https://gavinsimpson.github.io/gratia/reference/smooths.md),
   for example, can be specified, and `partial_match` must be set to
@@ -104,16 +103,19 @@ difference_smooths(model, ..., unconditional = FALSE)
 
 - group_means:
 
-  logical; should the group means be included in the difference? Must be
-  `FALSE` when `order > 0`.
+  logical; should the group means be included in the difference?
+  Includes parametric terms involving the grouping factor and smooths
+  that model group intercepts, such as a random intercept for that
+  factor. Group interactions are evaluated at the prediction values for
+  each group. Must be `FALSE` when `order > 0`.
 
 - partial_match:
 
-  logical; should `smooth` match partially against `smooths`? If
-  `partial_match = TRUE`, `smooth` must only be a single string, a
-  character vector of length 1. Unlike similar functions, the default
-  here is `TRUE` because the intention is that users will be matching
-  against factor-by smooth labels.
+  logical; should character `select` match partially against the fitted
+  smooth labels? If `partial_match = TRUE`, a character `select` must be
+  a single string. Unlike similar functions, the default here is `TRUE`
+  because the intention is that users will be matching against factor-by
+  smooth labels.
 
 - unconditional:
 
@@ -261,6 +263,12 @@ univariate cubic splines, `simultaneous_method = "tube"` instead covers
 a continuous interval, including between returned points; see
 [simultaneous_bands](https://gavinsimpson.github.io/gratia/reference/simultaneous_bands.md).
 Coverage remains separate for each pair.
+
+For `order = 0`, a partial label such as `"s(x)"` that selects all
+smooths for an ordered grouping factor includes its first level. This
+level has no fitted factor-by smooth, so its contribution from that
+smooth is zero. Comparisons involving that level can use pointwise or
+simulation intervals.
 
 `variables` determines the order used to generate and display the
 evaluation grid. The first two covariates are the x and y axes. The

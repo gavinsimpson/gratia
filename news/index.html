@@ -70,6 +70,11 @@
 <li><p>Set <code>contour_labels = TRUE</code> in <code><a href="../reference/draw.html">draw()</a></code> or <code><a href="../reference/assemble.html">assemble()</a></code> to label contour lines on 2D surfaces. This option uses the geomtextpath package (<a href="https://github.com/gavinsimpson/gratia/issues/210" class="external-link">#210</a>).</p></li>
 <li><p><code><a href="../reference/smooth_estimates.html">smooth_estimates()</a></code>, <code><a href="../reference/derivatives.html">derivatives()</a></code>, and <code><a href="../reference/difference_smooths.html">difference_smooths()</a></code> now support tube simultaneous bands for one-dimensional cubic B-splines (<code>bs = "bs"</code>), cyclic cubic regression splines (<code>bs = "cc"</code>), and cyclic cubic P-splines (<code>bs = "cp"</code>). Derivative calculations wrap around the fitted period when a finite-difference stencil crosses one of its endpoints.</p></li>
 </ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/difference_smooths.html">difference_smooths()</a></code> now uses the fitted model to select the smooths and group effects that enter each comparison. This prevents unrelated smooths from entering the difference and gives the correct group contrast with different factor codings and exact smooth selections. Thanks to <a href="https://github.com/chenyangsu" class="external-link">@chenyangsu</a> for reporting the issue and proposing a fix (<a href="https://github.com/gavinsimpson/gratia/issues/449" class="external-link">#449</a>).</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.12.1" id="gratia-0121">gratia 0.12.1<a class="anchor" aria-label="anchor" href="#gratia-0121"></a></h2><p class="text-muted">CRAN release: 2026-11-23</p>

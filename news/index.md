@@ -33,6 +33,17 @@
   calculations wrap around the fitted period when a finite-difference
   stencil crosses one of its endpoints.
 
+### Bug fixes
+
+- [`difference_smooths()`](https://gavinsimpson.github.io/gratia/reference/difference_smooths.md)
+  now uses the fitted model to select the smooths and group effects that
+  enter each comparison. This prevents unrelated smooths from entering
+  the difference and gives the correct group contrast with different
+  factor codings and exact smooth selections. Thanks to
+  [@chenyangsu](https://github.com/chenyangsu) for reporting the issue
+  and proposing a fix
+  ([\#449](https://github.com/gavinsimpson/gratia/issues/449)).
+
 ## gratia 0.12.1
 
 CRAN release: 2026-11-23
