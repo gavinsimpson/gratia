@@ -103,6 +103,9 @@
 * `overview()` now matches smooth types and basis sizes to the terms that
   remain in the model summary when `random_effects = FALSE`.
 
+* `fitted_moments()` now handles a single prediction row with category
+  scores for ordinal and multinomial models.
+
 # gratia 0.12.1
 
 ## CRAN submission
