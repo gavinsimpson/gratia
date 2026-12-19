@@ -75,6 +75,11 @@
   bounds. They reject deviance references that would compare censored
   observations with uncensored simulations.
 
+* `fitted_values()` now checks pointwise response intervals for inverse,
+  inverse-squared and square-root links, including grouped families. It
+  directs users to the link scale when transforming the limits would give
+  a misleading interval.
+
 # gratia 0.12.1
 
 ## CRAN submission

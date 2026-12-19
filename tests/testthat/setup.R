@@ -2001,3 +2001,14 @@ crossed_bam_fixture <- function(discrete, slope = FALSE) {
     })
   })
 }
+
+interval_domain_fixture <- function(grouped = FALSE) {
+  shared_test_fixture(paste0("interval-domain-", grouped), {
+    d <- data.frame(y = c(1, 1, 1, 1, 15))
+    if (grouped) {
+      d <- data.frame(y = c(d$y, 1:5), id = rep(1:2, each = 5))
+      mgcv::gam(cbind(y, id) ~ factor(id), data = d,
+        family = mgcv::gfam(list(Gamma(), gaussian())))
+    } else mgcv::gam(y ~ 1, data = d, family = Gamma())
+  })
+}

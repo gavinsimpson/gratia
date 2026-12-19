@@ -1,3 +1,24 @@
+# Transforming endpoints gives valid limits only on a monotone branch.
+check_interval_domain <- function(link, lower, upper) {
+  invalid <- switch(link %||% "",
+    "inverse" = lower <= 0 & upper >= 0,
+    "1/mu^2" = lower <= 0,
+    "sqrt" = lower < 0,
+    FALSE
+  )
+  if (any(invalid, na.rm = TRUE)) {
+    stop("Intervals cross the inverse-link domain boundary for '", link,
+      "'. Use quantity = 'parameters' and scale = 'link'.", call. = FALSE)
+  }
+}
+
+check_distribution_intervals <- function(spec, lower, upper, quantity) {
+  links <- spec$parameters$link[spec$parameters$returned]
+  predictors <- if (quantity == "expectation") spec$expectation_predictor else
+    seq_along(links)
+  for (j in predictors) check_interval_domain(links[j], lower[, j], upper[, j])
+}
+
 # Pointwise limits for independently transformed predictors retain mgcv's
 # link-scale construction. Coupled quantities use the full joint covariance.
 fit_vals_grouped <- function(object, data, context, quantity, scale,
@@ -13,8 +34,16 @@ fit_vals_grouped <- function(object, data, context, quantity, scale,
   }
   value <- transform(eta)
   critical <- coverage_normal(ci_level)
-  lower <- transform(eta - critical * se)
-  upper <- transform(eta + critical * se)
+  lo <- eta - critical * se
+  hi <- eta + critical * se
+  if (scale == "response") {
+    for (i in seq_along(context$families)) {
+      rows <- which(context$index == i)
+      check_interval_domain(context$families[[i]]$link, lo[rows], hi[rows])
+    }
+  }
+  lower <- transform(lo)
+  upper <- transform(hi)
   if (quantity == "expectation" && !gfam_category_expectations(context)) {
     h <- .Machine$double.eps^(1 / 3) * pmax(1, abs(eta))
     se <- se * abs((transform(eta + h) - transform(eta - h)) / (2 * h))
@@ -25,7 +54,7 @@ fit_vals_grouped <- function(object, data, context, quantity, scale,
 }
 
 fit_vals_distribution <- function(object, data, spec, quantity, scale,
-                                  ci_level, unconditional, empty = FALSE, ...) {
+                                  ci_level, unconditional, empty = FALSE, bootstrap = FALSE, ...) {
   if (empty) {
     value <- matrix(NA_real_, nrow(data), if (quantity == "parameters")
       sum(spec$parameters$returned) else spec$expectation_size)
@@ -44,8 +73,12 @@ fit_vals_distribution <- function(object, data, spec, quantity, scale,
   crit <- coverage_normal(ci_level)
   value <- distribution_output(spec, eta, quantity, scale)
   if (independent) {
-    lower <- distribution_output(spec, eta - crit * se, quantity, scale)
-    upper <- distribution_output(spec, eta + crit * se, quantity, scale)
+    lo <- eta - crit * se
+    hi <- eta + crit * se
+    if (scale == "response" && !bootstrap)
+      check_distribution_intervals(spec, lo, hi, quantity)
+    lower <- distribution_output(spec, lo, quantity, scale)
+    upper <- distribution_output(spec, hi, quantity, scale)
     std_err <- if (spec$unknown) se[, 1L, drop = FALSE] else se
     if (quantity == "expectation" && !spec$multivariate) {
       std_err <- se[, spec$expectation_predictor, drop = FALSE]
@@ -100,6 +133,7 @@ distribution_bootstrap_limits <- function(object, data, fit, spec, quantity,
     se.fit = ci_level, unconditional = unconditional, ...)
   eta_lower <- matrix(limits$ll, nrow = nrow(data))
   eta_upper <- matrix(limits$ul, nrow = nrow(data))
+  if (scale == "response") check_distribution_intervals(spec, eta_lower, eta_upper, quantity)
   lower <- as.numeric(distribution_output(spec, eta_lower, quantity, scale))
   upper <- as.numeric(distribution_output(spec, eta_upper, quantity, scale))
   if (length(lower) != nrow(fit) || length(upper) != nrow(fit))

@@ -242,8 +242,11 @@ only.
 
 Response-scale simultaneous intervals support the identity, log, logit,
 probit, cloglog, cauchit, square-root, inverse, and inverse-squared links.
-Intervals crossing an inverse-link domain boundary are rejected; use
-\code{scale = "link"} for these intervals or for other links.
+Both pointwise and simultaneous intervals reject response limits when
+the link interval crosses zero for the inverse link, includes nonpositive
+values for the inverse-squared link or includes negative values for the
+square-root link. Use \code{quantity = "parameters"} and \code{scale = "link"}
+to inspect those intervals.
 
 \code{terms} and \code{exclude} in \code{...} retain \code{\link[mgcv:predict.gam]{mgcv::predict.gam()}} semantics and
 apply to both prediction and interval calculation. If terms are selected or

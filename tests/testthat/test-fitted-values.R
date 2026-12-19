@@ -210,3 +210,20 @@ test_that("fitted intervals respect increasing and decreasing inverse links", {
     }
   }
 })
+
+test_that("pointwise response intervals stay on one inverse-link branch", {
+  m <- interval_domain_fixture()
+  link <- fitted_values(m, scale = "link")
+  expect_true(all(link$.lower_ci < 0 & link$.upper_ci > 0))
+  expect_error(fitted_values(m), "domain boundary")
+  expect_error(fitted_values(m, quantity = "expectation"), "domain boundary")
+  for (m in list(interval_domain_fixture(TRUE),
+      smoothing_family_fixture("poisson_sqrt")$model)) {
+    m$Vp <- m$Vp * 1e6
+    expect_error(fitted_values(m), "domain boundary")
+    expect_silent(fitted_values(m, scale = "link"))
+  }
+  expect_silent(check_interval_domain("sqrt", 0, 1))
+  expect_error(check_interval_domain("1/mu^2", 0, 1), "domain boundary")
+  expect_silent(check_interval_domain("1/mu^2", .1, 1))
+})
