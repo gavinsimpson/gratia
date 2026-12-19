@@ -38,7 +38,7 @@
 #' @param n_sim integer; number of draws for posterior simulation or calibration
 #'   of delta-method simultaneous intervals. Ignored for pointwise delta intervals
 #'   and for simulation with `method = "user"`, which uses all supplied draws.
-#' @param method character; posterior sampler used by [fitted_samples()].
+#' @param method character; posterior sampler used by [post_draws()].
 #'   `"gaussian"` uses the Gaussian posterior approximation; `"mh"` uses
 #'   Metropolis-Hastings; `"user"` uses supplied coefficient draws. `"inla"`
 #'   is reserved by the sampling machinery but is not implemented.
@@ -47,9 +47,9 @@
 #' @param seed integer or `NULL`; seed for posterior simulation or delta-method
 #'   simultaneous calibration. An explicit seed preserves the caller's RNG state.
 #'   With `NULL`, delta-method calibration advances the current RNG state;
-#'   posterior simulation follows [fitted_samples()] seed handling.
+#'   posterior simulation follows [post_draws()] seed handling.
 #' @param n_cores integer; number of cores used by [mvnfast::rmvn()] for
-#'   delta-method simultaneous calibration, or passed to [fitted_samples()].
+#'   delta-method simultaneous calibration, or passed to [post_draws()].
 #' @param unconditional logical; include smoothing-parameter uncertainty in the
 #'   Bayesian covariance, if available, for delta intervals and Gaussian draws.
 #'   This argument does not modify MH or user-supplied draws.
@@ -67,8 +67,9 @@
 #' even when they cancel on the link scale.
 #'
 #' Intervals describe uncertainty in conditional mean differences, not observation
-#' noise. Simulation uses [fitted_samples()] once for the entire prediction
-#' grid, retaining dependence between predictions by subtracting within draws.
+#' noise. Simulation uses [post_draws()] once for the entire prediction grid.
+#' Each block of conditioning values uses the same draws for every group.
+#' Predictions are subtracted within draws to retain their dependence.
 #' The estimate is always the difference of fitted predictions. Pointwise
 #' simulation intervals need not be centred on this estimate.
 #'
@@ -259,24 +260,21 @@ conditional_differences.gam <- function(model, by, condition = NULL, data = NULL
       deviations <- if (is.null(seed)) generate() else withr::with_seed(seed, generate())
     }
   } else {
-    # One call ensures every scenario uses the same coefficient draw. Never
-    # sample independently per group or treat these as posterior observations.
-    simulate <- function() sampling_call(fitted_samples, list(model, n_draws = if (method == "user") NULL else n_sim, data = pd, seed = seed,
-      scale = if (response && !simultaneous) "response" else "linear_predictor",
-      quantity = if (response && !simultaneous) "expectation" else "parameters",
-      method = method, n_threads = n_cores, n_cores = n_cores, draws = draws,
-      unconditional = unconditional, mvn_method = mvn_method,
-      burnin = burnin, thin = thin, t_df = t_df, rw_scale = rw_scale, ...))
-    fs <- if (is.null(seed)) simulate() else withr::with_seed(seed, simulate())
-    fs <- fs[order(fs$.draw, fs$.row), ]
-    n_draw <- length(unique(fs$.draw))
-    if (n_draw < 2L || nrow(fs) != nrow(pd) * n_draw ||
-        any(!is.finite(fs$.fitted))) {
-      cli::cli_abort("Simulation must return at least two finite fitted draws for every grid row.")
-    }
-    samples <- matrix(fs$.fitted, nrow = nrow(pd))
-    if (response && simultaneous) samples <- difference_inverse_link(samples, fam)
-    probs <- c((1 - ci_level) / 2, (1 + ci_level) / 2)
+    controls <- names(dots) %in% c("chains", "diagnostics", "mh_backend",
+      "block_size", "dense_limit", "frequentist")
+    prediction <- dots[!controls]
+    extra <- as.call(c(list(quote(list)), prediction))
+    sampling_check_names(extra)
+    sampling_check_extra(extra, prediction = TRUE)
+    context <- do.call(lss_prediction_context, c(list(model, data = pd), prediction))
+    simulate <- function() sampling_call(post_draws, c(list(
+      model = context$model, n_draws = if (method == "user") NULL else n_sim,
+      seed = seed, method = method, n_threads = n_cores, n_cores = n_cores,
+      draws = draws, unconditional = unconditional, mvn_method = mvn_method,
+      burnin = burnin, thin = thin, t_df = t_df, rw_scale = rw_scale), dots[controls]))
+    betas <- if (is.null(seed)) simulate() else withr::with_seed(seed, simulate())
+    simulated <- difference_simulation_blocks(context, betas, pd[keys], matched,
+      fitted, response, simultaneous, ci_level)
   }
   out <- vector("list", length(matched))
   maxima <- vector("list", length(matched))
@@ -284,29 +282,22 @@ conditional_differences.gam <- function(model, by, condition = NULL, data = NULL
     a <- matched[[i]]$a
     b <- matched[[i]]$b
     diff <- fitted[a] - fitted[b]
-    if (simultaneous) {
-      summary <- if (uncertainty == "delta") {
-        difference_simultaneous_summary(diff, a, b, X = X, V = V,
-          deviations = deviations)
-      } else {
-        difference_simultaneous_summary(diff, a, b, samples = samples)
-      }
+    if (uncertainty == "simulation") {
+      se <- simulated[[i]]$se
+      lower <- simulated[[i]]$lower
+      upper <- simulated[[i]]$upper
+      if (simultaneous) maxima[[i]] <- simulated[[i]]$maxima
+    } else if (simultaneous) {
+      summary <- difference_simultaneous_summary(diff, a, b, X = X, V = V,
+        deviations = deviations)
       se <- summary$se
       maxima[[i]] <- summary$maxima
       lower <- upper <- rep(NA_real_, length(diff))
-    } else if (uncertainty == "delta") {
+    } else {
       D <- X[a, , drop = FALSE] - X[b, , drop = FALSE]
       se <- sqrt(pmax(0, rowSums((D %*% V) * D)))
       lower <- diff - crit * se
       upper <- diff + crit * se
-    } else {
-      ds <- samples[a, , drop = FALSE] - samples[b, , drop = FALSE]
-      se <- apply(ds, 1L, stats::sd)
-      bounds <- vapply(seq_len(nrow(ds)), function(j) {
-        stats::quantile(ds[j, ], probs = probs, names = FALSE)
-      }, numeric(2L))
-      lower <- bounds[1L, ]
-      upper <- bounds[2L, ]
     }
     tab <- tibble(.contrast = i)
     for (nm in by) {
@@ -413,6 +404,72 @@ draw.conditional_differences <- function(object, facet_scales = "fixed",
   out <- NextMethod()
   if (is.data.frame(out)) {
     for (nm in names(metadata)) attr(out, nm) <- metadata[[nm]]
+  }
+  out
+}
+
+# Keep all draws for a conditioning value together. This gives exact
+# pointwise quantiles and lets every comparison reuse each group's prediction.
+difference_simulation_blocks <- function(context, betas, keys, matched, fitted,
+                                         response, simultaneous, level) {
+  n <- nrow(betas)
+  if (n < 2L || !identical(context$layout$map, seq_len(nrow(keys)))) {
+    cli::cli_abort("Simulation must return at least two finite fitted draws for every grid row.")
+  }
+  key <- vctrs::vec_group_id(keys)
+  size <- max(1L, floor(1e5 / n / max(tabulate(key))))
+  block <- (key - 1L) %/% size + 1L
+  groups <- split(seq_along(key), block)
+  # In incomplete grids a pair may occur in only a few blocks. Index
+  # actual matches without storing an empty list for every absent pair.
+  membership <- lapply(matched, function(pair) block[pair$a])
+  pair_id <- rep.int(seq_along(matched), lengths(membership))
+  position <- sequence(lengths(membership))
+  by_block <- split(seq_along(pair_id),
+    factor(unlist(membership, use.names = FALSE), levels = seq_along(groups)))
+  out <- lapply(matched, function(pair) {
+    empty <- rep(NA_real_, length(pair$a))
+    list(se = empty, lower = empty, upper = empty,
+      maxima = if (simultaneous) numeric(n))
+  })
+  probs <- c((1 - level) / 2, (1 + level) / 2)
+  local_row <- integer(length(key))
+  for (j in seq_along(groups)) {
+    rows <- groups[[j]]
+    local_row[rows] <- seq_along(rows)
+    samples <- tcrossprod(context$X[rows, , drop = FALSE], betas) +
+      context$offsets[rows, 1L]
+    if (response && simultaneous) {
+      samples <- difference_inverse_link(samples, context$family)
+    } else if (response) {
+      values <- distribution_output(context$spec, matrix(samples, ncol = 1L),
+        "expectation", "response")
+      samples <- matrix(values, nrow = length(rows))
+    }
+    if (any(!is.finite(samples))) {
+      cli::cli_abort("Simulation must return at least two finite fitted draws for every grid row.")
+    }
+    members <- by_block[[j]]
+    for (hits in split(members, pair_id[members])) {
+      i <- pair_id[hits[1L]]
+      idx <- position[hits]
+      a <- matched[[i]]$a[idx]
+      b <- matched[[i]]$b[idx]
+      if (simultaneous) {
+        part <- difference_simultaneous_summary(fitted[a] - fitted[b],
+          local_row[a], local_row[b], samples = samples)
+        out[[i]]$se[idx] <- part$se
+        out[[i]]$maxima <- pmax(out[[i]]$maxima, part$maxima)
+      } else {
+        ds <- samples[local_row[a], , drop = FALSE] - samples[local_row[b], , drop = FALSE]
+        out[[i]]$se[idx] <- apply(ds, 1L, stats::sd)
+        bounds <- vapply(seq_len(nrow(ds)), function(k) {
+          stats::quantile(ds[k, ], probs = probs, names = FALSE)
+        }, numeric(2L))
+        out[[i]]$lower[idx] <- bounds[1L, ]
+        out[[i]]$upper[idx] <- bounds[2L, ]
+      }
+    }
   }
   out
 }

@@ -751,13 +751,23 @@ student_response_distribution <- function(location, scale, df) {
 
 # The existing Tweedie solver handles one power value per call. Group rows with
 # the same power to reuse it when the fitted power varies between observations.
+tweedie_power_groups <- function(power) {
+  rows <- which(!is.na(power))
+  if (!length(rows)) return(list())
+  values <- power[rows]
+  levels <- unique(values)
+  if (length(levels) == 1L) return(list(rows))
+  # Integer codes preserve differences lost when converting powers to strings.
+  unname(split(rows, match(values, levels)))
+}
+
 fitted_tweedie_cdf <- function(q, mu, power, phi, log_p = FALSE, lower_tail = TRUE) {
   n <- max(length(q), length(mu), length(power), length(phi))
   q <- rep_len(q, n); mu <- rep_len(mu, n)
   power <- rep_len(power, n); phi <- rep_len(phi, n)
   out <- rep(NA_real_, n)
-  for (p in unique(power[!is.na(power)])) {
-    rows <- which(power == p)
+  for (rows in tweedie_power_groups(power)) {
+    p <- power[rows[1L]]
     out[rows] <- if (p == 2) stats::pgamma(q[rows], shape = 1 / phi[rows],
       scale = mu[rows] * phi[rows], lower.tail = lower_tail, log.p = log_p) else
       ptweedie_mixture(q[rows], mu[rows], p, phi[rows],
@@ -771,8 +781,8 @@ fitted_tweedie_quantile <- function(p, mu, power, phi, log_p = FALSE,
   p <- rep_len(p, n); mu <- rep_len(mu, n)
   power <- rep_len(power, n); phi <- rep_len(phi, n)
   out <- rep(NA_real_, n)
-  for (pw in unique(power[!is.na(power)])) {
-    rows <- which(power == pw)
+  for (rows in tweedie_power_groups(power)) {
+    pw <- power[rows[1L]]
     if (pw == 2) {
       out[rows] <- stats::qgamma(p[rows], shape = 1 / phi[rows],
         scale = mu[rows] * phi[rows], log.p = log_p, lower.tail = lower_tail)

@@ -1094,10 +1094,7 @@ importFrom(utils,
   packageVersion
 )
 importFrom(vctrs,
-  df_list,
   vec_c,
-  vec_chop,
-  vec_group_loc,
   vec_slice
 )
 useDynLib(gratia, .registration = TRUE)

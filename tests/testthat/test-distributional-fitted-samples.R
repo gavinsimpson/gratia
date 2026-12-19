@@ -32,17 +32,51 @@ test_that("multinomial fitted draws honour scale and each predictor's offset", {
       expect_silent(a <- fitted_samples(m, data = input, method = "user",
         draws = B, scale = scale))
       expect_identical(nrow(a), nrow(nd) * 3L * nrow(B))
-      expect_identical(unique(a$.category), paste0("category", 1:3))
-      expect_identical(unique(a$.draw), 1:2)
+      expect_identical(a$.row, rep(seq_len(nrow(nd)), 3L * nrow(B)))
+      expect_identical(a$.category, rep(paste0("category", 1:3),
+        each = nrow(nd), times = nrow(B)))
+      expect_identical(a$.draw, rep(1:2, each = 3L * nrow(nd)))
       for (j in seq_len(nrow(B))) {
         expected <- eta[[j]]
         if (scale == "response") {
           expected <- exp(expected) / rowSums(exp(expected))
         }
         actual <- a[a$.draw == j, ]
-        actual <- actual[order(actual$.category, actual$.row), ]
         expect_equal(actual$.fitted, as.numeric(expected))
       }
+    }
+  }
+})
+
+test_that("fitted draws keep their order across a partial final batch", {
+  m <- sampling_linear_model
+  wt <- model.frame(m)$wt
+  # Include one more draw than fits in a batch of 100,000 predictions.
+  id <- seq_len(100000L %/% length(wt) + 1L)
+  B <- cbind(id, -id / 10)
+  out <- fitted_samples(m, method = "user", draws = B)
+  expect_identical(out$.row, rep(seq_along(wt), length(id)))
+  expect_identical(out$.draw, rep(id, each = length(wt)))
+  expect_equal(out$.fitted, as.numeric(outer(1 - wt / 10, id)))
+})
+
+test_that("batched multivariate draws retain response labels and missing rows", {
+  m <- m_mvn
+  B <- rbind(coef(m), coef(m) + .05, coef(m) - .1)
+  nd <- mvn_df[c(9, 3, 5, 9), ]
+  nd$x0[2L] <- NA_real_
+  for (data in list(nd, nd[2L, , drop = FALSE])) {
+    context <- lss_prediction_context(m, data)
+    # Compare the matrix calculation with one predictor evaluation per draw.
+    reference <- context
+    reference$predictors <- function(beta) lss_predictors(context, beta)
+    for (quantity in c("parameters", "expectation")) {
+      out <- distribution_fitted_draws(context, B, quantity, "response")
+      expected <- distribution_fitted_draws(reference, B, quantity, "response")
+      expect_equal(out, expected)
+      expect_identical(out$.y, rep(c("response1", "response2"),
+        each = nrow(data), times = nrow(B)))
+      expect_identical(is.na(out$.fitted), is.na(data$x0[out$.row]))
     }
   }
 })

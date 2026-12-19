@@ -1,3 +1,30 @@
+# Draw all replicates of each coefficient before moving to the next group,
+# visiting groups in the order they first occur in the prediction data.
+reference_random_effect_draws <- function(B, group, covariance, n) {
+  out <- matrix(0, nrow(B), n)
+  for (g in unique(group)) {
+    rows <- which(group == g)
+    z <- matrix(stats::rnorm(n * ncol(B)), n, ncol(B))
+    out[rows, ] <- B[rows, , drop = FALSE] %*% t(z %*% chol(covariance))
+  }
+  out
+}
+
+test_that("seeded intercept and factor smooth draws follow the original group order", {
+  nd <- data.frame(x = c(.1, .2, .4, .6, .9), g = c("z", "a", "z", "b", "a"))
+  for (fs in c(FALSE, TRUE)) {
+    m <- random_effect_fixture(stats::gaussian(), fs = fs)
+    def <- random_effect_setup(m)$terms[[1L]]
+    block <- random_effect_block(def, nd)
+    for (n in c(1L, 7L)) {
+      expected <- withr::with_seed(73, reference_random_effect_draws(
+        block$B, nd$g, def$covariance, n))
+      draws <- random_effect_samples(m, data = nd, n_draws = n, seed = 73)
+      expect_identical(draws$.value, as.vector(expected))
+    }
+  }
+})
+
 test_that("new random intercepts share groups and have the fitted variance", {
   m <- random_effect_fixture()
   nd <- data.frame(g = c("new", "new", "other"))
@@ -23,6 +50,18 @@ test_that("random slopes and crossed factor groups use independent coefficients"
   z <- matrix(result$.value, nrow = 3)
   expect_equal(z[2, ], 2 * z[1, ])
   expect_lt(abs(stats::cor(z[1, ], z[3, ])), .08)
+
+  # Interleave crossed groups and use signed slopes so multiplication by
+  # the design cannot be skipped or applied to the wrong observation.
+  nd <- data.frame(x = c(-.3, 0, 1.7, .4, -.5),
+    g = c("z", "z", "z", "a", "z"), h = c("b", "a", "b", "b", "a"))
+  covariance <- random_effect_setup(m)$terms[[1L]]$covariance
+  for (n in c(1L, 7L)) {
+    expected <- withr::with_seed(91, reference_random_effect_draws(
+      matrix(nd$x), c(1L, 2L, 1L, 3L, 2L), covariance, n))
+    draws <- random_effect_samples(m, data = nd, n_draws = n, seed = 91)
+    expect_identical(draws$.value, as.vector(expected))
+  }
 })
 
 test_that("fs draws retain the complete covariance of a random curve", {
@@ -102,6 +141,28 @@ test_that("integrated fitted draws contain no new-group variation", {
     if (method == "quadrature") expect_equal(z[, 1],
       fitted_values(m, data = nd, marginalise = TRUE)$.fitted)
   }
+})
+
+test_that("each replicate draws its group effects before its observation noise", {
+  m <- random_effect_fixture(stats::gaussian())
+  nd <- data.frame(x = c(.2, .6, .8), g = c("z", "a", "z"))
+  context <- marginal_context(m, nd, TRUE, response = TRUE)
+  betas <- matrix(rep(coef(m), each = 4L), nrow = 4L)
+  eta <- as.numeric(lss_predictors(context, coef(m)))
+  covariance <- random_effect_setup(m)$terms[[1L]]$covariance
+  rd <- choose_rd_fun(m)
+  expected <- withr::with_seed(84, {
+    values <- replicate(nrow(betas), {
+      effect <- reference_random_effect_draws(matrix(1, nrow(nd)), nd$g, covariance, 1L)
+      rd(mu = eta + as.numeric(effect), wt = rep(1, nrow(nd)), scale = m$sig2)
+    })
+    list(values, stats::rnorm(1))
+  })
+  actual <- withr::with_seed(84, {
+    values <- marginal_response_values(context, betas)
+    list(values, stats::rnorm(1))
+  })
+  expect_identical(actual, expected)
 })
 
 test_that("response draws retain group dependence and existing uncertainty choices", {
@@ -340,6 +401,35 @@ random_effect_full_covariance <- function(model, data) {
   }
   covariance
 }
+
+test_that("marginal integration builds and reuses only the rules it needs", {
+  original <- normal_quadrature
+  orders <- numeric()
+  local_mocked_bindings(normal_quadrature = function(n) {
+    orders <<- c(orders, n)
+    original(n)
+  })
+  expect_error(marginal_integrator("quadrature", 1L, 10L), "between 2 and 1000")
+  integrator <- marginal_integrator("quadrature", 20L, 10L)
+  for (fam in list(gaussian(), poisson(), binomial("probit"))) {
+    fit <- marginal_integrate(.2, .1, fam, integrator)
+    expect_identical(fit$algorithm, "closed form")
+    expect_identical(fit$count, 0L)
+    expect_equal(fit$error, 0)
+  }
+  expect_length(orders, 0L)
+  for (eta in c(.2, .4)) {
+    fit <- marginal_integrate(eta, .1, binomial(), integrator)
+    expect_equal(fit$count, 40L)
+    expect_equal(orders, c(20, 40, 39))
+    reference <- integrate(function(z) plogis(eta + sqrt(.1) * z) * dnorm(z),
+      -Inf, Inf, rel.tol = 1e-10)
+    expect_equal(fit$value, reference$value, tolerance = 1e-9)
+  }
+  expect_error(marginal_integrate(0, 10000, binomial(), integrator),
+    "quadrature did not converge")
+  expect_equal(orders, c(20, 40, 39, 80, 79))
+})
 
 test_that("large random-effect variances do not give false quadrature convergence", {
   skip_on_cran()

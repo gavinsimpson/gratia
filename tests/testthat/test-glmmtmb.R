@@ -257,7 +257,11 @@ test_that("QQ simulation works across supported glmmTMB distributions", {
     expect_equal(glmmtmb_residuals(m, type, d$y), unname(residuals(m, type)))
     expect_s3_class(appraise(m, type = type, n_simulate = 3, seed = 92), "patchwork")
   }
-  d$y <- rpois(250, exp(d$x)); d$y[runif(250)<.3] <- 0
+  # Keep this fit independent of the random numbers used by earlier families.
+  # Simulate overdispersion so the fitted size is estimable away from infinity.
+  withr::local_seed(139)
+  d$y <- rnbinom(250, mu = exp(d$x), size = exp(.7 + d$x))
+  d$y[runif(250) < .3] <- 0
   m <- glmmTMB::glmmTMB(y~x, ziformula=~x, family=glmmTMB::nbinom2(),
     dispformula=~x, data=d)
   expect_s3_class(appraise(m, n_simulate=3), "patchwork")

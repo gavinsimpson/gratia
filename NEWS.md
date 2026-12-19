@@ -6,6 +6,54 @@
   (`#344054`) at 42% opacity so the bounds are easier to see against the
   default grey background (#448).
 
+* `rtw()` now draws one Gamma total per observation with a positive event
+  count. This reduces memory use and preserves the Tweedie distribution,
+  but simulations with a fixed seed can give different values. This also
+  affects later draws from the same random number stream.
+
+* `derivatives()`, `partial_derivatives()` and `difference_smooths()` now
+  reuse one set of joint coefficient draws for simulated simultaneous bands.
+  Each smooth or comparison retains its own critical value. With a fixed
+  seed, bands after the first can differ from previous versions.
+
+## Performance improvements
+
+* `random_effect_samples()` now groups rows and factors each covariance
+  matrix once. Marginal response simulations reuse these calculations across
+  draws, preserving the order of the random effects.
+
+* Tweedie probability and quantile calculations now group observations
+  by their fitted power once. This reduces repeated searches when the power
+  varies between observations.
+
+* `log_lik()` and leave-one-out calculations now evaluate common response
+  densities for many coefficient draws at once. `fitted_samples()` builds
+  prediction tables in batches when a design matrix is available.
+
+* `smooth_estimates()` now uses only the coefficients that contribute to
+  each smooth and its uncertainty when calculating simultaneous bands.
+  The smooths still share the same joint coefficient draws.
+
+* `rootogram()` reuses fitted means and sums probabilities one bin at a
+  time. Gaussian rootograms reuse the cumulative probabilities at shared
+  bin boundaries.
+
+* `conditional_differences()` now simulates groups together in blocks of
+  conditioning values. This avoids storing a table of every fitted draw
+  while retaining exact pointwise quantiles and simultaneous bands.
+
+* `posterior_predictive_plot()` now reuses prediction matrices and response
+  generators across replications for common GAM families in scalable mode.
+  The returned plot no longer keeps the model and sampler in its mappings.
+
+* `posterior_samples()` now groups fitted rows by draw once when simulating
+  responses with AR(1) errors. This avoids scanning all draws for each
+  replicated response vector.
+
+* Marginal predictions with identity, log and probit links now skip
+  quadrature setup when a closed form is available. Other links reuse
+  quadrature rules and request finer rules only when needed.
+
 ## New features
 
 * `draw.basis()` now supports `surface = "3d"` for smooths of two, three or
@@ -148,9 +196,9 @@
   shared coefficients from the fitted parameter map before computing the
   mean, dispersion and zero-inflation probability.
 
-* `rootogram()` now includes fitting-call offsets in expected frequencies
-  and uses less memory when summing bin probabilities. It rejects inverse
-  Gaussian and quasi-Poisson models, which previously matched other families.
+* `rootogram()` now includes fitting-call offsets in expected frequencies.
+  It rejects inverse Gaussian and quasi-Poisson models, which previously
+  matched other families.
 
 * For censored GAM responses, `qq_plot()`, `worm_plot()` and `appraise()`
   now default to randomised quantile residuals calculated from the censoring

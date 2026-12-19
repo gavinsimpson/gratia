@@ -458,6 +458,25 @@ test_that("zero fitting weights and zero binomial trials contribute zero", {
   expect_equal(as.numeric(ll[, d$trials == 0]), rep(0, sum(d$trials == 0)))
 })
 
+test_that("likelihood batches preserve row order, repeated rows and zero weights", {
+  m <- log_lik_ordinary_fixture("gaussian")
+  B <- cbind(seq(-.3, .7, length.out = 1501), .2)
+  prep <- posterior_likelihood_prepare(m,
+    sampling_args = list(method = "user", draws = B))
+  prep$model$prior.weights[2] <- 0
+  i <- c(2L, rev(seq_along(m$y)), 2L)
+  actual <- posterior_likelihood_evaluate(prep, i)
+  expect_equal(dim(actual), c(nrow(B), length(i)))
+  expect_true(all(actual[, i == 2L] == 0))
+  for (k in c(1L, 67L, 68L, length(i))) {
+    expect_equal(actual[, k], posterior_likelihood_loo_loglik(
+      data.frame(.gratia_row = i[k]), prep))
+  }
+  keep <- c(1L, 750L, nrow(B))
+  prep$betas <- B[keep, ]
+  expect_equal(actual[keep, ], posterior_likelihood_by_draw(prep, i, m$family))
+})
+
 test_that("one-observation callbacks agree with matrix extraction for every family", {
   skip_on_cran()
   d <- log_lik_test_data()

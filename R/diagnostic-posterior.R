@@ -167,6 +167,13 @@ diagnostic_posterior_sampler.gam <- function(
       names(dots),
       c(sampling_names, "frequentist")
     )]
+    if (is.null(dots$marginalise) && is.null(dots$family_index) &&
+        is.null(dots$data) && ft != "cox_ph" &&
+        (is.null(model$AR1.rho) || model$AR1.rho == 0)) {
+      return(diagnostic_gam_response_sampler(model, betas, rows, response_args))
+    }
+    # Keep the specialised response simulations for correlated observations
+    # and predictions that integrate over new random effects.
     return(function(i) {
       out <- sampling_call(
         posterior_samples,
@@ -315,6 +322,32 @@ diagnostic_posterior_sampler.lm <- function(model, n, seed = NULL,
 
 #' @export
 diagnostic_posterior_sampler.glm <- diagnostic_posterior_sampler.lm
+
+# Use the same parameter conversion and family generator as posterior_samples().
+# Only the coefficients and the response change from one replication to the next.
+diagnostic_gam_response_sampler <- function(model, betas, rows, args) {
+  model <- with_model_envir(model, args$envir)
+  prediction <- args[setdiff(names(args), c("weights", "envir", "data",
+    "family_index", "marginalise"))]
+  sampling_check_extra(as.call(c(list(quote(list)), prediction)), prediction = TRUE)
+  context <- do.call(lss_prediction_context, c(list(model), prediction))
+  predictors <- lss_predictor_generator(context, betas)
+  weights <- lss_sampling_weights(context, args$weights)
+  rd <- missing_safe_rd(choose_rd_fun(model))
+  scale <- model$sig2 %||% summary(model)$dispersion
+  multinom <- family_type(model) == "multinom"
+  out <- function(i) {
+    eta <- predictors(i)
+    mu <- distribution_output(context$spec, eta, "parameters", "response")
+    if (!multinom) mu <- as.numeric(context$spec$to_native(mu))
+    response <- rd(mu, weights, scale)
+    # A custom scalar generator may return a one-column matrix.
+    if (is.matrix(response) && ncol(response) == 1L) response <- response[, 1L]
+    diagnostic_response_table(response, i, rows = rows)
+  }
+  attr(out, "sampling") <- attr(betas, "sampling")
+  out
+}
 
 # Format all draws in one table, whether responses come from coefficient draws
 # or the fitter's simulator, and whether there is one response or several.

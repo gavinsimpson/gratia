@@ -208,6 +208,47 @@ posterior_adapter_sampling_args <- function(args, likelihood = FALSE) {
 posterior_likelihood_evaluate <- function(prep, rows) {
   model <- prep$model
   f <- stats::family(model)
+  if (is.null(prep$context) && !is.function(f$gratia_diagnostics) &&
+      !inherits(f, "general.family") && length(prep$index) == 1L &&
+      family_type(f) %in% c("gaussian", "poisson", "binomial", "gamma",
+        "inverse_gaussian", "negative_binomial", "beta_regression", "tweedie")) {
+    out <- posterior_likelihood_blocks(prep, rows, f)
+  } else {
+    out <- posterior_likelihood_by_draw(prep, rows, f)
+  }
+  if (anyNA(out) || any(out == Inf)) {
+    bad <- which(is.na(out) | out == Inf, arr.ind = TRUE)[1L, ]
+    stop("Invalid log likelihood at observation ", prep$rows[rows[bad[2L]]],
+      ", draw ", bad[1L], ".", call. = FALSE)
+  }
+  out
+}
+
+# A single LOO callback needs only one row of the design. For a full
+# matrix, limit each batch to about 100,000 observation-draw pairs.
+posterior_likelihood_blocks <- function(prep, rows, f) {
+  model <- prep$model
+  n <- nrow(prep$betas)
+  size <- max(1L, floor(1e5 / n))
+  if (length(rows) > size) out <- matrix(0, n, length(rows))
+  for (start in seq.int(1L, length(rows), by = size)) {
+    pos <- seq.int(start, min(start + size - 1L, length(rows)))
+    i <- rows[pos]
+    eta <- tcrossprod(prep$X[i, , drop = FALSE], prep$betas) + prep$offsets[i, 1L]
+    y <- rep(as.numeric(model$y[i]), n)
+    if (!is.null(prep$trials)) attr(y, "gratia_trials") <- rep(prep$trials[i], n)
+    wt <- rep_len(model$prior.weights[i] %||% 1, length(eta))
+    value <- posterior_likelihood_family(f, y, as.vector(eta), wt, model$sig2 %||% 1)
+    if (length(rows) == 1L) return(matrix(value, ncol = 1L))
+    block <- t(matrix(value, ncol = n))
+    if (length(rows) <= size) return(block)
+    out[, pos] <- block
+  }
+  out
+}
+
+posterior_likelihood_by_draw <- function(prep, rows, f) {
+  model <- prep$model
   X <- prep$X[rows, , drop = FALSE]
   attr(X, "lpi") <- prep$index
   offsets <- prep$offsets[rows, , drop = FALSE]
@@ -250,13 +291,7 @@ posterior_likelihood_evaluate <- function(prep, rows) {
       posterior_likelihood_family(f, yy, eta, wt, scale)
     }
   }, numeric(length(rows)))
-  out <- t(matrix(out, nrow = length(rows), ncol = nrow(prep$betas)))
-  if (anyNA(out) || any(out == Inf)) {
-    bad <- which(is.na(out) | out == Inf, arr.ind = TRUE)[1L, ]
-    stop("Invalid log likelihood at observation ", prep$rows[rows[bad[2L]]],
-      ", draw ", bad[1L], ".", call. = FALSE)
-  }
-  out
+  t(matrix(out, nrow = length(rows), ncol = nrow(prep$betas)))
 }
 
 posterior_likelihood_mvn_R <- function(beta, d) {
@@ -401,6 +436,7 @@ posterior_likelihood_family <- function(f, y, eta, wt, scale) {
   }
   value <- switch(ft,
     gaussian = {
+      if (all(wt > 0)) return(stats::dnorm(y, mu, sqrt(scale / wt), log = TRUE))
       ans <- numeric(length(y))
       take <- wt > 0
       ans[take] <- stats::dnorm(y[take], mu[take], sqrt(scale / wt[take]), log = TRUE)

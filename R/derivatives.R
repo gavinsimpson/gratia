@@ -129,10 +129,11 @@
 #' prepared in the caller. Workers receive the coordinates and coefficient
 #' columns needed for their calculation. Custom prediction methods are evaluated
 #' in the caller, including custom tensor margins and factor-smooth bases;
-#' workers receive their prediction matrices. Simultaneous intervals use successive
-#' draws in selection order, so [base::set.seed()] gives the same results with or
-#' without workers, independently of their number or completion order.
-#' `derivatives()` uses [base::set.seed()]; the other functions also accept `seed`,
+#' workers receive their prediction matrices. Simulated simultaneous intervals
+#' use the same joint coefficient draws for all selected smooths or comparisons.
+#' Each smooth or comparison still has its own critical value. With the same
+#' seed, results are independent of selection order and the number of workers.
+#' `derivatives()` uses [base::set.seed()]. The other functions also accept `seed`,
 #' which restores the caller's random number state on exit.
 #'
 #' [smooth_samples()] draws coefficients jointly once, then reuses those draws

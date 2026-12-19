@@ -322,17 +322,25 @@ distribution_labels <- function(spec, quantity, n) {
 }
 
 distribution_table <- function(spec, value, quantity, draw = NULL) {
-  labels <- distribution_labels(spec, quantity, ncol(value))
-  # Rows vary first, then parameters, then coefficient draws.
-  out <- tibble::tibble(.row = rep(seq_len(nrow(value)), ncol(value)),
-    .parameter = rep(labels$.parameter, each = nrow(value)),
-    .fitted = as.numeric(value))
+  p <- ncol(value)
+  labels <- distribution_labels(spec, quantity, p)
+  draws <- max(1L, length(draw))
+  n <- nrow(value) %/% draws
+  # Matrix products stack draws within each parameter. The table keeps
+  # all parameters for a draw together, with rows varying fastest.
+  if (draws > 1L && p > 1L) {
+    dim(value) <- c(n, draws, p)
+    value <- aperm(value, c(1L, 3L, 2L))
+  }
+  out <- list(.row = rep(seq_len(n), p * draws))
+  if (!is.null(draw)) out$.draw <- rep(draw, each = n * p)
+  out$.parameter <- rep(labels$.parameter, each = n, times = draws)
+  out$.fitted <- as.numeric(value)
   if (any(!is.na(labels$.component))) {
     id <- if (spec$categorical) ".category" else if (spec$multivariate) ".y" else ".component"
-    out[[id]] <- rep(labels$.component, each = nrow(value))
+    out[[id]] <- rep(labels$.component, each = n, times = draws)
   }
-  if (!is.null(draw)) out$.draw <- draw
-  out
+  tibble::as_tibble(out)
 }
 
 attach_prediction_spec <- function(out, spec, quantity, scale, se_scale = NULL) {
@@ -342,6 +350,19 @@ attach_prediction_spec <- function(out, spec, quantity, scale, se_scale = NULL) 
     quantity = quantity, scale = scale, se_scale = se_scale, parameters = spec$parameters,
     global_parameters = "held fixed during coefficient sampling")
   out
+}
+
+distribution_batch_values <- function(context, betas, rows, spec, quantity, scale) {
+  if (all(is.na(context$layout$map))) {
+    p <- if (quantity == "parameters") sum(spec$parameters$returned) else spec$expectation_size
+    return(matrix(NA_real_, nrow(context$X) * length(rows), p))
+  }
+  eta <- lapply(seq_along(context$index), function(i) {
+    j <- context$index[[i]]
+    as.numeric(context$X[, j, drop = FALSE] %*% t(betas[rows, j, drop = FALSE]) +
+      context$offsets[, i])
+  })
+  distribution_output(spec, do.call(cbind, eta), quantity, scale)
 }
 
 distribution_fitted_draws <- function(context, betas, quantity, scale) {
@@ -359,28 +380,15 @@ distribution_fitted_draws <- function(context, betas, quantity, scale) {
     })
   } else {
     # Matrix products are batched to bound temporary memory while retaining draw order.
-    batch <- max(1L, floor(1e5 / max(1L, n)))
-    output <- vector("list", nrow(betas))
-    for (start in seq.int(1L, nrow(betas), by = batch)) {
+    batch <- max(1L, 100000L %/% max(1L, n))
+    output <- lapply(seq.int(1L, nrow(betas), by = batch), function(start) {
       rows <- seq.int(start, min(start + batch - 1L, nrow(betas)))
-      eta <- lapply(seq_along(context$index), function(i) {
-        j <- context$index[[i]]
-        as.numeric(context$X[, j, drop = FALSE] %*% t(betas[rows, j, drop = FALSE]) + context$offsets[, i])
-      })
-      eta <- do.call(cbind, eta)
-      value <- if (all(is.na(context$layout$map))) {
-        matrix(NA_real_, n * length(rows), if (quantity == "parameters")
-          sum(spec$parameters$returned) else spec$expectation_size)
-      } else distribution_output(spec, eta, quantity, scale)
-      for (i in seq_along(rows)) {
-        k <- (i - 1L) * n + seq_len(n)
-        output[[rows[i]]] <- distribution_table(spec, value[k, , drop = FALSE], quantity, rows[i])
-      }
-    }
+      value <- distribution_batch_values(context, betas, rows, spec, quantity, scale)
+      distribution_table(spec, value, quantity, rows)
+    })
   }
-  out <- dplyr::bind_rows(output)
+  out <- if (length(output) == 1L) output[[1L]] else dplyr::bind_rows(output)
   out <- restore_prediction_table(out, context$layout)
-  out <- dplyr::relocate(out, dplyr::any_of(c(".row", ".draw", ".parameter")))
   attach_prediction_spec(out, spec, quantity, scale)
 }
 

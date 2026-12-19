@@ -22,6 +22,55 @@ test_that("joint intervals match a direct coefficient-draw reference", {
   expect_equal(unname(one$critical), qnorm(.975), tolerance = .04)
 })
 
+test_that("compact smooth bands match full designs and shared coefficient draws", {
+  for (model in list(smooth_band_model, intercept_test_model("gaulss"))) {
+    nd <- model$model[1:9, , drop = FALSE]
+    native <- predict(model, newdata = nd, type = "lpmatrix")
+    predictors <- attr(native, "lpi")
+    if (is.null(predictors)) {
+      # Retain a nonzero factor contrast mean as well as the intercept.
+      model$cmX[2L] <- .375
+    }
+    for (singular in c(FALSE, TRUE)) {
+      V <- model$Vp
+      if (singular) {
+        # A fixed coefficient makes the joint covariance singular, even
+        # when the selected smooth's own covariance has full rank.
+        fixed <- model$smooth[[1L]]$first.para
+        V[fixed, ] <- V[, fixed] <- 0
+      }
+      model$Vp <- V
+      draws <- withr::with_seed(291, simultaneous_coefficient_deviations(V, 100L, 1L))
+      for (overall in c(FALSE, TRUE)) {
+        actual <- smooth_estimates(model, data = nd, interval = "simultaneous",
+          ci_level = .9, n_sim = 100L, seed = 291, overall_uncertainty = overall)
+        for (i in seq_along(model$smooth)) {
+          sm <- model$smooth[[i]]
+          cols <- sm$first.para:sm$last.para
+          # The Gaussian model has one predictor. Each gaulss smooth
+          # belongs to its own predictor and includes only its intercept.
+          X <- matrix(0, nrow(native), ncol(native))
+          if (overall) {
+            idx <- if (is.null(predictors)) seq_len(ncol(X)) else predictors[[i]]
+            means <- c(model$cmX, rep(0, ncol(X) - length(model$cmX)))
+            X[, idx] <- rep(means[idx], each = nrow(X))
+          }
+          X[, cols] <- native[, cols, drop = FALSE]
+          design <- smooth_uncertainty_design(sm, native[, cols, drop = FALSE],
+            model, V, overall_uncertainty = overall)
+          expect_setequal(design$cols, which(colSums(abs(X)) > 0))
+          se <- sqrt(rowSums((X %*% V) * X))
+          maxima <- apply(abs(sweep(tcrossprod(X, draws), 1L, se, `/`)), 2L, max)
+          critical <- unname(stats::quantile(maxima, .9, type = 8))
+          rows <- actual$.smooth == sm$label
+          expect_equal(unname(actual$.se[rows]), se, tolerance = 1e-10)
+          expect_equal(actual$.crit[rows], rep(critical, nrow(X)), tolerance = 1e-10)
+        }
+      }
+    }
+  }
+})
+
 test_that("joint intervals handle deterministic, missing and empty rows", {
   X <- rbind(c(1, 1), c(0, 0), c(NA, NA))
   V <- diag(2)
@@ -60,17 +109,21 @@ test_that("joint interval inputs and covariance are validated", {
     "positive-semidefinite")
 })
 
-test_that("modern derivative adapters preserve the original joint calculation", {
+test_that("derivative bands match separate maxima from shared joint draws", {
   skip_on_cran()
-  # Reference to the pre-refactor calculation, including one batch per smooth.
-  original <- function(x, Xi, level, Vb, n_sim, ncores) {
-    draws <- mvnfast::rmvn(n_sim, rep(0, nrow(Vb)), Vb, ncores = ncores)
-    errors <- tcrossprod(Xi, draws)
-    maxima <- apply(abs(sweep(errors, 1, x$.se, `/`)), 2, max)
-    crit <- quantile(maxima, level, type = 8)
-    tibble::add_column(x, .crit = rep(crit, nrow(x)),
-      .lower_ci = x$.derivative - crit * x$.se,
-      .upper_ci = x$.derivative + crit * x$.se)
+  reference <- function(results, columns, V, level, n_sim, ncores, estimate, critical) {
+    draws <- mvnfast::rmvn(n_sim, rep(0, nrow(V)), V, ncores = ncores)
+    lapply(seq_along(results), function(i) {
+      x <- results[[i]]$data
+      X <- matrix(0, nrow(x), ncol(V))
+      X[, columns[[i]]] <- results[[i]]$X
+      errors <- tcrossprod(X, draws)
+      maxima <- apply(abs(sweep(errors, 1, x$.se, `/`)), 2, max)
+      crit <- quantile(maxima, level, type = 8)
+      tibble::add_column(x, .crit = rep(crit, nrow(x)),
+        .lower_ci = x$.derivative - crit * x$.se,
+        .upper_ci = x$.derivative + crit * x$.se)
+    })
   }
   evaluate <- function() {
     out <- list()
@@ -87,7 +140,7 @@ test_that("modern derivative adapters preserve the original joint calculation", 
     list(result = out, rng = .Random.seed)
   }
   actual <- withr::with_seed(44, evaluate())
-  local_mocked_bindings(derivative_simultaneous_int = original)
+  local_mocked_bindings(smooth_interval_map = reference)
   expected <- withr::with_seed(44, evaluate())
   expect_equal(actual, expected, tolerance = 1e-12)
 })

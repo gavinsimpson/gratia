@@ -139,9 +139,13 @@
   }
   sigma <- sqrt(model$sig2 / w)
   nc <- length(bin)
-  fitted <- vapply(seq_len(nc - 1L), function(i) {
-    sum(pnorm(bin[i + 1L], mu, sigma) - pnorm(bin[i], mu, sigma))
-  }, numeric(1L))
+  fitted <- numeric(nc - 1L)
+  previous <- pnorm(bin[1L], mu, sigma)
+  for (i in seq_along(fitted)) {
+    current <- pnorm(bin[i + 1L], mu, sigma)
+    fitted[i] <- sum(current - previous)
+    previous <- current
+  }
   names(fitted) <- names(bin)[-nc]
   df <- tibble::tibble(
     .bin = bin[-nc],

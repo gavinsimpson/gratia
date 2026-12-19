@@ -39,12 +39,15 @@
 #' Parameters must be finite numeric vectors of length one or a common nonzero
 #' length. Length-one parameters are expanded to the common length; partial
 #' recycling is not supported. If all parameters are empty, an empty numeric
-#' vector is returned; mixing empty and nonempty parameters is an error.
+#' vector is returned. Mixing empty and nonempty parameters is an error.
+#'
+#' Each observation has a Poisson number of events. Conditional on a positive
+#' count, the total is a single Gamma variate with the sum of the event shapes
+#' and their common scale. This gives the same distribution as summing separate
+#' draws but can give different values for a fixed seed.
 #'
 #' @export
 #' @importFrom stats rpois rgamma
-#' @importFrom tibble new_tibble
-#' @importFrom vctrs vec_group_loc vec_chop df_list
 `rtw` <- function(mu, p, phi) {
   pars <- list(mu = mu, p = p, phi = phi)
   lens <- lengths(pars)
@@ -75,23 +78,10 @@
   shape <- (2 - p) / (p - 1)
   scale <- phi * (p - 1) * mu^(p - 1)
   n <- rpois(length(lambda), lambda)
-  if (all(n == 0)) {
-    return(numeric(length(n)))
+  out <- as.numeric(n)
+  i <- which(n > 0)
+  if (length(i)) {
+    out[i] <- rgamma(length(i), shape = n[i] * shape[i], scale = scale[i])
   }
-  gs <- rep(scale, n)
-  tab <- new_tibble(
-    df_list(
-      y = rgamma(gs * 0 + 1, shape = rep(shape, n), scale = gs),
-      lab = rep(seq_along(n), n)
-    )
-  )
-  out <- numeric(length(n))
-  chop_fun <- function(.x, .by) {
-    idx <- vec_group_loc(.by)$loc
-    chp <- vec_chop(.x, indices = idx)
-    out <- lapply(chp, sum)
-    unlist(out)
-  }
-  out[which(n != 0)] <- chop_fun(tab$y, tab$lab)
   out
 }

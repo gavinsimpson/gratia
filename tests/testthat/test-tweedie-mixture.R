@@ -302,3 +302,19 @@ test_that("accuracy failures retain estimates and invalid parameters cannot opt 
     expect_error(ptweedie_mixture(1, 1, 1.5, 1, fallback = bad), "fallback")
   }
 })
+
+test_that("Tweedie powers are grouped exactly in order of appearance", {
+  powers <- c(1.5, 2, NA, 1.5 + .Machine$double.eps, 1.5, 2, 1.3, NaN)
+  expect_identical(tweedie_power_groups(powers),
+    list(c(1L, 5L), c(2L, 6L), 4L, 7L))
+  expect_identical(tweedie_power_groups(c(NA_real_, NaN)), list())
+  mu <- seq_along(powers) / 2
+  for (fn in list(fitted_tweedie_cdf, fitted_tweedie_quantile)) {
+    x <- if (identical(fn, fitted_tweedie_cdf)) 1.2 else log(.6)
+    expected <- vapply(seq_along(mu), function(i) {
+      fn(x, mu[i], powers[i], .8, log_p = TRUE, lower_tail = FALSE)
+    }, numeric(1))
+    expect_equal(fn(x, mu, powers, .8, log_p = TRUE, lower_tail = FALSE),
+      expected)
+  }
+})

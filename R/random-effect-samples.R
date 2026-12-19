@@ -194,14 +194,26 @@ random_effect_block <- function(def, data, require_groups = TRUE) {
     variance = rowSums((B %*% def$covariance) * B))
 }
 
-random_effect_block_draws <- function(block, n) {
+random_effect_draw_setup <- function(block) {
+  # Group numbers must follow first appearance to preserve seeded results.
+  groups <- unique(block$group)
+  index <- match(block$group, groups)
+  rows <- if (ncol(block$B) > 1L) split(seq_along(index), index)
+  list(root = chol(block$covariance), index = index, rows = rows,
+    n_groups = length(groups))
+}
+
+random_effect_block_draws <- function(block, n, setup = random_effect_draw_setup(block)) {
   B <- block$B
+  if (ncol(B) == 1L) {
+    coefficients <- matrix(stats::rnorm(n * setup$n_groups) * setup$root[1L],
+      nrow = setup$n_groups, ncol = n, byrow = TRUE)
+    return(coefficients[setup$index, , drop = FALSE] * B[, 1L])
+  }
   out <- matrix(0, nrow(B), n)
-  for (g in unique(block$group)) {
-    rows <- which(block$group == g)
-    coefficients <- matrix(stats::rnorm(n * ncol(B)), n, ncol(B)) %*%
-      chol(block$covariance)
-    out[rows, ] <- B[rows, , drop = FALSE] %*% t(coefficients)
+  for (rows in setup$rows) {
+    coefficients <- matrix(stats::rnorm(n * ncol(B)), n, ncol(B)) %*% setup$root
+    out[rows, ] <- tcrossprod(B[rows, , drop = FALSE], coefficients)
   }
   out
 }
@@ -301,18 +313,20 @@ marginal_integrator <- function(integration, n_quad, n_integrate) {
     n_quad <- sampling_count(n_quad, "n_quad")
     if (n_quad < 2L || n_quad > 1000L)
       stop("'n_quad' must be between 2 and 1000.", call. = FALSE)
-    orders <- n_quad * c(1L, 2L, 4L)
-    rules <- lapply(orders, normal_quadrature)
-    # An opposite-parity rule has interlaced nodes. It detects agreement
-    # caused by two even rules both missing a narrow link transition.
-    checks <- lapply(orders[-1L] - 1L, normal_quadrature)
-  } else {
-    n_integrate <- sampling_count(n_integrate, "n_integrate")
-    if (n_integrate < 2L) stop("'n_integrate' must be at least two.", call. = FALSE)
-    rules <- list(list(nodes = stats::rnorm(n_integrate),
-      weights = rep(1 / n_integrate, n_integrate)))
+    # Closed forms need no nodes. For other links build each rule only
+    # when needed and reuse it across draws from this model.
+    cache <- new.env(parent = emptyenv())
+    rule <- function(order) {
+      key <- as.character(order)
+      if (is.null(cache[[key]])) cache[[key]] <- normal_quadrature(order)
+      cache[[key]]
+    }
+    return(list(method = integration, orders = n_quad * c(1L, 2L, 4L), rule = rule))
   }
-  list(method = integration, rules = rules, checks = if (integration == "quadrature") checks)
+  n_integrate <- sampling_count(n_integrate, "n_integrate")
+  if (n_integrate < 2L) stop("'n_integrate' must be at least two.", call. = FALSE)
+  list(method = integration, simulation = list(nodes = stats::rnorm(n_integrate),
+    weights = rep(1 / n_integrate, n_integrate)))
 }
 
 # For bounded inverse links F, E[F(eta + sd * Z)] can also be written
@@ -376,15 +390,17 @@ marginal_integrate <- function(eta, variance, fam, integrator) {
       count = length(rule$nodes), algorithm = if (integrator$method == "monte_carlo")
         "Monte Carlo" else "Gauss-Hermite")
   }
-  previous <- calculate(integrator$rules[[1L]])
-  if (integrator$method == "monte_carlo") return(previous)
+  if (integrator$method == "monte_carlo") return(calculate(integrator$simulation))
+  previous <- calculate(integrator$rule(integrator$orders[1L]))
   # The independent check is only needed when the Gaussian distribution
   # spreads the unit-scale link transition over widely spaced nodes.
   verify <- which(variance > 1)
   independent <- NULL
-  for (i in seq_along(integrator$checks)) {
-    current <- calculate(integrator$rules[[i + 1L]])
-    check <- calculate(integrator$checks[[i]])
+  for (order in integrator$orders[-1L]) {
+    current <- calculate(integrator$rule(order))
+    # An opposite-parity rule has interlaced nodes. It detects agreement
+    # caused by two even rules both missing a narrow link transition.
+    check <- calculate(integrator$rule(order - 1L))
     current$error <- pmax(abs(current$value - previous$value),
       abs(current$value - check$value))
     derivative_error <- pmax(abs(current$derivative - previous$derivative),
@@ -487,11 +503,13 @@ marginal_response_values <- function(context, betas, weights = NULL) {
   rd <- missing_safe_rd(choose_rd_fun(context$model))
   wt <- lss_sampling_weights(context, weights)
   values <- matrix(NA_real_, nrow(context$X), n)
+  setups <- lapply(context$blocks, random_effect_draw_setup)
   # Draw one joint effect per term and group for each replicate.
   for (i in seq_len(n)) {
     eta <- as.numeric(lss_predictors(context, betas[i, ]))
-    for (block in context$blocks)
-      eta <- eta + as.numeric(random_effect_block_draws(block, 1L))
+    for (j in seq_along(context$blocks)) {
+      eta <- eta + as.numeric(random_effect_block_draws(context$blocks[[j]], 1L, setups[[j]]))
+    }
     values[, i] <- rd(mu = context$family$linkinv(eta), wt = wt,
       scale = context$model$sig2 %||% summary(context$model)$dispersion)
   }

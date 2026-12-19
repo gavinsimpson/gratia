@@ -57,3 +57,20 @@ test_that("working AR1 corrections do not silently produce independent PPC", {
       "working AR1 correction")
   }
 })
+
+test_that("joint simulations keep interleaved draws and missing rows in place", {
+  # The first draw is labelled 12 and has its rows in reverse order.
+  fitted <- tibble::tibble(.draw = rep(c(12L, 3L), 4L),
+    .row = c(4, 1, 3, 2, 2, 3, 1, 4), .fitted = c(41, 12, 31, NA, NA, NA, 11, 42))
+  distribution <- list(mean = c(10, 30, 40), rd = function() rnorm(3))
+  expected <- withr::with_seed(73, {
+    first <- distribution$rd() + 1
+    second <- distribution$rd() + 2
+    c(first[3], second[1], first[2], NA, NA, NA, first[1], second[3])
+  })
+  actual <- withr::with_seed(73,
+    posterior_location_response_draws(fitted, distribution, c(1, 3, 4)))
+  expect_identical(actual$.row, fitted$.row)
+  expect_identical(actual$.draw, fitted$.draw)
+  expect_equal(actual$.response, expected)
+})

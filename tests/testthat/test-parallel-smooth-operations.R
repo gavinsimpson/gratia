@@ -59,6 +59,26 @@ test_that("term workers preserve derivatives, selections and supplied row order"
   expect_equal(nrow(reference[[4]]), 0L)
 })
 
+test_that("each derivative band is unchanged when other smooths are selected", {
+  labels <- c("s(x0)", "s(x2)")
+  calculate <- function(select) {
+    withr::with_seed(348, {
+      values <- derivatives(m_gam, select = select, n = 7,
+        interval = "simultaneous", n_sim = 100)
+      list(values = values, state = .Random.seed)
+    })
+  }
+  combined <- calculate(labels)
+  for (label in labels) {
+    single <- calculate(label)
+    expect_identical(single$state, combined$state)
+    rows <- combined$values$.smooth == label
+    for (column in c(".derivative", ".se", ".crit", ".lower_ci", ".upper_ci")) {
+      expect_equal(single$values[[column]], combined$values[[column]][rows])
+    }
+  }
+})
+
 test_that("partial derivative workers preserve focal variables and intervals", {
   withr::local_seed(349)
   # Two terms sharing the same varying coordinate allow supplied slice data.
