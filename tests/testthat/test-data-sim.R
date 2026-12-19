@@ -26,3 +26,12 @@ test_that("data sim for gfam works", {
   skip_on_cran()
   expect_snapshot(print(sim))
 })
+
+test_that("binary simulation returns one outcome for every requested row", {
+  for (n in c(1L, 7L)) {
+    d <- data_sim(n = n, dist = "binary", seed = 1)
+    expect_equal(nrow(d), n)
+    expect_true(all(d$y %in% 0:1))
+    expect_identical(d, data_sim(n = n, dist = "binary", seed = 1))
+  }
+})

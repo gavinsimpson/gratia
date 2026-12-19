@@ -22,12 +22,6 @@
 
 ## Bug fixes
 
-* `difference_smooths()` now uses the fitted model to select the smooths and
-  group effects that enter each comparison. This prevents unrelated smooths
-  from entering the difference and gives the correct group contrast with
-  different factor codings and exact smooth selections. Thanks to @chenyangsu
-  for reporting the issue and proposing a fix (#449).
-
 * `post_draws()`, `smooth_samples()`, `fitted_samples()` and `log_lik()` now
   advance the random-number stream when no seed is supplied, as does
   `mh_draws()` with multiple chains. An explicit seed restores the previous
@@ -105,6 +99,16 @@
 
 * `fitted_moments()` now handles a single prediction row with category
   scores for ordinal and multinomial models.
+
+* `data_sim()` now returns one binary observation when `n = 1`.
+  Previously it passed the success probability to `rbinom()` as the number
+  of draws.
+
+* `difference_smooths()` now uses the fitted model to select the smooths and
+  group effects that enter each comparison. This prevents unrelated smooths
+  from entering the difference and gives the correct group contrast with
+  different factor codings and exact smooth selections. Thanks to @chenyangsu
+  for reporting the issue and proposing a fix (#449).
 
 # gratia 0.12.1
 
