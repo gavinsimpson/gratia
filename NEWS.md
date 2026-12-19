@@ -94,6 +94,12 @@
 * With `dist = NULL`, `too_far()` now marks no observations for exclusion
   and `too_far_to_na()` leaves the input unchanged.
 
+* For a two-dimensional smooth with a factor `by` variable,
+  `smooth_estimates()` now measures distance to observations at that level.
+  Observations from other levels no longer keep unsupported regions visible
+  in the estimates or 3D plots. These surfaces keep separate panels even
+  when factor-by curves are grouped.
+
 # gratia 0.12.1
 
 ## CRAN submission

@@ -106,7 +106,13 @@
         call. = FALSE
       )
     }
-    # call exclude.too.far
+    # A factor level can have fewer than three reference points. Repeating
+    # a point leaves distances unchanged and lets mgcv build its search tree.
+    if (length(ref_1) == length(ref_2) && length(ref_1) < 3L) {
+      if (!length(ref_1)) return(rep(TRUE, length(x)))
+      ref_1 <- rep_len(ref_1, 3L)
+      ref_2 <- rep_len(ref_2, 3L)
+    }
     mgcv::exclude.too.far(x, y, ref_1, ref_2, dist = dist)
   }
 
@@ -137,6 +143,16 @@
   x
 }
 
+# Match the observations used for distance filtering and saved 3D surfaces.
+# A caller can also supply reference coordinates already selected for a level.
+smooth_distance_reference <- function(smooth, reference) {
+  if (!is_factor_by_smooth(smooth)) return(reference)
+  by <- by_variable(smooth)
+  if (!by %in% names(reference)) return(reference)
+  rows <- which(reference[[by]] == by_level(smooth))
+  reference[rows, smooth_variable(smooth), drop = FALSE]
+}
+
 #' Set up and call `too_far` on the supplied input
 #'
 #' @param smooth an mgcv smooth object
@@ -164,6 +180,7 @@
   sm_vars <- smooth_variable(smooth)
   # indicator for observations too far from grid
   if (is.numeric(input[[sm_vars[1L]]]) && is.numeric(input[[sm_vars[2L]]])) {
+    reference <- smooth_distance_reference(smooth, reference)
     ind <- too_far(
       x = input[[sm_vars[1L]]], 
       y = input[[sm_vars[2L]]], 

@@ -70,7 +70,9 @@ factor_plot_spec <- function(object, tensor_term_order = NULL,
   curve <- length(numeric) == 1L &&
     (identical(category, "factor-by") && length(variables) == 1L ||
       category %in% c("fs", "sz") && length(factors) > 0L)
-  list(category = category, curve = curve, factors = factors, term = term,
+  # Each bivariate surface needs the observed locations for its own level.
+  surface <- length(variables) == 2L && length(numeric) == 2L && type != "SOS"
+  list(category = category, curve = curve, surface = surface, factors = factors, term = term,
     by = by, type = type)
 }
 
@@ -95,7 +97,7 @@ prepare_factor_smooth_panels <- function(object, grouped, show_ci,
     plot_variables = plot_variables, coordinate_info = coordinate_info)
   groups <- seq_along(components)
   by_ids <- which(vapply(specs, function(x) {
-    identical(x$category, "factor-by") && "factor-by" %in% grouped
+    identical(x$category, "factor-by") && !x$surface && "factor-by" %in% grouped
   }, logical(1)))
   if (length(by_ids)) {
     keys <- dplyr::bind_rows(lapply(by_ids, function(i) {
@@ -118,8 +120,7 @@ prepare_factor_smooth_panels <- function(object, grouped, show_ci,
     entry <- dplyr::bind_rows(components[ids])
     spec <- specs[[ids[1L]]]
     entry$.term <- spec$term
-    settings <- list(grouped_by = identical(spec$category, "factor-by") &&
-        "factor-by" %in% grouped,
+    settings <- list(grouped_by = ids[1L] %in% by_ids,
       interval = if (spec$curve) spec$category %in% show_ci else NULL,
       separate = spec$curve && spec$category %in% c("fs", "sz") &&
         !spec$category %in% grouped,

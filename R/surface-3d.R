@@ -92,7 +92,7 @@ smooth_surface_support <- function(model, smooth, estimates, dist) {
     return(NULL)
   }
   variables <- variables[1:2]
-  reference <- model$model[variables]
+  reference <- smooth_distance_reference(smooth, model$model)[variables]
   data <- if ("data" %in% names(estimates)) estimates$data[[1L]] else estimates
   if (!all(vapply(reference, is.numeric, logical(1))) ||
         !all(variables %in% names(data))) {
