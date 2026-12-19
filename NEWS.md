@@ -85,6 +85,10 @@
   formulas. Estimates, uncertainty and predictor labels use the same fitted
   columns.
 
+* `conditional_values()` and `conditional_differences()` now treat exact
+  factor levels such as `"c"` as values even when a function has the same
+  name. A single comparison level no longer selects every pair.
+
 # gratia 0.12.1
 
 ## CRAN submission

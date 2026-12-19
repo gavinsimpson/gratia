@@ -24,6 +24,8 @@
 #'   channel. Use a nested list to supply axis values or helpers, for example
 #'   `list(list(x1 = c(0, 0.5, 1), x2 = "quartile"), "treatment")`.
 #'   At most four covariates are allowed, counting both surface axes.
+#'   A named factor condition matching a level selects that level even if
+#'   it is also a function name. Supply a function directly to apply it.
 #' @param data optional data frame used to generate condition values and
 #'   determine covariate classes. Explicit values in `condition` take precedence.
 #'   Other covariates use the fitted model's typical values. The rows of `data`
@@ -409,25 +411,19 @@ characters")
 ) {
   good <- FALSE # keep track of whether 'x' is valid or not
 
-  # is x one of the internal function names we allow?
-  FUN <- condition_helper(x)
-  is_allowed <- is.function(FUN)
-
-  # check if x is a function - need to skip all this if x is a name of a model
-  # term
-  if (any(!x %in% variables) && identical(length(x), 1L)) {
-    is_fun <- try(match.fun(x), silent = TRUE)
-    is_fun <- if (inherits(is_fun, "try-error")) {
-      FALSE
-    } else {
-      FUN <- is_fun
-      TRUE
+  # Resolve literal factor levels before looking up summary functions.
+  named <- length(name) == 1L && nzchar(name)
+  FUN <- if (is.function(x)) x else NULL
+  if (named && is.character(x) && length(x) == 1L &&
+      !x %in% levels(data[[name]]) && !x %in% variables) {
+    FUN <- condition_helper(x)
+    if (!is.function(FUN)) {
+      FUN <- tryCatch(match.fun(x), error = function(e) NULL)
     }
-
-    if (is_allowed || is_fun) {
-      good <- TRUE
-      out <- FUN(data[[name]])
-    }
+  }
+  if (is.function(FUN)) {
+    good <- TRUE
+    out <- FUN(data[[name]])
   }
 
   # what is 'x' is not a function (name)?

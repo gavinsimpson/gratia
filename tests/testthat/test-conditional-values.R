@@ -116,3 +116,21 @@ test_that("g_minmax works", {
   skip_on_cran()
   expect_snapshot(print(summ))
 })
+
+test_that("literal levels take precedence over functions in conditional grids", {
+  m <- covariate_plot_fixture()$model
+  condition <- list(x = .5, f = "c")
+  cv <- conditional_values(m, condition)
+  expect_identical(as.character(cv$f), "c")
+  expect_error(conditional_differences(m, by = "f", condition = condition),
+    "At least two comparison groups")
+  dif <- conditional_differences(m, by = "f", condition = list(x = .5, f = c("b", "c")))
+  expect_identical(as.character(dif$.level_1), "b")
+  expect_identical(as.character(dif$.level_2), "c")
+  cv <- conditional_values(m, list(x = mean, f = "c"))
+  expect_equal(cv$x, mean(m$model$x))
+  d <- data.frame(f = factor(c("c", "mean", "quartile")))
+  for (lev in levels(d$f)) {
+    expect_identical(as.character(condition_to_data(lev, "f", d, "f")), lev)
+  }
+})

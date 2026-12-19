@@ -48,7 +48,9 @@ supply the horizontal and vertical axes, in that order. The remaining
 elements supply facet columns and rows; there is no categorical colour
 channel. Use a nested list to supply axis values or helpers, for example
 \code{list(list(x1 = c(0, 0.5, 1), x2 = "quartile"), "treatment")}.
-At most four covariates are allowed, counting both surface axes.}
+At most four covariates are allowed, counting both surface axes.
+A named factor condition matching a level selects that level even if
+it is also a function name. Supply a function directly to apply it.}
 
 \item{data}{optional data frame used to generate condition values and
 determine covariate classes. Explicit values in \code{condition} take precedence.
