@@ -123,7 +123,9 @@ covariance needed for confidence limits, so both limit columns are \code{NA}.
 
 With \code{type = "penalty"}, models fitted by \code{\link[mgcv:gam]{mgcv::gam()}} and
 \code{\link[mgcv:bam]{mgcv::bam()}} have one row per penalty, including penalties supplied through
-\code{paraPen}.
+\code{paraPen}. For fits with \code{min.sp}, the lower bounds must be stored in the
+fit or supplied as numeric constants in the fitting call. This restriction
+does not apply to \code{type = "terms"}.
 Fixed smoothing parameters are included, and terms sharing a smoothing
 parameter each have their own rows. A smooth with several penalties has
 several rows. Unpenalised parametric terms have no variance parameter and

@@ -198,7 +198,10 @@ diagnostic_type <- function(model, type = NULL, allow_pit = TRUE) {
     default <- attr(model, "gratia.default_residual_type") %||% model$diagnostic_default_type
     if (is_multinom_diagnostics(model) && is.null(default)) default <- model$type
     if (!is.null(default)) return(default)
-    if (!is_gfam_family(family(model))) return("deviance")
+    if (!is_gfam_family(family(model))) {
+      if (has_censored_observations(model)) return("quantile")
+      return("deviance")
+    }
     unsupported <- gfam_cdf_support(gfam_diagnostic_context(model))
     if (!length(unsupported)) return("quantile")
     message("Using deviance residuals: quantile residuals are unavailable for ",
@@ -319,6 +322,7 @@ calibrated_qq_plot <- function(model, method, level, detrend, by_family,
     if (type == "surrogate") stop(
       "Surrogate residuals use a fixed logistic reference; use method = NULL.",
       call. = FALSE)
+    check_censored_reference(model)
     stop("Calibrated residuals use a fixed standard-normal reference; use ",
       "'type = \"deviance\"' for uniform or simulated response references.", call. = FALSE)
   }

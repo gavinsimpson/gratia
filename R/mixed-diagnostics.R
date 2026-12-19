@@ -263,7 +263,7 @@ mer_diagnostic_model <- function(mer, conditioning = "conditional", y = NULL,
   wt <- stats::weights(mer, type = "prior") %||% rep(1, length(y))
   if (length(wt) != length(y)) wt <- wt[!is.na(model_row_map(mer))]
   sampling_weights <- binomial_sampling_weights(mer, wt)
-  scale <- if (inherits(mer, "lmerMod")) stats::sigma(mer)^2 else 1
+  scale <- stats::sigma(mer)^2
   independent <- TRUE
   reason <- NULL
   if (conditioning == "marginal") {
@@ -285,7 +285,7 @@ mer_diagnostic_model <- function(mer, conditioning = "conditional", y = NULL,
       variance <- scale * (1 / wt + as.numeric(Matrix::rowSums(zl^2)))
       dist <- distribution_from_parameters("gaussian", mu,
         dispersion = sqrt(variance))
-      dist$rd <- mer_response_generator(mer, conditioning)
+      dist$rd <- mer_response_generator(mer, conditioning, mu, zl, wt)
     }
     dist$independent <- independent
   }
@@ -347,8 +347,26 @@ gamm4_response_generator <- function(model, conditioning) {
   mer_response_generator(model$mer, conditioning)
 }
 
-mer_response_generator <- function(mer, conditioning) {
+mer_response_generator <- function(mer, conditioning, mu = NULL, zl = NULL,
+                                   wt = NULL) {
   fam <- stats::family(mer)
+  if (conditioning == "marginal" && inherits(mer, "lmerMod")) {
+    if (is.null(wt)) wt <- stats::model.weights(stats::model.frame(mer))
+    if (any(wt != 1)) {
+      if (is.null(mu)) {
+        mu <- as.numeric(stats::predict(mer, re.form = NA, na.action = stats::na.omit))
+        if (length(mu) != length(wt)) mu <- mu[!is.na(model_row_map(mer))]
+      }
+      if (is.null(zl)) zl <- lme4::getME(mer, "Z") %*% lme4::getME(mer, "Lambda")
+      sigma <- stats::sigma(mer)
+      residual_sd <- sigma / sqrt(wt)
+      # Replicate each shared effect once. Precision weights act on residuals.
+      return(function() {
+        effects <- as.numeric(zl %*% stats::rnorm(ncol(zl), sd = sigma))
+        mu + effects + stats::rnorm(length(mu), sd = residual_sd)
+      })
+    }
+  }
   re <- if (conditioning == "marginal") NA else NULL
   function() {
     value <- stats::simulate(mer, nsim = 1, re.form = re)[[1L]]

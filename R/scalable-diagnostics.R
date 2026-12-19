@@ -241,8 +241,10 @@ diagnostic_qq_data.default <- function(
     if (type == "surrogate" && !is.null(method)) stop(
       "Surrogate residuals use a fixed logistic reference; use method = NULL.",
       call. = FALSE)
-    if (!is.null(method) && !(type == "quantile" && method == "normal"))
+    if (!is.null(method) && !(type == "quantile" && method == "normal")) {
+      check_censored_reference(model)
       stop("Calibrated residuals use a fixed reference distribution.", call. = FALSE)
+    }
     df <- calibrated_residual_reference(diagnostics$data[c("residuals",
       intersect(".family", names(diagnostics$data)))], type, level, FALSE, by_family,
       distribution = response_distribution(model), n_simulate = n_simulate)

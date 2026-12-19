@@ -694,12 +694,9 @@ smooth_estimates.gjrm <- smooth_estimates.gamlss
   invisible(vars)
 }
 
-# Construct a smooth's prediction matrix in the fitted coefficient order.
-`smooth_predict_matrix` <- function(smooth, data, model) {
-  # Optional smooth constructors register prediction methods when loaded.
-  if (inherits(model, "scam")) loadNamespace("scam")
-  if (!is.null(model$dinfo) &&
-    inherits(smooth, "random.effect") &&
+# Ordinary prediction must use the coefficient order from the discrete fit.
+discrete_smooth_order <- function(smooth) {
+  if (inherits(smooth, "random.effect") &&
     inherits(smooth, "tensor.smooth")) {
     # Discrete random effects use tensor order (last margin varies fastest),
     # whereas model.matrix() varies the first factor fastest. The stored margins
@@ -713,6 +710,21 @@ smooth_estimates.gjrm <- smooth_estimates.gamlss
       env = environment(smooth$form)
     )
   }
+  smooth
+}
+
+ordinary_bam_design <- function(model) {
+  if (!is.null(model$dinfo)) {
+    model$smooth <- lapply(model$smooth, discrete_smooth_order)
+  }
+  model
+}
+
+# Construct a smooth's prediction matrix in the fitted coefficient order.
+`smooth_predict_matrix` <- function(smooth, data, model) {
+  # Optional smooth constructors register prediction methods when loaded.
+  if (inherits(model, "scam")) loadNamespace("scam")
+  if (!is.null(model$dinfo)) smooth <- discrete_smooth_order(smooth)
   X <- predict_mat_rows(smooth, data)
   if (inherits(model, "scam") && is_scam_smooth(smooth)) {
     X <- scam_smooth_matrix(smooth, X)

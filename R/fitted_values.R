@@ -132,8 +132,11 @@
 #'
 #' Response-scale simultaneous intervals support the identity, log, logit,
 #' probit, cloglog, cauchit, square-root, inverse, and inverse-squared links.
-#' Intervals crossing an inverse-link domain boundary are rejected; use
-#' `scale = "link"` for these intervals or for other links.
+#' Both pointwise and simultaneous intervals reject response limits when
+#' the link interval crosses zero for the inverse link, includes nonpositive
+#' values for the inverse-squared link or includes negative values for the
+#' square-root link. Use `quantity = "parameters"` and `scale = "link"`
+#' to inspect those intervals.
 #'
 #' `terms` and `exclude` in `...` retain [mgcv::predict.gam()] semantics and
 #' apply to both prediction and interval calculation. If terms are selected or
@@ -257,6 +260,7 @@
       ci_level, unconditional, ...)
   } else {
     fit <- fit_vals_distribution(object, data = data, spec = spec,
+      bootstrap = resolved_method == "bootstrap",
       quantity = quantity, ci_level = ci_level, scale = scale,
       unconditional = unconditional, empty = !any(!is.na(layout$map)), ...
     )
@@ -372,18 +376,7 @@ fit_vals_simultaneous <- function(
     .lower_ci = intervals$lower, .upper_ci = intervals$upper
   )
   if (response) {
-    lower <- intervals$lower
-    upper <- intervals$upper
-    invalid <- switch(fam$link,
-      "inverse" = lower <= 0 & upper >= 0,
-      "1/mu^2" = lower <= 0,
-      "sqrt" = lower < 0,
-      FALSE
-    )
-    if (any(invalid, na.rm = TRUE)) {
-      stop("Simultaneous intervals cross the inverse-link domain boundary; use `scale = 'link'`.",
-        call. = FALSE)
-    }
+    check_interval_domain(fam$link, intervals$lower, intervals$upper)
     fit <- mutate(fit, across(all_of(c(".fitted", ".lower_ci", ".upper_ci")),
       .fns = inv_link(object)))
   }

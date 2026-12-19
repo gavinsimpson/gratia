@@ -159,8 +159,7 @@
   if (is.null(n_4d)) {
     n_4d <- n
   }
-  seq_per_dim <- function(data, vars, dim, n, n_2d, n_3d, n_4d,
-      round_extra = TRUE) {
+  seq_per_dim <- function(data, vars, dim, n, n_2d, n_3d, n_4d) {
     if (dim > 2L && any(vapply(data[vars[seq.int(3L, dim)]],
         is.factor, logical(1)))) {
       resolution <- if (dim == 3L) n_3d else n_4d
@@ -190,11 +189,6 @@
           !smooth_vars[i] %in% names(plot_spec$levels)) {
         out <- utils::head(out, n[i])
       }
-      # now that we have the ordering of vars corrected we can round here
-      if (round_extra && i > 2L && !(is.factor(data[[vars[i]]]))) {
-        out <- round(out, 3)
-      }
-      out
       out
     }
     out <- lapply(seq_along(vars),
@@ -212,9 +206,7 @@
   } else {
     newlist <- seq_per_dim(
       data = mf, vars = grid_vars, dim = sm_dim,
-      n = n, n_2d = n_2d, n_3d = n_3d, n_4d = n_4d,
-      # Rounding can move B-spline tensor grid values outside its knot range.
-      round_extra = !back_transform && !inherits(sm, "b.tensor")
+      n = n, n_2d = n_2d, n_3d = n_3d, n_4d = n_4d
     )
   }
 

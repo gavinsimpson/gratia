@@ -5,7 +5,9 @@
 #'
 #' @details With `type = "penalty"`, models fitted by [mgcv::gam()] and
 #' [mgcv::bam()] have one row per penalty, including penalties supplied through
-#' `paraPen`.
+#' `paraPen`. For fits with `min.sp`, the lower bounds must be stored in the
+#' fit or supplied as numeric constants in the fitting call. This restriction
+#' does not apply to `type = "terms"`.
 #' Fixed smoothing parameters are included, and terms sharing a smoothing
 #' parameter each have their own rows. A smooth with several penalties has
 #' several rows. Unpenalised parametric terms have no variance parameter and
@@ -212,7 +214,7 @@
   if (is.null(scale) || !is.finite(scale)) scale <- object$sig2
   variance <- scale / penalties$sp
   if (rescale) variance <- variance * penalties$scaling
-  intervals <- gam_variance_intervals(object, length(variance))
+  intervals <- gam_variance_intervals(object, length(variance), penalties$fraction)
   component <- penalties$component
   if (intervals$scale) {
     variance <- c(variance, scale)
@@ -230,10 +232,29 @@
   tbl
 }
 
+# mgcv stores the increment above min.sp. Never re-evaluate a fitting
+# expression because it may now refer to different bounds.
+fitted_penalty_sp <- function(model) {
+  sp <- model$full.sp %||% model$sp
+  lower <- model$call[["min.sp"]]
+  if (inherits(model, "bam")) {
+    stored <- model[["G"]][["min.sp"]]
+    if (!is.null(stored) || model$method %in% c("fREML", "NCV")) lower <- stored
+  }
+  if (is.null(lower)) return(sp)
+  if (!is.numeric(lower) || length(lower) < length(sp) ||
+      any(!is.finite(lower) | lower < 0)) {
+    stop("Cannot recover the fitted min.sp bounds without re-evaluating the call.",
+      call. = FALSE)
+  }
+  sp + unname(lower[seq_along(sp)])
+}
+
 # full.sp follows the penalty order, with parametric penalties first. Unlike
 # sp, it also contains fixed values and repeats parameters shared by smooths.
 gam_variance_penalties <- function(object) {
-  sp <- object$full.sp %||% object$sp
+  increment <- object$full.sp %||% object$sp
+  sp <- fitted_penalty_sp(object)
   scaling <- unlist(lapply(object$smooth, function(sm) {
     if (length(sm$S.scale) != length(sm$S)) {
       stop("Penalty scaling factors do not match the smooth penalties.",
@@ -251,14 +272,17 @@ gam_variance_penalties <- function(object) {
   if (length(component) != length(sp)) {
     stop("Component names do not match the fitted penalties.", call. = FALSE)
   }
-  list(sp = as.numeric(sp), component = component %||% character(),
+  # The Hessian uses log increments. Differentiate log(total penalty)
+  # with respect to the log increment before adding scale uncertainty.
+  fraction <- ifelse(sp == increment, 1, increment / sp)
+  list(sp = as.numeric(sp), fraction = fraction, component = component %||% character(),
     scaling = c(rep(1, n_parametric), scaling))
 }
 
 # The Hessian is for estimated log parameters. V.sp's L attribute maps these
 # to all log penalties, including fixed rows and shared or paraPen mappings.
 # Use the Hessian directly to retain gam.vcomp's interval calculation.
-gam_variance_intervals <- function(object, n_penalties) {
+gam_variance_intervals <- function(object, n_penalties, fraction = 1) {
   unavailable <- list(scale = FALSE, se = rep(NA_real_, n_penalties))
   H <- object$outer.info$hess
   if (!n_penalties || !object$method %in%
@@ -286,7 +310,7 @@ gam_variance_intervals <- function(object, n_penalties) {
       L <- rbind(cbind(L, 0), c(rep(0, n_sp), 1))
     }
   }
-  J <- -0.5 * L[seq_len(n_penalties), , drop = FALSE]
+  J <- -0.5 * fraction * L[seq_len(n_penalties), , drop = FALSE]
   if (scale_estimated) {
     scale_row <- L[n_penalties + 1L, , drop = FALSE]
     J <- rbind(sweep(J, 2L, as.numeric(0.5 * scale_row), "+"),

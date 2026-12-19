@@ -46,24 +46,14 @@ parametric_model_labels <- function(object, terms) {
     out[] <- mixed_model_label(object, object$component)
     return(out)
   }
-  multiple <- is.list(object$pterms)
-  pterms <- if (multiple) object$pterms else list(object$pterms)
-  assignments <- if (multiple) object$assign else list(object$assign)
-  starts <- if (multiple) attr(object$nsdf, "pstart") else 1L
+  design <- parametric_design_columns(object)
   lpi <- lss_eta_index(object)
   labels <- mgcv_predictor_labels(family(object), length(lpi))
-  for (j in seq_along(pterms)) {
-    term_labels <- attr(pterms[[j]], "term.labels")
-    if (!length(term_labels)) next
-    if (j > 1L) term_labels <- paste0(term_labels, ".", j - 1L)
-    for (i in seq_along(term_labels)) {
-      term <- term_labels[i]
-      if (!term %in% terms) next
-      columns <- which(assignments[[j]] == i) + starts[j] - 1L
-      if (!length(columns)) next
-      belongs <- vapply(lpi, function(index) all(columns %in% index), logical(1))
-      if (any(belongs)) out[term] <- paste(labels[belongs], collapse = "; ")
-    }
+  for (term in terms) {
+    columns <- design$terms[[term]]
+    if (!length(columns)) next
+    belongs <- vapply(lpi, function(index) all(columns %in% index), logical(1))
+    if (any(belongs)) out[term] <- paste(labels[belongs], collapse = "; ")
   }
   out
 }

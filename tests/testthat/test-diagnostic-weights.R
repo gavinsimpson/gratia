@@ -29,3 +29,25 @@ test_that("diagnostics preserve base lm weights and missing rows", {
   g <- glm(y ~ x, data = d, weights = w)
   expect_equal(gratia:::diagnostic_weights(g), weights(g, type = "prior"))
 })
+
+test_that("binomial response draws distinguish trials from replication weights", {
+  for (encoding in c("binomial_matrix", "binomial_factor", "binomial")) {
+    m <- smoothing_family_fixture(encoding)$model
+    raw <- model.response(model.frame(m))
+    trials <- switch(encoding,
+      binomial_matrix = unname(rowSums(raw)),
+      binomial_factor = rep(1, NROW(raw)),
+      binomial = m$prior.weights)
+    expect_equal(response_distribution(m)$cdf(m$y),
+      pbinom(round(m$y * trials), trials, fitted(m)), ignore_attr = TRUE)
+    simulate_pair <- function(weights = NULL) {
+      list(simulate(m, nsim = 1, seed = 12, weights = weights)[[1]],
+        posterior_samples(m, method = "user", draws = rbind(coef(m)),
+          seed = 12, weights = weights)$.response)
+    }
+    default <- simulate_pair()
+    expect_equal(default, simulate_pair(trials))
+    for (x in default) expect_equal(x * trials, round(x * trials))
+    for (x in simulate_pair(1)) expect_true(all(x %in% 0:1))
+  }
+})

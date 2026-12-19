@@ -114,6 +114,12 @@
 #' those fits. Supplied coefficient draws can still be evaluated with the
 #' native prediction conventions.
 #'
+#' The mgcv backend also rejects GAMM components, `paraPen`, `H` and fits
+#' made from pre-fit `G` objects. These require additional information to
+#' reconstruct the likelihood or penalty.
+#' For MH sampling with `min.sp`, the fitted lower bounds must be stored in
+#' the model or supplied as numeric constants in the fitting call.
+#'
 #' All MH backends sample the conditional coefficient posterior with fitted
 #' smoothing, dispersion, and additional family parameters fixed. Parameters
 #' represented in the fitted coefficient vector are sampled, including scale
@@ -646,6 +652,11 @@
       "'dense_limit' must be non-negative and finite.",
       call. = FALSE
     )
+  }
+  # gam.mh() reads full.sp in penalty order, including fixed penalties.
+  if (mh_backend == "mgcv") {
+    sampling_target_check(model, mh_backend)
+    model$full.sp <- fitted_penalty_sp(model)
   }
   target <- if (mh_backend == "family") {
     sampling_family_target(model)

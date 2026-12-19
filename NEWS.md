@@ -28,6 +28,83 @@
   different factor codings and exact smooth selections. Thanks to @chenyangsu
   for reporting the issue and proposing a fix (#449).
 
+* Metropolis–Hastings sampling and `variance_comp()` now include the lower
+  bounds on smoothing penalties set by `min.sp`. They report an error if the
+  fitted bounds cannot be recovered safely.
+
+* For crossed random effects fitted by `mgcv::bam()` with `discrete = TRUE`,
+  `basis()`, `response_derivatives()`, `ale()` and Metropolis–Hastings sampling
+  now match coefficients to the correct combinations of factor levels.
+
+* The default Metropolis–Hastings sampler now rejects fits with `H`,
+  `paraPen` or a pre-fit `G` object to avoid omitting penalties. It and
+  `log_lik()` reject GAM components from `mgcv::gamm()` because these can
+  omit residual dependence.
+
+* `simulate()` and `predicted_samples()` now use the log Poisson intensity
+  when generating responses from `mgcv::ziP()` models. Passing the expected
+  response to the generator could inflate the simulated counts.
+
+* `posterior_samples()` and posterior predictive checks for `mgcv::mvn()`
+  now use the covariance matrix from each coefficient draw. Previously they
+  used the fitted covariance for every replicate.
+
+* For paired binomial counts, `simulate()`, `posterior_samples()` and
+  residual diagnostics now use the sum of successes and failures as the
+  trial count. Replication weights no longer inflate this count.
+
+* Gamma mixed models fitted with lme4 or gamm4 now use the estimated
+  dispersion for conditional residual diagnostics. Posterior response draws
+  from gamm4 also use this dispersion while retaining the fitted scale of
+  random effects.
+
+* Marginal Gaussian simulations for weighted lme4 and gamm4 models now
+  scale residuals by the inverse square root of the precision weights.
+  Observations in the same group still share each simulated group effect.
+
+* Conditional `posterior_samples()` for glmmTMB now restores fixed and
+  shared coefficients from the fitted parameter map before computing the
+  mean, dispersion and zero-inflation probability.
+
+* `rootogram()` now includes fitting-call offsets in expected frequencies
+  and uses less memory when summing bin probabilities. It rejects inverse
+  Gaussian and quasi-Poisson models, which previously matched other families.
+
+* For censored GAM responses, `qq_plot()`, `worm_plot()` and `appraise()`
+  now default to randomised quantile residuals calculated from the censoring
+  bounds. They reject deviance references that would compare censored
+  observations with uncensored simulations.
+
+* `fitted_values()` now checks pointwise response intervals for inverse,
+  inverse-squared and square-root links, including grouped families. It
+  directs users to the link scale when transforming the limits would give
+  a misleading interval.
+
+* `parametric_effects()` and `variance_comp(type = "terms")` now match terms
+  to retained coefficients when mgcv drops redundant columns from shared
+  formulas. Estimates, uncertainty and predictor labels use the same fitted
+  columns.
+
+* `conditional_values()` and `conditional_differences()` now treat exact
+  factor levels such as `"c"` as values even when a function has the same
+  name. A single comparison level no longer selects every pair.
+
+* `draw()` now gives distinct distribution parameters, categories, responses
+  and families separate panels in conditional plots. Curves and ribbons no
+  longer join values from different quantities.
+
+* `smooth_estimates()` and `smooth_data()` keep full precision for the
+  third and later coordinates of a smooth. Rounding before prediction could
+  merge distinct slices or move them outside the observed range.
+
+* `response_derivatives()` now accepts `frequentist` and its documented
+  alias `freq` for both delta intervals and Gaussian simulation. Previously
+  the delta method ignored `frequentist` and simulation rejected `freq`.
+
+* `log_lik()` now evaluates binomial log probabilities directly from the
+  linear predictor for standard links. This preserves extreme tail
+  probabilities, trial counts and replication weights.
+
 # gratia 0.12.1
 
 ## CRAN submission

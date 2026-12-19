@@ -87,8 +87,9 @@ multivariate-normal and grouped families are supported. A multivariate-normal
 observation contributes one joint log density; its precision coefficients
 vary with each draw. Grouped observations use their fitted component family.
 Custom families can supply the \code{log_lik} hook in \link{family_diagnostics}. Quasi,
-censored and Cox families, residual-correlated BAMs and full mixed models
-are not supported. Only retained fitting observations are evaluated.
+censored and Cox families, residual-correlated BAMs, mixed models and
+GAM components extracted from \code{\link[mgcv:gamm]{mgcv::gamm()}} are unsupported.
+Only retained fitting observations are evaluated.
 
 Gaussian draws approximate the coefficient posterior. Parameters represented
 by coefficients vary jointly, including distributional-model scale and shape

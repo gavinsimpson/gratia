@@ -197,6 +197,8 @@ Augustin \emph{et al} (2012), or fixed normal references for randomised quantile
 residuals following Dunn and Smyth (1996).
 }
 \details{
+For GAMs with censored observations, leave \code{method = NULL} to
+use randomised quantile residuals based on the censoring bounds.
 See \code{\link[=appraise]{appraise()}} for grouped-family defaults, supported distributions,
 pooling and separate component panels. PIT and quantile residuals use fixed
 uniform and standard-normal reference quantiles. For ideal independent

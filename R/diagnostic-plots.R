@@ -89,7 +89,9 @@
 #'
 #' @seealso [mgcv::qq.gam()] for more details on the methods used.
 #'
-#' @details See [appraise()] for grouped-family defaults, supported distributions,
+#' @details For GAMs with censored observations, leave `method = NULL` to
+#'   use randomised quantile residuals based on the censoring bounds.
+#'   See [appraise()] for grouped-family defaults, supported distributions,
 #'   pooling and separate component panels. PIT and quantile residuals use fixed
 #'   uniform and standard-normal reference quantiles. For ideal independent
 #'   responses, bands are pointwise intervals for ordered residuals. For dependent

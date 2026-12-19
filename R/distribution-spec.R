@@ -35,7 +35,8 @@ parameter_description <- function(parameter, symbol, definition, predictor,
   tibble::tibble(parameter = parameter, symbol = symbol, definition = definition,
     native = native, predictor = as.integer(predictor), source = source,
     link = link, component = component, returned = source != "global",
-    uncertainty = ifelse(source == "global", "fixed", "joint coefficient draws"))
+    uncertainty = ifelse(source == "global" & parameter != "covariance",
+      "fixed", "joint coefficient draws"))
 }
 
 #' Describe a model family's distribution parameters
@@ -48,8 +49,10 @@ parameter_description <- function(parameter, symbol, definition, predictor,
 #' @return A tibble with `parameter`, `symbol`, `definition`, `native`,
 #'   `predictor`, `source`, `link`, `component`, `returned`, and `uncertainty`.
 #'   Predictor indices follow the fitting package's equation order. Global
-#'   parameters have no predictor and are omitted from fitted parameter output;
-#'   they remain fixed during coefficient sampling. Derived rows identify
+#'   parameters have no predictor and are omitted from fitted parameter output.
+#'   They remain fixed during coefficient sampling except for [mgcv::mvn()],
+#'   whose coefficients include the precision factor that determines the
+#'   response covariance. Derived rows identify
 #'   constraints such as a multinomial reference category. The `package` and
 #'   `family` attributes identify the parameterisation provider. The
 #'   `parameterisation` attribute describes the mathematical distribution.
@@ -183,7 +186,8 @@ distribution_spec.family <- function(object, ...) {
   if (length(global)) pars <- dplyr::bind_rows(pars,
     parameter_description(global, NA_character_, unname(global_definitions[global]),
       NA_integer_, "global", ifelse(global == "sd", "square root of fitted dispersion",
-        "native family parameters; held fixed during coefficient sampling")))
+        ifelse(global == "covariance", "precision factor from each coefficient draw",
+          "native family parameters; held fixed during coefficient sampling"))))
 
   to_parameters <- function(eta) {
     eta <- as.matrix(eta)

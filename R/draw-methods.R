@@ -1281,7 +1281,7 @@ difference_value_label <- function(object) {
     contour_col = contour_col, n_contour = n_contour,
     xlab = xlab, ylab = ylab, title = title, subtitle = subtitle,
     caption = caption, angle = angle, fill_limits = fill_limits) +
-    facet_wrap(vars(.data[[xvars[3L]]]), labeller = label_both)
+    facet_wrap(vars(.data[[xvars[3L]]]), labeller = smooth_slice_label_both)
 }
 
 `draw_4d_difference` <- function(object, xvars, contour = FALSE,
@@ -1299,7 +1299,7 @@ difference_value_label <- function(object) {
     xlab = xlab, ylab = ylab, title = title, subtitle = subtitle,
     caption = caption, angle = angle, fill_limits = fill_limits) +
     facet_grid(rows = vars(.data[[xvars[3L]]]),
-      cols = vars(.data[[xvars[4L]]]), labeller = label_both)
+      cols = vars(.data[[xvars[4L]]]), labeller = smooth_slice_label_both)
 }
 
 #' Display penalty matrices of smooths using [ggplot2::ggplot()]

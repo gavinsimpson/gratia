@@ -136,6 +136,12 @@ contributions: mgcv fitting and prediction can use different offsets for
 those fits. Supplied coefficient draws can still be evaluated with the
 native prediction conventions.
 
+The mgcv backend also rejects GAMM components, \code{paraPen}, \code{H} and fits
+made from pre-fit \code{G} objects. These require additional information to
+reconstruct the likelihood or penalty.
+For MH sampling with \code{min.sp}, the fitted lower bounds must be stored in
+the model or supplied as numeric constants in the fitting call.
+
 All MH backends sample the conditional coefficient posterior with fitted
 smoothing, dispersion, and additional family parameters fixed. Parameters
 represented in the fitted coefficient vector are sampled, including scale

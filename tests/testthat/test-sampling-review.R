@@ -115,12 +115,16 @@ test_that("add helpers preserve supplied identities without remapping twice", {
   }
 })
 
-test_that("the new evaluator rejects dependent GAMM components", {
+test_that("samplers and pointwise likelihoods reject dependent GAMM components", {
   m <- mgcv::gamm(mpg ~ s(wt, k = 4), data = mtcars,
     correlation = nlme::corAR1(form = ~ 1), method = "REML")
   expect_error(sampling_target(m$gam), "does not support GAMM components")
-  expect_error(post_draws(m$gam, n_draws = 4, method = "mh", mh_backend = "gratia",
-    burnin = 1), "does not support GAMM components")
+  for (backend in c("mgcv", "gratia", "family")) {
+    expect_error(post_draws(m$gam, n_draws = 4, method = "mh", mh_backend = backend,
+      burnin = 1), "does not support GAMM components")
+  }
+  expect_error(log_lik(m, n_draws = 4L), "unavailable")
+  expect_error(log_lik(m$gam, n_draws = 4L), "independent")
   expect_identical(dim(post_draws(m$gam, n_draws = 4, seed = 9)), c(4L, 4L))
 })
 
@@ -136,5 +140,23 @@ test_that("coefficient diagnostics support selection by supplied column names", 
     expect_equal(as.vector(actual), as.vector(b[, 2:4]))
     expect_identical(colnames(actual), expected)
     expect_identical(sampling_diagnostics(actual)$coefficients$variable, expected)
+  }
+})
+
+test_that("the default MH sampler rejects additional penalties", {
+  for (arg in c("H", "paraPen", "G")) {
+    m <- sampling_interface_model
+    m$call[[arg]] <- quote(penalty)
+    expect_error(post_draws(m, n_draws = 4L, method = "mh", burnin = 1L),
+      "mgcv MH backend.*paraPen")
+  }
+})
+
+test_that("MH recognises pre-fit models that retain the original setup call", {
+  for (engine in c("gam", "bam")) {
+    m <- sampling_prefit_model(engine)
+    backend <- if (engine == "gam") "mgcv" else "gratia"
+    expect_error(post_draws(m, n_draws = 4L, method = "mh",
+      mh_backend = backend, burnin = 1L), "pre-fit 'G'")
   }
 })

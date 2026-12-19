@@ -48,7 +48,40 @@ test_that("binomial encodings use trials once and retain frequency weights", {
           log = TRUE) else d$w * dbinom(d$success > d$trials / 2, 1, p, log = TRUE)
     }, numeric(nrow(d))))
     expect_equal(log_lik_values(ll), unname(expected))
+
+    extreme <- rbind(c(100, 0), c(-100, 0))
+    ll <- log_lik(m, method = "user", draws = extreme)
+    trials <- if (identical(m, binary)) rep(1, nrow(d)) else
+      if (identical(m, prop)) d$trials * d$w else d$trials
+    successes <- round(m$y * trials)
+    reps <- if (identical(m, prop)) 1 else d$w
+    for (i in 1:2) {
+      eta <- extreme[i, 1] + d$off
+      expected <- reps * (lchoose(trials, successes) +
+        successes * plogis(eta, log.p = TRUE) +
+        (trials - successes) * plogis(eta, lower.tail = FALSE, log.p = TRUE))
+      expect_equal(as.numeric(ll[i, ]), unname(expected))
+    }
   }
+})
+
+test_that("binomial log tails respect the link and zero counts", {
+  eta <- c(-100, 100)
+  expect_equal(binomial_log_mass(binomial("probit"), c(1, 0), 1, eta, pnorm(eta)),
+    rep(pnorm(-100, log.p = TRUE), 2))
+  eta <- c(-1000, 1000)
+  expect_equal(binomial_log_mass(binomial("cloglog"), c(0, 1), 1, eta, c(0, 1)), c(0, 0))
+  expect_equal(binomial_log_mass(binomial("cloglog"), c(1, 0), 1, eta, c(0, 1)),
+    c(-1000, -Inf))
+  log_link <- binomial("log")
+  expect_equal(binomial_log_mass(log_link, 1, 1, 0, 1), 0)
+  expect_true(is.na(binomial_log_mass(log_link, 1, 1, .1, exp(.1))))
+  expect_equal(binomial_log_mass(binomial(), 5e11, 1e12, 0, .5),
+    dbinom(5e11, 1e12, .5, log = TRUE))
+  custom <- binomial()
+  custom$linkinv <- function(eta) rep(.3, length(eta))
+  expect_equal(binomial_log_mass(custom, c(1, 0), 1, eta, custom$linkinv(eta)),
+    log(c(.3, .7)))
 })
 
 test_that("extended likelihoods retain fitted nuisance parameters", {

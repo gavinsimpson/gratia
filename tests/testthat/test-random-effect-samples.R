@@ -402,6 +402,13 @@ test_that("minimum smoothing parameters cannot silently change new-effect covari
   m <- mgcv::gam(y ~ x + s(g, bs = "re"), data = d, family = poisson(),
     min.sp = bounds, method = "REML")
   bounds <- 0
+  for (backend in c("mgcv", "gratia", "family")) {
+    expect_error(post_draws(m, method = "mh", mh_backend = backend,
+      n_draws = 2L, burnin = 0L), "min.sp")
+  }
+  expect_error(variance_comp(m), "min.sp")
+  expect_equal(nrow(post_draws(m, n_draws = 2L)), 2L)
+  expect_true(nrow(variance_comp(m, type = "terms", n_draws = 0L)) > 0L)
   expect_error(random_effect_samples(m, n_draws = 2), "min.sp")
   expect_error(fitted_values(m, data = data.frame(x = .5), marginalise = TRUE), "min.sp")
   expect_error(fitted_samples(m, marginalise = TRUE, n_draws = 2), "min.sp")
@@ -415,6 +422,8 @@ test_that("minimum smoothing parameters cannot silently change new-effect covari
   # An explicit NULL does not supply any lower bounds.
   m <- mgcv::gam(y ~ x + s(g, bs = "re"), data = d, family = poisson(),
     min.sp = NULL, method = "REML")
+  expect_true(all(is.finite(variance_comp(m)$.variance)))
+  expect_equal(nrow(post_draws(m, method = "mh", n_draws = 2L, burnin = 0L)), 2L)
   expect_true(all(is.finite(random_effect_samples(m, n_draws = 2)$.value)))
 })
 

@@ -24,6 +24,8 @@
 #'   channel. Use a nested list to supply axis values or helpers, for example
 #'   `list(list(x1 = c(0, 0.5, 1), x2 = "quartile"), "treatment")`.
 #'   At most four covariates are allowed, counting both surface axes.
+#'   A named factor condition matching a level selects that level even if
+#'   it is also a function name. Supply a function directly to apply it.
 #' @param data optional data frame used to generate condition values and
 #'   determine covariate classes. Explicit values in `condition` take precedence.
 #'   Other covariates use the fitted model's typical values. The rows of `data`
@@ -409,25 +411,19 @@ characters")
 ) {
   good <- FALSE # keep track of whether 'x' is valid or not
 
-  # is x one of the internal function names we allow?
-  FUN <- condition_helper(x)
-  is_allowed <- is.function(FUN)
-
-  # check if x is a function - need to skip all this if x is a name of a model
-  # term
-  if (any(!x %in% variables) && identical(length(x), 1L)) {
-    is_fun <- try(match.fun(x), silent = TRUE)
-    is_fun <- if (inherits(is_fun, "try-error")) {
-      FALSE
-    } else {
-      FUN <- is_fun
-      TRUE
+  # Resolve literal factor levels before looking up summary functions.
+  named <- length(name) == 1L && nzchar(name)
+  FUN <- if (is.function(x)) x else NULL
+  if (named && is.character(x) && length(x) == 1L &&
+      !x %in% levels(data[[name]]) && !x %in% variables) {
+    FUN <- condition_helper(x)
+    if (!is.function(FUN)) {
+      FUN <- tryCatch(match.fun(x), error = function(e) NULL)
     }
-
-    if (is_allowed || is_fun) {
-      good <- TRUE
-      out <- FUN(data[[name]])
-    }
+  }
+  if (is.function(FUN)) {
+    good <- TRUE
+    out <- FUN(data[[name]])
   }
 
   # what is 'x' is not a function (name)?
@@ -498,7 +494,8 @@ characters")
 #'
 #' Curves show predictions and intervals. Grouped numeric conditions show a
 #' surface, with predictions mapped to fill and, for `surface = "3d"`, height.
-#' Remaining conditions create separate facets. Flat surfaces show estimates;
+#' Remaining conditions create separate facets, as do distinct distribution
+#' parameters, categories, responses or families. Flat surfaces show estimates.
 #' `ci_3d = TRUE` adds the returned lower and upper interval surfaces in 3D.
 #'
 #' @param object an object of class `"conditional_values"`, the result of a call
@@ -642,8 +639,13 @@ characters")
       discrete_fill
   }
 
-  # facets - are we faceting?
-  if (!is.null(channels$f_col)) {
+  # Keep each predicted quantity in its own panel, including for ribbons.
+  extra <- conditional_prediction_facets(object)
+  if (length(extra)) {
+    facets <- unique(c(extra, channels$f_col, channels$f_row))
+    plt <- plt + facet_wrap(ggplot2::vars(!!!rlang::syms(facets)),
+      scales = facet_scales, labeller = label_both)
+  } else if (!is.null(channels$f_col)) {
     # 2 faceting vars so use facet_grid
     if (!is.null(channels$f_col) && !is.null(channels$f_row)) {
       fml <- paste(channels$f_row, "~", channels$f_col) |>
@@ -681,6 +683,12 @@ characters")
   plt
 }
 
+conditional_prediction_facets <- function(object) {
+  extra <- intersect(c(".parameter", ".category", ".y", ".family"), names(object))
+  extra[vapply(object[extra], function(x) dplyr::n_distinct(x) > 1L,
+    logical(1L))]
+}
+
 # Surface rendering is shared by predictions and differences. Facet variables
 # are passed to the mesh builder as well as ggplot2 so panels never share faces.
 draw_conditional_surface <- function(object, channels, facet_scales = "fixed",
@@ -693,9 +701,7 @@ draw_conditional_surface <- function(object, channels, facet_scales = "fixed",
     paste0("Difference (", attr(object, "scale"), " scale)")
   } else expression(hat(y))
   value_label <- zlab %||% value_label
-  extra <- intersect(c(".parameter", ".category", ".y", ".family"), names(object))
-  extra <- extra[vapply(object[extra], function(x) dplyr::n_distinct(x) > 1L,
-    logical(1L))]
+  extra <- conditional_prediction_facets(object)
   facet_vars <- unique(c(if (difference) ".comparison", extra,
     channels$f_col, channels$f_row))
   facet <- if (difference || length(extra)) {

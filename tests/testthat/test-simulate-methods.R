@@ -92,3 +92,16 @@ test_that("simulate() works for a mvn GAM, 5 simulations", {
   expect_s3_class(sims, "simulate_gratia")
   expect_s3_class(sims, "data.frame")
 })
+
+test_that("ziP simulations use the log intensity on fitting and prediction rows", {
+  m <- m_ziP
+  for (nd in list(NULL, zip_df[10:1, ])) {
+    eta <- if (is.null(nd)) m$linear.predictors else predict(m, nd, type = "link")
+    expected <- withr::with_seed(19, replicate(3, m$family$rd(
+      mu = eta, wt = rep(1, length(eta)), scale = m$sig2)))
+    sims <- simulate(m, nsim = 3, seed = 19, data = nd)
+    expect_equal(as.numeric(as.matrix(sims)), as.numeric(expected))
+    draws <- predicted_samples(m, n_draws = 3, seed = 19, data = nd)
+    expect_equal(draws$.response, as.numeric(expected))
+  }
+})

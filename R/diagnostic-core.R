@@ -20,7 +20,12 @@ diagnostic_sampling_weights <- function(model, weights) {
   f <- stats::family(model)
   ft <- family_type(f)
   response <- stats::model.response(stats::model.frame(model))
-  if (ft == "binomial" && is.factor(response)) return(rep(1, NROW(response)))
+  if (ft == "binomial") {
+    if (is.factor(response)) return(rep(1, NROW(response)))
+    if (is.matrix(response) && NCOL(response) == 2L) {
+      return(unname(rowSums(response)))
+    }
+  }
   # gaulss() ignores prior weights in its likelihood, although its rd function
   # divides the variance by those weights. Use unit weights to match the fit;
   # callers can still request different weights explicitly when sampling.
@@ -54,9 +59,28 @@ diagnostic_reference_residuals.default <- function(model, y, type) {
     na_action = NULL, model = model)
 }
 
+# Exact observations from a censoring family still have the usual references.
+has_censored_observations <- function(model) {
+  y <- model$y
+  if (is.null(attr(y, "censor")) &&
+      !(is.matrix(y) && family_type(model) %in% c("cnorm", "clog", "cpois"))) {
+    return(FALSE)
+  }
+  bounds <- censored_response_bounds(y)
+  any(bounds$lower != bounds$upper, na.rm = TRUE)
+}
+
+check_censored_reference <- function(model) {
+  if (has_censored_observations(model)) {
+    stop("Reference responses require a rule for censoring new observations. ",
+      "Use type = 'quantile' or 'pit' with method = NULL.", call. = FALSE)
+  }
+}
+
 # Check which reference calculations the fitted distribution supports.
 # A missing CDF does not establish that its residuals follow a normal law.
 diagnostic_reference_method <- function(model, method = NULL) {
+  check_censored_reference(model)
   if (!is.null(method)) method <- match.arg(method, c("uniform", "simulate", "normal", "direct", "marginal"))
   distribution <- response_distribution(model)
   if (!identical(method, "normal")) check_distribution_reference(distribution)

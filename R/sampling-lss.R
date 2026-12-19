@@ -122,3 +122,34 @@ lss_response_draws <- function(context, betas, weights = NULL) {
     .draw = rep(seq_len(draws), each = n), .parameter = "response",
     .response = values)
 }
+
+# The trailing coefficients define an upper triangular factor R of the
+# precision matrix. Solve R e = z for independent standard normal vectors z.
+mvn_response_generator <- function(context, betas) {
+  d <- length(context$index)
+  function(i) {
+    beta <- betas[i, ]
+    mu <- lss_predictors(context, beta)
+    R <- posterior_likelihood_mvn_R(beta, d)
+    z <- matrix(stats::rnorm(length(mu)), nrow = NROW(mu))
+    mu + t(backsolve(R, t(z)))
+  }
+}
+
+mvn_response_draws <- function(context, betas, weights) {
+  # Validate the row count even though mvn() has one covariance for all rows.
+  if (!is.null(weights)) lss_sampling_weights(context, weights)
+  generate <- mvn_response_generator(context, betas)
+  layout <- context$layout
+  d <- length(context$index)
+  n <- length(layout$map)
+  draws <- NROW(betas)
+  values <- matrix(NA_real_, n * d, draws)
+  for (i in seq_len(draws)) {
+    values[, i] <- t(generate(i)[layout$map, , drop = FALSE])
+  }
+  tibble::tibble(.row = rep(layout$rows, each = d, times = draws),
+    .draw = rep(seq_len(draws), each = n * d),
+    .parameter = rep(paste0("response", seq_len(d)), n * draws),
+    .response = as.vector(values))
+}

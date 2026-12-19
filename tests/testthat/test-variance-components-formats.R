@@ -271,3 +271,23 @@ test_that("variance_comp validates coverage and rescaling", {
     expect_error(variance_comp(m, rescale = rescale), "TRUE or FALSE")
   }
 })
+
+test_that("penalty variances and MH sampling include the minimum penalty", {
+  m <- bounded_rail_fit()
+  lambda <- 5 + unname(m$sp)
+  v <- variance_comp(m)
+  expect_equal(v$.variance[v$.component == "s(Rail)"], m$reml.scale / lambda)
+  # Log standard deviation is half the difference of log scale and log penalty.
+  J <- c(-unname(m$sp) / lambda, 1) / 2
+  se <- sqrt(drop(J %*% solve(m$outer.info$hess, J)))
+  expect_equal(v$.upper_ci[1], sqrt(m$reml.scale / lambda) * exp(qnorm(.975) * se))
+  for (target in list(sampling_target(m), sampling_family_target(m))) {
+    expect_equal(unname(diag(target$S)), c(0, rep(lambda, 6)))
+  }
+  ref <- m
+  ref$full.sp <- lambda
+  set.seed(42)
+  expected <- mgcv::gam.mh(ref, ns = 20, burn = 5, t.df = 40, rw.scale = .25)$bs
+  actual <- post_draws(m, method = "mh", n_draws = 20, burnin = 5, seed = 42)
+  expect_equal(as.numeric(actual), as.numeric(expected))
+})

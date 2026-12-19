@@ -137,7 +137,12 @@ prepare_basis_labels <- function(object, variables, xlab = NULL, ylab = NULL,
 #' @keywords internal
 #' @noRd
 prepare_basis_facet <- function(object, variables, labeller = NULL) {
-  if (is.null(labeller)) labeller <- prefix_label_both
+  if (is.null(labeller)) {
+    labeller <- if (length(variables) > 2L) smooth_slice_label_both else prefix_label_both
+    if (length(variables) == 4L && is.numeric(object[[variables[3L]]])) {
+      labeller <- numeric_slice_rows(labeller)
+    }
+  }
   if (length(variables) == 3L) {
     return(facet_wrap(vars(.data[[variables[3L]]]), labeller = labeller))
   }

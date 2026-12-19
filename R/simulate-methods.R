@@ -21,8 +21,9 @@
 #'   the model will be used for `newdata`, if available in `object`.
 #' @param weights numeric; response sampling weights. An explicit vector
 #'   overrides the fitting weights; a single value applies to every observation.
-#'   With `data = NULL`, the default is the fitted prior weights, except
-#'   factor-valued binomial responses retain one Bernoulli trial per observation.
+#'   With `data = NULL`, the default is the fitted prior weights. For binomial
+#'   responses, paired success and failure counts give the total trials per row
+#'   and factors give one trial per row, regardless of replication weights.
 #'   Native [mgcv::gaulss()] ignores fitting weights in its likelihood, so its default
 #'   response weights are ones; explicit sampling weights still override this.
 #'   With prediction data, the default is a vector of ones. For ordinary Gaussian
@@ -180,19 +181,10 @@
   data <- layout$data
   if (!length(weights)) weights <- 1
 
-  # some families need link scale predictions
-  # this duplicates code from fitted_values, and is perhaps overkill, but I'll
-  # leave it in case I need something more complex for other families I haven't
-  # looked at yet
+  # Ordinal generators use the latent predictor and ziP() uses log intensity.
   fam_type <- family_type(object)
-  fam <- case_when(
-    grepl(
-      "^ordered_categorical",
-      fam_type, ignore.case = TRUE
-    ) == TRUE ~ "ocat",
-    .default = "default"
-  )
-  prediction_type <- if (identical(fam, "default")) "response" else "link"
+  latent <- grepl("^ordered_categorical|^zero_inflated_poisson", fam_type)
+  prediction_type <- if (latent) "link" else "response"
   mu <- if (training) {
     predict_model(object, type = prediction_type, ...)
   } else {
@@ -203,7 +195,7 @@
     correction <- fitting_link_correction(object)
     if (any(correction != 0, na.rm = TRUE)) {
       eta <- predict_model(object, type = "link", ...) + correction
-      mu <- if (identical(fam, "ocat")) eta else
+      mu <- if (latent) eta else
         family_prediction_parameters(family(object), eta)
     }
   }

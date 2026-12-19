@@ -468,10 +468,8 @@ diagnostic_posterior_sampler.glmmTMB <- function(model, n, seed = NULL,
     if (is.null(X) || !ncol(X)) X <- native[[paste0(x, "S")]]
     Z <- native[[z]]
     out <- rep_len(native[[offset]] %||% 0, nrow(model$frame))
-    fi <- which(names(p) == fixed)
-    ri <- which(names(p) == random)
-    if (length(fi)) out <- out + as.numeric(X %*% draw[fi])
-    if (length(ri)) out <- out + as.numeric(Z %*% draw[ri])
+    if (length(draw[[fixed]])) out <- out + as.numeric(X %*% draw[[fixed]])
+    if (length(draw[[random]])) out <- out + as.numeric(Z %*% draw[[random]])
     out
   }
   y <- stats::model.response(model$frame)
@@ -487,12 +485,15 @@ diagnostic_posterior_sampler.glmmTMB <- function(model, n, seed = NULL,
         response <- response / (trials + as.numeric(trials == 0))
       return(diagnostic_response_table(response, i, rows = rows))
     }
+    # parfull contains only free entries. Let TMB expand fixed and shared
+    # coefficients in the fitted order before applying the design matrices.
+    draw <- model$obj$env$parList(par = draw)
     mu <- fam$linkinv(component(draw, "beta", "b", "X", "Z", "offset"))
     eta_disp <- component(draw, "betadisp", "bdisp", "Xdisp", "Zdisp", "dispoffset")
     # glmmTMB >= 1.1.15 models log residual SD for Gaussian responses.
     # Its Gamma dispersion predictions are 1/sqrt(shape).
     phi <- exp(eta_disp * if (fam$family == "Gamma") -0.5 else 1)
-    zprob <- if (any(names(p) == "betazi") || any(names(p) == "bzi"))
+    zprob <- if (length(draw$betazi) || length(draw$bzi))
       stats::plogis(component(draw, "betazi", "bzi", "Xzi", "Zzi", "zioffset")) else 0
     distribution <- glmmtmb_response_distribution(fam$family, mu, phi,
       trials = trials, power = power, zprob = zprob)
@@ -663,6 +664,7 @@ diagnostic_posterior_sampler.gamm4 <- function(model, n, seed = NULL,
   conditioning <- match.arg(conditioning, c("conditional", "marginal"))
   mer <- model$mer
   beta <- lme4::fixef(mer)
+  scale <- stats::sigma(mer)^2
   rows <- which(!is.na(model_row_map(model$gam)))
   if (conditioning == "marginal") {
     draws <- diagnostic_gaussian_draws(n, beta, as.matrix(stats::vcov(mer)))
@@ -674,10 +676,11 @@ diagnostic_posterior_sampler.gamm4 <- function(model, n, seed = NULL,
     if (!is.function(rd)) stop("No gamm4 response sampler for family <", fam$family, ">.", call. = FALSE)
     wt <- list(...)$.response_weights %||% binomial_sampling_weights(mer,
       stats::weights(mer, type = "prior") %||% rep(1, nrow(X)))
-    scale <- if (fam$family == "gaussian") stats::sigma(mer)^2 else 1
+    # Lambda is relative to the residual SD for linear mixed models only.
+    re_sd <- if (inherits(mer, "lmerMod")) sqrt(scale) else 1
     return(function(i) {
       eta <- as.numeric(X %*% draws[i, ]) + offset +
-        as.numeric(ZL %*% stats::rnorm(ncol(ZL), sd = sqrt(scale)))
+        as.numeric(ZL %*% stats::rnorm(ncol(ZL), sd = re_sd))
       diagnostic_response_table(rd(fam$linkinv(eta), wt, scale), i, rows = rows)
     })
   }
@@ -696,7 +699,6 @@ diagnostic_posterior_sampler.gamm4 <- function(model, n, seed = NULL,
   if (!is.function(rd)) stop("No gamm4 response sampler for family <", fam$family, ">.", call. = FALSE)
   wt <- list(...)$.response_weights %||% binomial_sampling_weights(mer,
     stats::weights(mer, type = "prior") %||% rep(1, nrow(X)))
-  scale <- if (fam$family == "gaussian") stats::sigma(mer)^2 else 1
   function(i) {
     mu <- fam$linkinv(as.numeric(X %*% draws[i, ]) + offset)
     diagnostic_response_table(rd(mu, wt, scale), i, rows = rows)
@@ -816,57 +818,12 @@ diagnostic_joint_parameter_draws <- function(p, n, sdr, report, label,
 }
 
 
-# With a matrix of means, diagnostic_gaussian_draws() uses random numbers for
-# all observations and draws of one response before moving to the next response.
-# Save the generator state for each response to reproduce that order while
-# generating one replicated data set at a time.
 diagnostic_mvn_posterior_sampler <- function(model, betas, rows) {
-  n_obs <- nrow(model$model)
-  n <- nrow(betas)
-  p <- n_eta(model)
-  covariance <- solve(crossprod(stats::family(model)$data$R))
-  root <- mgcv::mroot(covariance, rank = p)
-  states <- vector("list", p)
-  for (j in seq_len(p)) {
-    states[[j]] <- get(".Random.seed", envir = .GlobalEnv)
-    remaining <- as.double(n_obs) * n
-    while (remaining > 0) {
-      size <- min(remaining, 100000L)
-      stats::rnorm(size)
-      remaining <- remaining - size
-    }
-  }
-  function(i) {
-    fits <- fitted_samples(
-      model,
-      quantity = "expectation",
-      n_draws = 1L,
-      method = "user",
-      draws = betas[i, , drop = FALSE]
-    )
-    mu <- vapply(
-      paste0("response", seq_len(p)),
-      function(parameter) {
-        fits$.fitted[fits$.y == parameter]
-      },
-      numeric(n_obs)
-    )
-    z <- vapply(
-      seq_len(p),
-      function(j) {
-        withr::with_preserve_seed({
-          assign(".Random.seed", states[[j]], envir = .GlobalEnv)
-          value <- stats::rnorm(n_obs)
-          states[[j]] <<- get(".Random.seed", envir = .GlobalEnv)
-          value
-        })
-      },
-      numeric(n_obs)
-    )
-    diagnostic_response_table(z %*% t(root) + mu, i, rows = rows)
-  }
+  generate <- mvn_response_generator(lss_prediction_context(model), betas)
+  out <- function(i) diagnostic_response_table(generate(i), i, rows = rows)
+  attr(out, "sampling") <- attr(betas, "sampling")
+  out
 }
-
 
 #' @export
 #' @rdname posterior_samples

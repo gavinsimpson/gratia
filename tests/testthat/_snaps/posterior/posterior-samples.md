@@ -26,16 +26,16 @@
       # A tibble: 3,000 x 4
           .row .draw .parameter .response
          <int> <int> <chr>          <dbl>
-       1     1     1 response1       1.67
-       2     1     1 response2       7.61
-       3     2     1 response1       9.16
-       4     2     1 response2       7.17
-       5     3     1 response1       5.61
-       6     3     1 response2       8.56
-       7     4     1 response1       4.61
-       8     4     1 response2       2.65
-       9     5     1 response1       7.46
-      10     5     1 response2       3.31
+       1     1     1 response1       2.43
+       2     1     1 response2       9.16
+       3     2     1 response1       9.10
+       4     2     1 response2       8.03
+       5     3     1 response1       6.04
+       6     3     1 response2       8.18
+       7     4     1 response1       4.38
+       8     4     1 response2       3.02
+       9     5     1 response1       7.44
+      10     5     1 response2       2.94
       # i 2,990 more rows
 
 ---

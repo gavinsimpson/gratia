@@ -934,6 +934,13 @@ withr::with_seed(11011, {
   gamm4_na_data <- gamm4_data
   gamm4_na_data$x[c(8, 14)] <- NA_real_
 })
+delayedAssign("gamm4_gamma", withr::with_seed(42, {
+  d <- gamm4_data
+  mu <- exp(sin(4 * d$x) + rnorm(nlevels(d$group), sd = 0.3)[d$group])
+  d$y <- rgamma(nrow(d), shape = 16, scale = mu / 16)
+  gamm4::gamm4(y ~ s(x, k = 5), random = ~(1 | group),
+    data = d, family = Gamma("log"))
+}))
 delayedAssign("gamm4_poisson", withr::with_seed(11011,
   gamm4::gamm4(count ~ fac + z + s(x, k = 5) + offset(off),
     random = ~(1 | group), data = gamm4_data, family = poisson())))
@@ -1554,6 +1561,13 @@ scasm_integration_fixture <- function() {
 # Compact sampling references retain their fitted coefficient dimensions.
 delayedAssign("sampling_interface_model",
   gam(mpg ~ s(wt, k = 4), data = mtcars))
+sampling_prefit_model <- function(engine) {
+  shared_test_fixture(paste0("sampling-prefit-", engine), {
+    fit <- get(engine, asNamespace("mgcv"))
+    G <- fit(mpg ~ s(wt, k = 4), data = mtcars, fit = FALSE)
+    fit(G = G)
+  })
+}
 delayedAssign("sampling_linear_model",
   gam(mpg ~ wt, data = mtcars, method = "REML"))
 
@@ -1804,6 +1818,20 @@ glmmtmb_gaussian_fixture <- function() {
   })
 }
 
+glmmtmb_mapped_fixture <- function(fixed = c("dispersion", "slope")) {
+  fixed <- match.arg(fixed)
+  shared_test_fixture(paste("glmmtmb-mapped", fixed, sep = ":"), {
+    d <- log_lik_test_data()
+    if (fixed == "dispersion") {
+      glmmTMB::glmmTMB(y ~ 1, data = d, start = list(betadisp = log(.2)),
+        map = list(betadisp = factor(NA)))
+    } else {
+      glmmTMB::glmmTMB(y ~ x, data = d, start = list(beta = c(0, .4)),
+        map = list(beta = factor(c(1, NA))))
+    }
+  })
+}
+
 log_lik_test_data <- function() {
   withr::with_seed(278, {
     d <- data.frame(x = seq(-1, 1, length.out = 72),
@@ -1861,8 +1889,10 @@ intercept_test_model <- function(type = "gaulss") {
         data = tiny_eg1, family = gaulss(), method = "REML"),
       # The shared block adds an intercept to both predictors. mgcv drops
       # one redundant column; the scale predictor retains two contributions.
-      gaulss_shared = withCallingHandlers(
-        gam(list(y ~ x0, ~ s(x2, k = 5), 1 + 2 ~ s(x1, k = 5)),
+      gaulss_shared = , gaulss_shared_terms = withCallingHandlers(
+        gam(list(y ~ x0,
+          if (type == "gaulss_shared") ~ s(x2, k = 5) else ~ x3 + s(x2, k = 5),
+          1 + 2 ~ s(x1, k = 5)),
           data = tiny_eg1, family = gaulss(), method = "REML"),
         warning = function(w) {
           if (grepl("^dropping unidentifiable parametric terms", conditionMessage(w))) {
@@ -1948,3 +1978,45 @@ sdmtmb_utility_fixture <- function(smooth = TRUE) {
       control = sdmTMB::sdmTMBcontrol(backend = "rtmb"))
   })
 }
+
+bounded_rail_fit <- function() {
+  shared_test_fixture("bounded-rail", mgcv::gam(travel ~ s(Rail, bs = "re"),
+    data = nlme::Rail, min.sp = 5, method = "REML"))
+}
+
+# The first 12 rows cover every pair of factor levels. Each pair has its
+# own intercept or slope, with independent Gaussian observation errors.
+crossed_bam_fixture <- function(discrete, slope = FALSE) {
+  shared_test_fixture(paste("crossed-bam", discrete, slope), {
+    withr::with_seed(387, {
+      d <- expand.grid(a = factor(letters[1:3]), b = factor(LETTERS[1:4]),
+        replicate = 1:20)
+      effect <- as.numeric(d$a) * as.numeric(d$b)
+      if (slope) {
+        d$x <- runif(nrow(d), .1, 1)
+        d$y <- effect * d$x + rnorm(nrow(d))
+        mgcv::bam(y ~ s(x, a, b, bs = "re"), data = d, discrete = discrete)
+      } else {
+        d$y <- effect + rnorm(nrow(d))
+        mgcv::bam(y ~ s(a, b, bs = "re"), data = d, discrete = discrete)
+      }
+    })
+  })
+}
+
+interval_domain_fixture <- function(grouped = FALSE) {
+  shared_test_fixture(paste0("interval-domain-", grouped), {
+    d <- data.frame(y = c(1, 1, 1, 1, 15))
+    if (grouped) {
+      d <- data.frame(y = c(d$y, 1:5), id = rep(1:2, each = 5))
+      mgcv::gam(cbind(y, id) ~ factor(id), data = d,
+        family = mgcv::gfam(list(Gamma(), gaussian())))
+    } else mgcv::gam(y ~ 1, data = d, family = Gamma())
+  })
+}
+
+delayedAssign("small_slice_model", {
+  d <- su_eg1
+  d$x2 <- (1 + 3 * d$x2) / 10000
+  gam(y ~ te(x0, x1, x2, k = c(3, 3, 3)), data = d, method = "REML")
+})

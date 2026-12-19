@@ -87,3 +87,17 @@ test_that("parallel surface evaluation and bases agree with sequential results",
   expect_equal(smooth_estimates(m, n = 11, n_2d = 7), sm)
   expect_equal(basis(m, n = 11, n_2d = 7), bf)
 })
+
+test_that("tensor slices use the original coordinates in either measurement unit", {
+  original <- smooth_estimates(su_m_trivar_te, n_2d = 5, n_3d = 4)
+  m <- small_slice_model
+  s <- smooth_estimates(m, n_2d = 5, n_3d = 4)
+  expect_equal(nrow(unique(s[c("x0", "x1", "x2")])), 100L)
+  expect_equal(range(s$x2), range(m$model$x2))
+  expect_equal(s$x2, (1 + 3 * original$x2) / 10000, tolerance = 1e-14)
+  expect_equal(s$.estimate, unname(predict(m, newdata = s, type = "terms")[, 1]))
+  labels <- smooth_slice_labels(data.frame(x2 = unique(s$x2)))
+  expect_length(unique(labels$x2), 4L)
+  close <- smooth_slice_labels(data.frame(x2 = 1e12 + c(0, .001)))
+  expect_length(unique(close$x2), 2L)
+})

@@ -15,7 +15,7 @@ sampling_family_target <- function(model) {
     "The family MH backend requires 'll', or 'dev.resids' and 'linkinv' functions.",
     call. = FALSE)
   S <- sampling_target_penalty(model, "family")
-  model <- model_used_rows(model)
+  model <- ordinary_bam_design(model_used_rows(model))
   beta <- unname(stats::coef(model))
   phi <- model$sig2
   if (length(phi) != 1L || !is.finite(phi) || phi <= 0) stop(

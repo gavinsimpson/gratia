@@ -190,7 +190,8 @@
 #' @rdname family_type
 family_type.family <- function(object, ...) {
   fn <- family_name(object)
-  fn <- tolower(gsub("\\([[:alnum:]\\.,=]+\\)", "", fn))
+  # Fitted parameters may include signed exponents, e.g. a large NB size.
+  fn <- tolower(gsub("\\([[:alnum:]\\.,=+-]+\\)", "", fn))
   fn <- gsub("\\s", "_", fn)
   fn <- gsub("\\.", "_", fn)
   fn

@@ -280,7 +280,7 @@
   parametric <- list()
   group_columns <- integer()
   if (isTRUE(group_means)) {
-    parametric <- difference_parametric_columns(model)
+    parametric <- parametric_design_columns(model, suffix = FALSE)$terms
     group_columns <- difference_group_columns(model, by_var, parametric,
       comparison$predictor_columns)
   }
@@ -381,27 +381,6 @@ difference_pair_columns <- function(pairs, smooth_columns, group_columns = integ
     columns <- unlist(smooth_columns[take], use.names = FALSE)
     sort(unique(c(columns, group_columns)))
   })
-}
-
-# Assignments use positions in each parametric formula block. The starts and
-# any dropped columns refer to the design before fitting.
-difference_parametric_columns <- function(model) {
-  multiple <- is.list(model$pterms)
-  pterms <- if (multiple) model$pterms else list(model$pterms)
-  assignments <- if (multiple) model$assign else list(model$assign)
-  starts <- if (multiple) attr(model$nsdf, "pstart") else 1L
-  dropped <- attr(model$nsdf, "drop.ind")
-  kept <- setdiff(seq_len(length(coef(model)) + length(dropped)), dropped)
-  blocks <- lapply(seq_along(pterms), function(i) {
-    labels <- attr(pterms[[i]], "term.labels")
-    columns <- lapply(seq_along(labels), function(j) {
-      original <- which(assignments[[i]] == j) + starts[[i]] - 1L
-      fitted <- match(original, kept, nomatch = 0L)
-      fitted[fitted > 0L]
-    })
-    setNames(columns, labels)
-  })
-  unlist(blocks, recursive = FALSE)
 }
 
 difference_group_columns <- function(model, by_var, parametric, predictor_columns) {

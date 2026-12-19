@@ -123,3 +123,20 @@ test_that("fitted censored GAMs use estimated theta and preserve the seed", {
     expect_equal(pit, expected)
   }
 })
+
+test_that("QQ references distinguish censored observations from exact responses", {
+  for (name in test_cases_for_cran(c("cnorm", "clog", "cpois"), "cnorm")) {
+    m <- smoothing_family_fixture(name)$model
+    exact <- smoothing_family_fixture(name, censored = FALSE)$model
+    expect_identical(diagnostic_type(exact), "deviance")
+    expect_s3_class(qq_plot(exact, method = "simulate", n_simulate = 3), "ggplot")
+    q <- sort(quantile_residuals(m, type = "quantile", seed = 12))
+    expect_equal(qq_plot(m, seed = 12)$data$residuals, q, ignore_attr = TRUE)
+    expect_equal(worm_plot(m, seed = 12)$data,
+      worm_plot(m, type = "quantile", seed = 12)$data)
+    expect_identical(diagnostic_data(m, seed = 12)$type, "quantile")
+    expect_error(qq_plot(m, method = "simulate"), "rule for censoring")
+    expect_error(qq_plot(m, type = "deviance"), "rule for censoring")
+    expect_error(appraise(m, type = "deviance", scalable = TRUE), "rule for censoring")
+  }
+})
