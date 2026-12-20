@@ -72,9 +72,27 @@
 #' the family or drawing random numbers in the factory itself.
 #'
 #' Adding this function does not extend a family's supported fitting methods.
-#' Posterior predictive sampling still uses the fitting package's parameter and
-#' response sampling methods. The likelihood hook also operates at supplied
-#' coefficient draws.
+#'
+#' @section Predictions for grouped responses:
+#' A family whose response spans several data rows can also supply a
+#' `gratia_grouped` function. It receives the fitted `object`, prediction
+#' `data` (`NULL` for the fitting rows), row identifiers `group` and
+#' `category`, and `totals` in order of first appearance of the groups.
+#' The family checks group completeness and prepares the prediction design
+#' once, including offsets. Return a list containing the following fields.
+#'
+#' * `predict(beta, quantity = "parameters", Vb = NULL)` returns a list.
+#'   Supply one fitted value per row in `fit` and its name in `parameter`.
+#'   For `quantity = "expectation"` return response means. If the coefficient
+#'   covariance `Vb` is supplied, return standard errors in `se.fit`.
+#' * `draw(beta)` generates one joint response per group, returning one
+#'   numeric value per data row in input order. Both functions take a single
+#'   coefficient vector in model order.
+#' * `discrete` indicates whether responses are discrete for predictive checks.
+#'
+#' For example, a family for counts with a fixed total can return a category
+#' probability by default and the expected count when totals are available.
+#' See [fitted_values()], [posterior_samples()] and [appraise()].
 #'
 #' @name family_diagnostics
 #' @seealso [diagnostic_support], [quantile_residuals()], [appraise()]

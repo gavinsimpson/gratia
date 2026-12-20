@@ -2046,3 +2046,76 @@ delayedAssign("small_slice_model", {
   d$x2 <- (1 + 3 * d$x2) / 10000
   gam(y ~ te(x0, x1, x2, k = c(3, 3, 3)), data = d, method = "REML")
 })
+
+# A two-category family with one joint residual per pair and a separate
+# diagnostic residual per row. Reuse an existing model for its design and Vp.
+grouped_response_fixture <- function() {
+  shared_test_fixture("grouped-response", {
+    m <- m_tiny_eg1
+    m$y <- m$model$y <- seq_along(m$y) %% 4
+    m$family$family <- "grouped_test"
+    m$family$gratia_grouped <- function(object, data, group, category, totals) {
+      if (is.null(data)) {
+        X <- predict(object, type = "lpmatrix")
+        id <- rep(seq_len(nrow(X) / 2), each = 2L)
+        if (is.null(totals)) totals <- drop(rowsum(object$y, id))
+      } else {
+        if (is.null(group) || is.null(category))
+          stop("Supply group and category with new data.")
+        X <- predict(object, data, type = "lpmatrix")
+        id <- match(group, unique(group))
+        if (length(id) != nrow(X) || any(table(id, category) != 1L))
+          stop("Supply complete groups.")
+      }
+      if (!is.null(totals) && length(totals) != max(id))
+        stop("Supply one total per group.")
+      size <- function() {
+        if (is.null(totals)) stop("Supply totals for new data.")
+        totals[id]
+      }
+      prob <- function(beta) {
+        eta <- drop(X %*% beta)
+        z <- exp(eta - ave(eta, id, FUN = max))
+        z / drop(rowsum(z, id))[id]
+      }
+      list(discrete = TRUE,
+        predict = function(beta, quantity = "parameters", Vb = NULL) {
+          p <- prob(beta)
+          expectation <- identical(quantity, "expectation")
+          fit <- if (expectation) size() * p else p
+          se <- NULL
+          if (!is.null(Vb)) {
+            D <- fit * (X - rowsum(p * X, id)[id, , drop = FALSE])
+            se <- sqrt(pmax(0, rowSums((D %*% Vb) * D)))
+          }
+          list(fit = fit, se.fit = se,
+            parameter = if (expectation) "expectation" else "probability")
+        },
+        draw = function(beta) {
+          p <- prob(beta)
+          y <- size()
+          for (i in seq_along(totals)) {
+            j <- id == i
+            y[j] <- rmultinom(1L, totals[i], p[j])
+          }
+          y
+        })
+    }
+    context <- m$family$gratia_grouped(m, NULL, NULL, NULL, NULL)
+    b <- coef(m)
+    mu <- context$predict(b, "expectation")$fit
+    m$family$gratia_diagnostics <- function(mu, wt, scale, y, eta) {
+      expected <- context$predict(b, "expectation")$fit
+      list(mean = expected, variance = expected * (1 - context$predict(b)$fit),
+        independent = FALSE, joint_available = TRUE, continuous = FALSE,
+        rd = function() context$draw(b),
+        diagnostic_residuals = function(y, type) y - expected)
+    }
+    m$family$residuals <- function(object, type = "deviance", ...) {
+      r <- object$y - mu
+      if (type == "deviance") sqrt(rowSums(matrix(r^2, ncol = 2, byrow = TRUE))) else r
+    }
+    class(m$family) <- c("general.family", "extended.family", "family")
+    m
+  })
+}

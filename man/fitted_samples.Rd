@@ -39,7 +39,10 @@ fitted_samples(model, ...)
   marginalise = NULL,
   integration = c("quadrature", "monte_carlo"),
   n_quad = 40L,
-  n_integrate = 5000L
+  n_integrate = 5000L,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 \method{fitted_samples}{scam}(
@@ -194,6 +197,14 @@ their metadata records zero quadrature points and zero integration error.}
 \item{n_integrate}{Number of Monte Carlo integration draws, at least two.
 These are shared across rows and posterior coefficient draws. This count
 is separate from \code{n_draws}. Ignored for quadrature.}
+
+\item{group, category}{Vectors identifying the group and category of each
+row when predicting a joint response at new \code{data}. Include each category
+once per group. Omit these arguments for the fitting data.}
+
+\item{totals}{For multinomial counts at new \code{data}, one total per group in
+the order of first appearance in \code{group}. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.}
 }
 \value{
 A tibble (data frame) in long format, with columns:
@@ -211,6 +222,12 @@ Distribution parameters or expected responses drawn from the posterior
 distribution of a fitted model.
 }
 \details{
+For multinomial counts with one row per category, \code{quantity = "parameters"}
+returns category probabilities that sum to one per group in each draw.
+Use \code{quantity = "expectation"} for expected counts conditional on each
+group's total. Supply \code{group} and \code{category} for response-scale predictions
+at new \code{data}. Link-scale predictions use the individual rows.
+
 With \code{marginalise}, fitted samples contain posterior draws of the integrated
 mean, rather than the variation among new groups. Selected fitted effects
 are removed before integration. \code{exclude} cannot name a selected term and

@@ -60,7 +60,10 @@ posterior_samples(model, ...)
   dense_limit = 5e+06,
   weights = NULL,
   family_index = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 \method{posterior_samples}{scam}(
@@ -204,6 +207,14 @@ Fitted predictions integrate response means over new zero-mean Gaussian
 effects. Response samplers draw new effects before sampling responses.
 Smoothing parameters and dispersion remain fixed. Only ordinary \code{\link[mgcv:gam]{mgcv::gam()}}
 and \code{\link[mgcv:bam]{mgcv::bam()}} fits with a scalar response mean are supported.}
+
+\item{group, category}{Vectors identifying the group and category of each
+row when predicting a joint response at new \code{data}. Include each category
+once per group. Omit these arguments for the fitting data.}
+
+\item{totals}{For multinomial counts at new \code{data}, one total per group in
+the order of first appearance in \code{group}. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.}
 }
 \value{
 A tibble (data frame) in long format, with columns:
@@ -233,6 +244,13 @@ any \code{subset}. With explicit \code{data}, \code{.row} indexes that data, mis
 responses do not prevent prediction, and missing required predictors give
 \code{NA} draws. An explicit prediction \code{na.action} in \code{...} is honoured without
 renumbering retained rows. Restoration does not consume random numbers.
+
+Supported families with one response spread across several rows draw all
+categories of each group jointly at each coefficient draw. Multinomial
+counts sum to the observed sample total at the fitting data and the supplied
+total at new data. These draws condition on the effects represented by the
+coefficients. They require complete groups and do not support \code{weights},
+\code{terms}, \code{exclude} or \code{marginalise}.
 
 For Gaussian identity-link \code{bam} and \code{scam} fits, first-order autoregressive (AR1) errors
 make consecutive responses correlated. Responses are drawn together to retain

@@ -24,7 +24,10 @@
   newdata = NULL,
   family_index = NULL,
   envir = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 \method{simulate}{gamm}(
@@ -105,6 +108,14 @@ Fitted predictions integrate response means over new zero-mean Gaussian
 effects. Response samplers draw new effects before sampling responses.
 Smoothing parameters and dispersion remain fixed. Only ordinary \code{\link[mgcv:gam]{mgcv::gam()}}
 and \code{\link[mgcv:bam]{mgcv::bam()}} fits with a scalar response mean are supported.}
+
+\item{group, category}{Vectors identifying the group and category of each
+row when predicting a joint response at new \code{data}. Include each category
+once per group. Omit these arguments for the fitting data.}
+
+\item{totals}{For multinomial counts at new \code{data}, one total per group in
+the order of first appearance in \code{group}. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.}
 }
 \value{
 (Currently) A data frame with \code{nsim} columns.
@@ -118,6 +129,13 @@ See \link{diagnostic_support}.
 For \code{simulate.gam()} to function, the \code{family} component of the fitted
 model must contain, or be updatable to contain, the required random
 number generator. See \code{\link[mgcv:fix.family.rd]{mgcv::fix.family.rd()}}.
+
+When several rows describe one response, supported families simulate all
+categories of each group jointly and return them in the input row order.
+For multinomial counts, the fitted coefficients and each sample total stay
+fixed. Supply \code{group}, \code{category} and \code{totals} with new \code{data}. Case weights
+do not set the totals. These draws require complete groups and do not
+support \code{weights}, \code{terms}, \code{exclude} or \code{marginalise}.
 
 With \code{marginalise}, each replicate draws new coefficients for selected
 \code{re} and \code{fs} terms before drawing responses. Other coefficients and all

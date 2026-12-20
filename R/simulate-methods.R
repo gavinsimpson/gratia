@@ -44,11 +44,18 @@
 #' @param envir environment or `NULL`; functions and constants needed to
 #'   evaluate model expressions in prediction data. With `NULL`, use the
 #'   model's formula environment. Supply raw covariates in `data`.
-#' @inheritParams posterior_samples marginalise
+#' @inheritParams posterior_samples marginalise group category totals
 #' @param family_index numeric; for grouped-family models, one integer family
 #'   index per requested prediction row. See Details.
 #'
 #' @details
+#' When several rows describe one response, supported families simulate all
+#' categories of each group jointly and return them in the input row order.
+#' For multinomial counts, the fitted coefficients and each sample total stay
+#' fixed. Supply `group`, `category` and `totals` with new `data`. Case weights
+#' do not set the totals. These draws require complete groups and do not
+#' support `weights`, `terms`, `exclude` or `marginalise`.
+#'
 #' With `marginalise`, each replicate draws new coefficients for selected
 #' `re` and `fs` terms before drawing responses. Other coefficients and all
 #' variance parameters stay fixed. Supply grouping columns for new data;
@@ -111,7 +118,8 @@
 #' head(sims)
 `simulate.gam` <- function(object, nsim = 1, seed = NULL, data = newdata,
                            weights = NULL, ..., newdata = NULL,
-                           family_index = NULL, envir = NULL, marginalise = NULL) {
+                           family_index = NULL, envir = NULL, marginalise = NULL,
+                           group = NULL, category = NULL, totals = NULL) {
   nsim <- sampling_count(nsim, "nsim")
   object <- with_model_envir(object, envir)
   training <- is.null(data)
@@ -133,6 +141,20 @@
   } else {
     if (!had_seed) runif(1)
     RNGstate <- get(".Random.seed", envir = .GlobalEnv)
+  }
+  joint <- grouped_prediction_context(object, data, group, category, totals,
+    marginalise = marginalise, ...)
+  if (!is.null(joint)) {
+    if (!is.null(newdata)) newdata_deprecated()
+    check_grouped_sampling(weights, family_index)
+    beta <- stats::coef(object)
+    sims <- replicate(nsim, joint$draw(beta), simplify = FALSE)
+    names(sims) <- paste0("sim_", seq_len(nsim))
+    sims <- as.data.frame(sims)
+    attr(sims, "row_ids") <- joint$rows
+    attr(sims, "seed") <- RNGstate
+    class(sims) <- c("simulate_gratia", class(sims))
+    return(sims)
   }
   if (!is.null(marginalise)) {
     if (!is.null(family_index)) stop("'family_index' is unsupported with marginalisation.", call. = FALSE)

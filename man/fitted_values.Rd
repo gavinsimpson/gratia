@@ -28,7 +28,10 @@ fitted_values(object, ...)
   marginalise = NULL,
   integration = c("quadrature", "monte_carlo"),
   n_quad = 40L,
-  n_integrate = 5000L
+  n_integrate = 5000L,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 \method{fitted_values}{gamm}(object, ...)
@@ -119,6 +122,14 @@ their metadata records zero quadrature points and zero integration error.}
 \item{n_integrate}{Number of Monte Carlo integration draws, at least two.
 These are shared across rows and posterior coefficient draws. This count
 is separate from \code{n_draws}. Ignored for quadrature.}
+
+\item{group, category}{Vectors identifying the group and category of each
+row when predicting a joint response at new \code{data}. Include each category
+once per group. Omit these arguments for the fitting data.}
+
+\item{totals}{For multinomial counts at new \code{data}, one total per group in
+the order of first appearance in \code{group}. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.}
 }
 \value{
 A tibble (data frame) whose first \emph{m} columns contain either the data
@@ -145,6 +156,18 @@ is the predicted probability for a single category of the response.
 Generate fitted values from a estimated GAM
 }
 \details{
+For grouped counts in long format, \code{quantity = "parameters"} returns
+a probability per row. Use \code{quantity = "expectation"} for expected counts
+conditional on each group's total. With \code{data = NULL} the family uses the
+fitted groups, totals and offsets. For new data supply all categories,
+including any with zero counts, and identify each row with \code{group} and
+\code{category}. Supply \code{totals} for expected counts. These response predictions
+use delta-method standard errors and pointwise normal intervals on the
+response scale. The intervals can extend beyond the possible range.
+Additional prediction arguments in \code{...} are unsupported for these
+predictions. For individual linear predictors use \code{scale = "link"} and
+omit \code{group}, \code{category} and \code{totals}.
+
 With \code{marginalise}, predictions are response means averaged over the selected
 random-effect distributions, using the methods described in \code{\link[=fitted_samples]{fitted_samples()}}.
 The point estimate uses fitted coefficients; pointwise intervals use the
@@ -168,7 +191,7 @@ of category membership; multivariate models return a mean per response.
 \code{.parameter}. Global parameters are described but held fixed when calculating
 coefficient uncertainty. Coupled expectations use the full coefficient
 covariance and a delta-method Jacobian. Their intervals are pointwise.
-Ordinal and multinomial probability intervals use a normal approximation to
+For \code{\link[mgcv:ocat]{mgcv::ocat()}} and \code{\link[mgcv:multinom]{mgcv::multinom()}}, probability intervals use a normal approximation to
 log odds, transformed back to probabilities. Log odds and their uncertainty
 are computed before rounding probabilities, so valid probabilities rounded
 to zero or one retain defined intervals.
@@ -191,7 +214,8 @@ simultaneous intervals warn when stored bootstrap draws are left unused.
 The \code{interval_info} attribute records the method and correction.
 
 Formula offsets are included in predictions. Offsets supplied only through
-the fitting function's \code{offset} argument are omitted, including when
+the fitting function's \code{offset} argument are omitted for ordinary
+row-by-row predictions, including when
 \code{data = NULL}: this function evaluates explicit prediction rows internally.
 In contrast, \code{\link[=fitted_samples]{fitted_samples()}} retains fitting-argument offsets when its
 \code{data} argument is \code{NULL}. Put offsets in the formula to evaluate them at

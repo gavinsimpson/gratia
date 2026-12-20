@@ -35,6 +35,18 @@
 #'   intervals are available for smooth components through [smooth_estimates()].
 #'
 #' @details
+#' For grouped counts in long format, `quantity = "parameters"` returns
+#' a probability per row. Use `quantity = "expectation"` for expected counts
+#' conditional on each group's total. With `data = NULL` the family uses the
+#' fitted groups, totals and offsets. For new data supply all categories,
+#' including any with zero counts, and identify each row with `group` and
+#' `category`. Supply `totals` for expected counts. These response predictions
+#' use delta-method standard errors and pointwise normal intervals on the
+#' response scale. The intervals can extend beyond the possible range.
+#' Additional prediction arguments in `...` are unsupported for these
+#' predictions. For individual linear predictors use `scale = "link"` and
+#' omit `group`, `category` and `totals`.
+#'
 #' With `marginalise`, predictions are response means averaged over the selected
 #' random-effect distributions, using the methods described in [fitted_samples()].
 #' The point estimate uses fitted coefficients; pointwise intervals use the
@@ -58,7 +70,7 @@
 #' `.parameter`. Global parameters are described but held fixed when calculating
 #' coefficient uncertainty. Coupled expectations use the full coefficient
 #' covariance and a delta-method Jacobian. Their intervals are pointwise.
-#' Ordinal and multinomial probability intervals use a normal approximation to
+#' For [mgcv::ocat()] and [mgcv::multinom()], probability intervals use a normal approximation to
 #' log odds, transformed back to probabilities. Log odds and their uncertainty
 #' are computed before rounding probabilities, so valid probabilities rounded
 #' to zero or one retain defined intervals.
@@ -81,7 +93,8 @@
 #' The `interval_info` attribute records the method and correction.
 #'
 #' Formula offsets are included in predictions. Offsets supplied only through
-#' the fitting function's `offset` argument are omitted, including when
+#' the fitting function's `offset` argument are omitted for ordinary
+#' row-by-row predictions, including when
 #' `data = NULL`: this function evaluates explicit prediction rows internally.
 #' In contrast, [fitted_samples()] retains fitting-argument offsets when its
 #' `data` argument is `NULL`. Put offsets in the formula to evaluate them at
@@ -212,20 +225,26 @@
                                 quantity = c("parameters", "expectation"),
                                 family_index = NULL, marginalise = NULL,
                                 integration = c("quadrature", "monte_carlo"),
-                                n_quad = 40L, n_integrate = 5000L) {
+                                n_quad = 40L, n_integrate = 5000L,
+                                group = NULL, category = NULL, totals = NULL) {
   check_interval_level(ci_level, "ci_level", ...names())
   interval <- match.arg(interval)
   object <- with_model_envir(object, envir)
   choice <- prediction_choice(quantity[1L], scale[1L])
   quantity <- choice$quantity
   scale <- choice$scale
+  joint <- grouped_prediction_context(object, data, group, category, totals,
+    scale = scale, marginalise = marginalise, ...)
+  if (!is.null(joint) && interval == "simultaneous") {
+    stop("Simultaneous intervals are not supported for grouped responses.", call. = FALSE)
+  }
   if (!is.null(marginalise)) {
     if (!is.null(family_index)) stop("'family_index' is unsupported with marginalisation.", call. = FALSE)
     return(marginal_fitted_values(object, data, marginalise, quantity, scale,
       ci_level, interval, interval_method, unconditional, seed, integration,
       n_quad, n_integrate, ...))
   }
-  spec <- distribution_spec(object)
+  spec <- if (is.null(joint)) distribution_spec(object)
 
   grouped <- is_gfam_family(stats::family(object))
   if (!grouped && !is.null(family_index)) stop("'family_index' is only supported for grouped-family models.", call. = FALSE)
@@ -233,14 +252,29 @@
     na.action = list(...)$na.action %||% stats::na.pass) else NULL
   layout <- if (grouped) group_context$layout else
     prediction_layout(object, data, na.action = list(...)$na.action %||% stats::na.pass)
+  if (!is.null(joint) && !layout$training &&
+      length(layout$input_rows) != layout$n_input) {
+    stop("Grouped responses require complete prediction rows.", call. = FALSE)
+  }
   inform_unobserved_factor_combinations(object, layout)
   object <- model_used_rows(object)
   data <- as_tibble(layout$data)
 
   resolved_method <- scasm_interval_method(object, interval_method, interval,
-    supported = distribution_bootstrap_supported(spec, quantity))
+    supported = is.null(joint) && distribution_bootstrap_supported(spec, quantity))
   # compute fitted values
-  if (identical(interval, "simultaneous")) {
+  if (!is.null(joint)) {
+    prediction <- joint$predict(stats::coef(object), quantity = quantity,
+      Vb = get_vcov(object, unconditional = unconditional))
+    spec <- grouped_response_spec(object, prediction$parameter)
+    prediction$fit <- as.numeric(prediction$fit)
+    prediction$se.fit <- as.numeric(prediction$se.fit)
+    half_width <- coverage_normal(ci_level) * prediction$se.fit
+    fit <- dplyr::bind_cols(tibble::tibble(.row = seq_len(nrow(data))), data,
+      tibble::tibble(.parameter = prediction$parameter, .fitted = prediction$fit,
+        .se = prediction$se.fit, .lower_ci = prediction$fit - half_width,
+        .upper_ci = prediction$fit + half_width))
+  } else if (identical(interval, "simultaneous")) {
     fit <- fit_vals_simultaneous(object,
       data = data, ci_level = ci_level, scale = scale,
       n_sim = n_sim, n_cores = n_cores, seed = seed,
@@ -304,7 +338,8 @@
   attr(fit, "interval_info") <- scasm_interval_info(object, resolved_method,
     interval, ci_level)
   attach_prediction_spec(fit, spec, quantity, scale,
-    se_scale = if (quantity == "expectation" || (spec$categorical && scale == "response"))
+    se_scale = if (!is.null(joint) || quantity == "expectation" ||
+      (spec$categorical && scale == "response"))
       "response" else "link")
 }
 

@@ -144,6 +144,16 @@ diagnostic_posterior_sampler.gam <- function(
     post_draws,
     c(list(model = model, n_draws = n, seed = coefficient_seed), args)
   )
+  if (!is.null(fam$gratia_grouped)) {
+    check_grouped_sampling(dots$weights, dots$family_index)
+    extra <- setdiff(names(dots), c(sampling_names, "frequentist", "weights",
+      "family_index"))
+    if (length(extra)) {
+      stop("Argument '", extra[1L], "' is unsupported for posterior checks ",
+        "of grouped responses at the fitting observations.", call. = FALSE)
+    }
+    return(grouped_draw_sampler(grouped_response_context(model), betas, rows))
+  }
   if (is_lss_family(fam)) {
     context <- lss_prediction_context(model)
     sampler <- lss_response_sampler(context, betas, dots$weights)
@@ -408,6 +418,9 @@ diagnostic_posterior_observed.gam <- function(model, conditioning = NULL, ...) {
     family_type, character(1)) else ft
   discrete <- types %in% c("poisson", "negative_binomial", "binomial", "multinom") |
     grepl("^ordered_categorical|^zero_inflated_poisson", types)
+  if (!is.null(fam$gratia_grouped)) {
+    discrete <- isTRUE(grouped_response_context(model)$discrete)
+  }
   attr(out, "discrete") <- setNames(rep_len(discrete, if (grouped) length(types) else
     length(unique(out$.parameter))), if (grouped)
     paste0("component", seq_along(types)) else unique(out$.parameter))
