@@ -92,8 +92,9 @@ fitting call only when needed and verifying them in the same way.}
 \code{"response"}, \code{"pit"}, \code{"quantile"}, \code{"dharma"}, or \code{"surrogate"} (for
 \code{\link[mgcv:ocat]{mgcv::ocat()}} or \code{\link[mgcv:multinom]{mgcv::multinom()}} GAMs). Grouped models automatically use
 quantile residuals when all active components are supported, otherwise all
-use deviance residuals with a message. Ordinary models retain deviance
-residuals by default. See \code{\link[=appraise]{appraise()}} for distributional support.}
+use deviance residuals with a message. Ordinary models default to deviance
+residuals, except that censored GAMs without a rule for censoring new
+responses use quantile residuals. See \code{\link[=appraise]{appraise()}} for distributional support.}
 
 \item{smooth}{logical or \code{NULL}; add a descriptive penalised smooth of the
 mean residual to numeric panels. The default, \code{NULL}, fits a trend only

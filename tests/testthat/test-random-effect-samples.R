@@ -11,16 +11,29 @@ reference_random_effect_draws <- function(B, group, covariance, n) {
 }
 
 test_that("seeded intercept and factor smooth draws follow the original group order", {
+  withr::local_preserve_seed()
   nd <- data.frame(x = c(.1, .2, .4, .6, .9), g = c("z", "a", "z", "b", "a"))
   for (fs in c(FALSE, TRUE)) {
     m <- random_effect_fixture(stats::gaussian(), fs = fs)
     def <- random_effect_setup(m)$terms[[1L]]
     block <- random_effect_block(def, nd)
     for (n in c(1L, 7L)) {
-      expected <- withr::with_seed(73, reference_random_effect_draws(
+      set.seed(73)
+      expected <- as.vector(reference_random_effect_draws(
         block$B, nd$g, def$covariance, n))
-      draws <- random_effect_samples(m, data = nd, n_draws = n, seed = 73)
-      expect_identical(draws$.value, as.vector(expected))
+      after <- .Random.seed
+      set.seed(73)
+      draws <- random_effect_samples(m, data = nd, n_draws = n)
+      expect_identical(.Random.seed, after)
+      if (fs) {
+        # tcrossprod() and the reference matrix product can round differently.
+        expect_equal(draws$.value, expected, tolerance = 1e-13)
+      } else {
+        expect_identical(draws$.value, expected)
+      }
+      seeded <- random_effect_samples(m, data = nd, n_draws = n, seed = 73)
+      expect_identical(seeded$.value, draws$.value)
+      expect_identical(.Random.seed, after)
     }
   }
 })
