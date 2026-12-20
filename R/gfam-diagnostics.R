@@ -199,7 +199,7 @@ diagnostic_type <- function(model, type = NULL, allow_pit = TRUE) {
     if (is_multinom_diagnostics(model) && is.null(default)) default <- model$type
     if (!is.null(default)) return(default)
     if (!is_gfam_family(family(model))) {
-      if (has_censored_observations(model)) return("quantile")
+      if (missing_censoring_rule(model)) return("quantile")
       return("deviance")
     }
     unsupported <- gfam_cdf_support(gfam_diagnostic_context(model))

@@ -76,19 +76,30 @@ diagnostic_reference_residuals.default <- function(model, y, type) {
     na_action = NULL, model = model)
 }
 
-# Exact observations from a censoring family still have the usual references.
-has_censored_observations <- function(model) {
+# Only censored observations require a rule for recording simulated responses.
+missing_censoring_rule <- function(model, distribution = response_distribution(model)) {
   y <- model$y
   if (is.null(attr(y, "censor")) &&
       !(is.matrix(y) && family_type(model) %in% c("cnorm", "clog", "cpois"))) {
     return(FALSE)
   }
   bounds <- censored_response_bounds(y)
-  any(bounds$lower != bounds$upper, na.rm = TRUE)
+  censored <- which(bounds$lower != bounds$upper)
+  if (!length(censored)) return(FALSE)
+
+  unavailable <- function(d) !is.function(d$observe) || identical(d$reference_available, FALSE)
+  if (!is_gfam_family(stats::family(model))) return(unavailable(distribution))
+
+  # A combined distribution can have an observation rule for just one family.
+  context <- gfam_diagnostic_context(model)
+  for (i in unique(context$index[censored])) {
+    if (unavailable(gfam_component_distribution(context, i))) return(TRUE)
+  }
+  FALSE
 }
 
-check_censored_reference <- function(model) {
-  if (has_censored_observations(model)) {
+check_censored_reference <- function(model, distribution = response_distribution(model)) {
+  if (missing_censoring_rule(model, distribution)) {
     stop("Reference responses require a rule for censoring new observations. ",
       "Use type = 'quantile' or 'pit' with method = NULL.", call. = FALSE)
   }
@@ -97,9 +108,9 @@ check_censored_reference <- function(model) {
 # Check which reference calculations the fitted distribution supports.
 # A missing CDF does not establish that its residuals follow a normal law.
 diagnostic_reference_method <- function(model, method = NULL) {
-  check_censored_reference(model)
   if (!is.null(method)) method <- match.arg(method, c("uniform", "simulate", "normal", "direct", "marginal"))
   distribution <- response_distribution(model)
+  check_censored_reference(model, distribution)
   if (!identical(method, "normal")) check_distribution_reference(distribution)
   joint <- isTRUE(distribution$joint_available) && is.function(distribution$rd)
   dependent <- !isTRUE(distribution$independent)

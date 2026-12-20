@@ -140,3 +140,49 @@ test_that("QQ references distinguish censored observations from exact responses"
     expect_error(appraise(m, type = "deviance", scalable = TRUE), "rule for censoring")
   }
 })
+
+test_that("simulated QQ references apply the fitted censoring rule once per draw", {
+  m <- smoothing_family_fixture("cnorm")$model
+  calls <- 0L
+  observe <- function(y) {
+    calls <<- calls + 1L
+    structure(pmax(y, 0), censor = ifelse(y < 0, -Inf, y))
+  }
+  m$family$gratia_diagnostics <- function(...) list(observe = observe)
+  expect_identical(diagnostic_type(m), "deviance")
+  qq <- qq_plot(m, method = "simulate", n_simulate = 3, seed = 12)
+  expect_identical(calls, 3L)
+  expect_equal(qq$data$residuals, sort(residuals(m, type = "deviance")),
+    ignore_attr = TRUE)
+  scalable <- scalable_qq_plot(m, method = "simulate", n_simulate = 3,
+    max_points = length(m$y), seed = 12)
+  expect_equal(scalable$data$theoretical, qq$data$theoretical)
+  expect_identical(calls, 6L)
+  expect_error(qq_plot(m, type = "quantile", method = "simulate"),
+    "fixed standard-normal reference")
+
+  m$family$gratia_diagnostics <- function(...) list(observe = observe,
+    reference_available = FALSE)
+  expect_identical(diagnostic_type(m), "quantile")
+  expect_error(worm_plot(m, method = "simulate"), "rule for censoring")
+  expect_identical(calls, 6L)
+})
+
+test_that("each censored component needs its own observation rule", {
+  m <- gfam_censored_models[["cnorm"]]
+  families <- m$family$getfl()
+  rows <- which(attr(families, "fi") == 1L)
+  censor <- m$y
+  censor[rows[1L]] <- Inf
+  attr(m$y, "censor") <- censor
+  families[[2L]]$gratia_diagnostics <- function(...) list(observe = identity)
+  m$family$getfl <- function() families
+  expect_error(qq_plot(m, type = "deviance", method = "simulate"),
+    "rule for censoring")
+
+  families[[1L]]$gratia_diagnostics <- function(...) list(
+    observe = function(y) structure(pmin(y, 1), censor = ifelse(y > 1, Inf, y)))
+  expect_identical(diagnostic_type(m), "quantile")
+  expect_s3_class(qq_plot(m, type = "deviance", method = "simulate",
+    n_simulate = 3, seed = 12), "ggplot")
+})

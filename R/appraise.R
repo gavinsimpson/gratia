@@ -54,10 +54,10 @@
 #'   are calculated separately for each utility. See [surrogate_residuals()].
 #'
 #'   With `type = NULL`, ordinary lm/glm/GAM fits use deviance residuals.
-#'   When a GAM contains censored observations, the default is randomised
-#'   quantile residuals using the fitted probabilities at the censoring bounds.
-#'   Use `method = NULL` because simulated deviance references would require
-#'   a rule for censoring new responses.
+#'   For censored observations, simulated deviance references require the
+#'   fitted family to supply a rule for censoring new responses. Without
+#'   this rule, leave `method = NULL` to use the default randomised quantile
+#'   residuals based on the fitted probabilities at the censoring bounds.
 #'   Models fitted with [mgcv::gfam()] use randomised quantile (Dunn--Smyth)
 #'   residuals when every active component supplies a supported CDF and
 #'   probability limits for discrete or censored observations. Otherwise, a
@@ -141,7 +141,8 @@
 #' @param type character or `NULL`; residual type: `"deviance"`, `"response"`,
 #'   `"pearson"`, `"pit"`, `"quantile"`, `"dharma"`, or `"surrogate"` (for
 #'   [mgcv::ocat()] or [mgcv::multinom()] GAMs). `NULL` uses the model-specific default:
-#'   deviance for ordinary lm/glm/GAM fits, and quantile for supported grouped
+#'   deviance for ordinary lm/glm/GAM fits, and quantile for censored GAMs
+#'   without a censoring rule for new observations, supported grouped
 #'   families, GJRM, sdmTMB and full mixed-model checks. glmmTMB uses Pearson
 #'   residuals conditionally and response residuals marginally. Extracted GAM
 #'   components follow the ordinary GAM defaults. See [diagnostic_support].

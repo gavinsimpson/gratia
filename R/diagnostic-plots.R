@@ -46,7 +46,8 @@
 #' @param type character or `NULL`; residual type: `"deviance"`, `"response"`,
 #'   `"pearson"`, `"pit"`, `"quantile"`, `"dharma"`, or `"surrogate"` (for
 #'   [mgcv::ocat()] or [mgcv::multinom()] GAMs). `NULL` uses the model-specific default:
-#'   deviance for ordinary lm/glm/GAM fits, and quantile for supported grouped
+#'   deviance for ordinary lm/glm/GAM fits, and quantile for censored GAMs
+#'   without a censoring rule for new observations, supported grouped
 #'   families, GJRM, sdmTMB and full mixed-model checks. glmmTMB uses Pearson
 #'   residuals conditionally and response residuals marginally. Extracted GAM
 #'   components follow the ordinary GAM defaults. See [diagnostic_support].
@@ -89,8 +90,10 @@
 #'
 #' @seealso [mgcv::qq.gam()] for more details on the methods used.
 #'
-#' @details For GAMs with censored observations, leave `method = NULL` to
-#'   use randomised quantile residuals based on the censoring bounds.
+#' @details For GAMs with censored observations, `method = "simulate"` requires
+#'   a rule for censoring new responses in each family with censored observations.
+#'   Without that rule, leave `method = NULL` to use randomised quantile
+#'   residuals based on the censoring bounds.
 #'   See [appraise()] for grouped-family defaults, supported distributions,
 #'   pooling and separate component panels. PIT and quantile residuals use fixed
 #'   uniform and standard-normal reference quantiles. For ideal independent
@@ -526,8 +529,9 @@ qq_uniform <- function(model, n = 10,
 #'   `"response"`, `"pit"`, `"quantile"`, `"dharma"`, or `"surrogate"` (for
 #'   [mgcv::ocat()] or [mgcv::multinom()] GAMs). Grouped models automatically use
 #'   quantile residuals when all active components are supported, otherwise all
-#'   use deviance residuals with a message. Ordinary models retain deviance
-#'   residuals by default. See [appraise()] for distributional support.
+#'   use deviance residuals with a message. Ordinary models default to deviance
+#'   residuals, except that censored GAMs without a rule for censoring new
+#'   responses use quantile residuals. See [appraise()] for distributional support.
 #' @param xlab character or expression; the label for the x axis. If not
 #'   supplied, a suitable label will be generated.
 #' @param ylab character or expression; the label for the y axis. If not

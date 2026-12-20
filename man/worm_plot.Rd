@@ -107,7 +107,8 @@ error; a normal approximation must be requested explicitly.}
 \item{type}{character or \code{NULL}; residual type: \code{"deviance"}, \code{"response"},
 \code{"pearson"}, \code{"pit"}, \code{"quantile"}, \code{"dharma"}, or \code{"surrogate"} (for
 \code{\link[mgcv:ocat]{mgcv::ocat()}} or \code{\link[mgcv:multinom]{mgcv::multinom()}} GAMs). \code{NULL} uses the model-specific default:
-deviance for ordinary lm/glm/GAM fits, and quantile for supported grouped
+deviance for ordinary lm/glm/GAM fits, and quantile for censored GAMs
+without a censoring rule for new observations, supported grouped
 families, GJRM, sdmTMB and full mixed-model checks. glmmTMB uses Pearson
 residuals conditionally and response residuals marginally. Extracted GAM
 components follow the ordinary GAM defaults. See \link{diagnostic_support}.}
@@ -192,8 +193,10 @@ over fitted-field uncertainty (\code{"mle-mvn-integrated"}). See
 Worm plot of model residuals
 }
 \details{
-For GAMs with censored observations, leave \code{method = NULL} to
-use randomised quantile residuals based on the censoring bounds.
+For GAMs with censored observations, \code{method = "simulate"} requires
+a rule for censoring new responses in each family with censored observations.
+Without that rule, leave \code{method = NULL} to use randomised quantile
+residuals based on the censoring bounds.
 See \code{\link[=appraise]{appraise()}} for grouped-family defaults, supported distributions,
 pooling and separate component panels. PIT and quantile residuals use fixed
 uniform and standard-normal reference quantiles. For ideal independent

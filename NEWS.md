@@ -201,9 +201,9 @@
   matched other families.
 
 * For censored GAM responses, `qq_plot()`, `worm_plot()` and `appraise()`
-  now default to randomised quantile residuals calculated from the censoring
-  bounds. They reject deviance references that would compare censored
-  observations with uncensored simulations.
+  now allow simulated deviance references when the fitted family supplies
+  a censoring rule for new observations. Without that rule they default to
+  randomised quantile residuals calculated from the censoring bounds.
 
 * `fitted_values()` now checks pointwise response intervals for inverse,
   inverse-squared and square-root links, including grouped families. It
