@@ -5,6 +5,10 @@
   `fitted_values()`, `add_fitted()` and `fitted_samples()` return category
   probabilities or expected counts on the response scale.
 
+  By default, standard errors and Gaussian draws retain the whole-group
+  jackknife adjustment selected during fitting. With `unconditional = TRUE`,
+  they also include smoothing parameter uncertainty when available.
+
   On the link scale, `fitted_values()` and `fitted_samples()` return every
   linear predictor in formula order. Families can name the equations
   with `gratia_predictors`.

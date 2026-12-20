@@ -16,6 +16,11 @@
 #' coefficients. They require complete groups and do not support `weights`,
 #' `terms`, `exclude` or `marginalise`.
 #'
+#' For grouped responses, Gaussian coefficient draws with `frequentist = FALSE`
+#' retain any whole-group jackknife adjustment made during fitting. Use
+#' `unconditional = TRUE` to include smoothing parameter uncertainty when
+#' available. Each group still has the same total in every draw.
+#'
 #' @param model a fitted model of the supported types; see [diagnostic_support].
 #' @param conditioning character or `NULL`; mixed-model conditioning mode;
 #'   see [diagnostic_support].
@@ -762,6 +767,10 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
 #' column identifies the predictors. Omit `group`, `category` and
 #' `totals` on this scale. On the response scale, the family combines
 #' all rows of each group to calculate probabilities or expected counts.
+#' With `method = "gaussian"` and `frequentist = FALSE`, coefficient draws
+#' use the same covariance as [fitted_values()], including any whole-group
+#' jackknife adjustment. Set `unconditional = TRUE` to include uncertainty
+#' in the estimated smoothing parameters when available.
 #'
 #' For grouped families, coefficient draws preserve the joint model covariance;
 #' each row is then transformed using its own fitted component family. Explicit

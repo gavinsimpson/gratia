@@ -167,6 +167,11 @@ response scale. The intervals can extend beyond the possible range.
 Additional prediction arguments in \code{...} are unsupported for these
 predictions.
 
+If the model uses a whole-group jackknife, the standard errors retain
+the covariance adjustment chosen at fitting. Set \code{unconditional = TRUE}
+to include uncertainty in the estimated smoothing parameters when
+available. The fitted probabilities and expected counts stay the same.
+
 For grouped counts, use \code{scale = "link"} and omit \code{group}, \code{category}
 and \code{totals} to obtain each linear predictor and its standard error.
 The \code{.parameter} column identifies the equations in formula order.

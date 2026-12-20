@@ -255,6 +255,11 @@ total at new data. These draws condition on the effects represented by the
 coefficients. They require complete groups and do not support \code{weights},
 \code{terms}, \code{exclude} or \code{marginalise}.
 
+For grouped responses, Gaussian coefficient draws with \code{frequentist = FALSE}
+retain any whole-group jackknife adjustment made during fitting. Use
+\code{unconditional = TRUE} to include smoothing parameter uncertainty when
+available. Each group still has the same total in every draw.
+
 For Gaussian identity-link \code{bam} and \code{scam} fits, first-order autoregressive (AR1) errors
 make consecutive responses correlated. Responses are drawn together to retain
 this fitted correlation, restarting at each \code{AR.start} segment. These draws

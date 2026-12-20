@@ -49,6 +49,33 @@ test_that("fitted samples normalise each complete group for every draw", {
   expect_identical(attr(counts, "prediction_info")$quantity, "expectation")
 })
 
+test_that("grouped Gaussian draws use the same fitted covariance as intervals", {
+  m <- grouped_covariance_fixture()
+  X <- predict(m, type = "lpmatrix")
+  partner <- seq_len(nrow(X)) + c(1L, -1L)
+  Z <- X - X[partner, , drop = FALSE]
+  for (uc in c(FALSE, TRUE)) {
+    beta <- withr::with_seed(19, mgcv::rmvn(4, coef(m), vcov(m, unconditional = uc)))
+    expected <- plogis(Z %*% t(beta))
+    draws <- fitted_samples(m, n_draws = 4, seed = 19, unconditional = uc,
+      mvn_method = "mgcv")
+    expect_equal(draws$.fitted, as.numeric(expected))
+  }
+
+  # Joint response sampling uses a separate random stream for the counts.
+  # Supplying Vc as the default covariance must reproduce the same draws.
+  ref <- m
+  ref$Vp <- m$Vc
+  ref$Vc <- NULL
+  expect_equal(posterior_samples(m, n_draws = 4, seed = 22,
+    unconditional = TRUE)$.response,
+    posterior_samples(ref, n_draws = 4, seed = 22)$.response)
+  m$Vc <- NULL
+  expect_warning(fallback <- fitted_samples(m, n_draws = 4, seed = 19,
+    unconditional = TRUE), "smoothness uncertainty not available")
+  expect_equal(fallback$.fitted, fitted_samples(m, n_draws = 4, seed = 19)$.fitted)
+})
+
 test_that("new response draws use supplied totals in first appearance order", {
   m <- grouped_response_fixture()
   d <- tiny_eg1[1:6, c("x0", "x1", "x2", "x3")]

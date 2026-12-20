@@ -2057,6 +2057,18 @@ grouped_link_fixture <- function() {
   m
 }
 
+# A family can replace the default coefficient covariance after fitting.
+# Distinct directions mimic a whole-group jackknife adjustment and the
+# extra covariance from estimating the smoothing parameters.
+grouped_covariance_fixture <- function() {
+  m <- grouped_response_fixture()
+  k <- length(coef(m))
+  attr(m$Ve, "Vp") <- m$Vp
+  m$Vp <- m$Vp + tcrossprod(seq(-0.2, 0.2, length.out = k))
+  m$Vc <- m$Vp + tcrossprod(rep_len(c(-0.3, 0.3), k))
+  m
+}
+
 # A two-category family with one joint residual per pair and a separate
 # diagnostic residual per row. Reuse an existing model for its design and Vp.
 grouped_response_fixture <- function() {

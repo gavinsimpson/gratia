@@ -275,6 +275,10 @@ linear predictor in formula order within each draw. The \code{.parameter}
 column identifies the predictors. Omit \code{group}, \code{category} and
 \code{totals} on this scale. On the response scale, the family combines
 all rows of each group to calculate probabilities or expected counts.
+With \code{method = "gaussian"} and \code{frequentist = FALSE}, coefficient draws
+use the same covariance as \code{\link[=fitted_values]{fitted_values()}}, including any whole-group
+jackknife adjustment. Set \code{unconditional = TRUE} to include uncertainty
+in the estimated smoothing parameters when available.
 
 For grouped families, coefficient draws preserve the joint model covariance;
 each row is then transformed using its own fitted component family. Explicit

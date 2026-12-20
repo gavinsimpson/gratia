@@ -108,6 +108,35 @@ test_that("grouped fitted probabilities and expected counts use the joint covari
   expect_equal(fitted_values(m, scale = "link")$.fitted, unname(eta))
 })
 
+test_that("grouped predictions retain the fitted covariance with either smoothing choice", {
+  m <- grouped_covariance_fixture()
+  i <- c(10L, 3L, 4L, 9L)
+  d <- m$model[i, ]
+  group <- c("z", "a", "a", "z")
+  category <- c("b", "a", "b", "a")
+  X <- predict(m, d, type = "lpmatrix")
+  Z <- X - X[4:1, , drop = FALSE]
+  p <- plogis(drop(Z %*% coef(m)))
+  D <- p * (1 - p) * Z
+  for (uc in c(FALSE, TRUE)) {
+    V <- vcov(m, unconditional = uc)
+    se <- unname(sqrt(rowSums((D %*% V) * D)))
+    fit <- fitted_values(m, data = d, group = group, category = category,
+      unconditional = uc)
+    counts <- fitted_values(m, data = d, group = group, category = category,
+      totals = c(17, 8), quantity = "expectation", unconditional = uc)
+    expect_equal(fit$.fitted, unname(p))
+    expect_equal(fit$.se, se)
+    expect_equal(counts$.se, c(17, 8, 8, 17) * se)
+    expect_equal(fitted_values(m, unconditional = uc)$.se[i], se)
+  }
+  # The fallback retains the jackknife adjustment to the conditional matrix.
+  m$Vc <- NULL
+  expect_warning(conditional <- fitted_values(m, unconditional = TRUE),
+    "smoothness uncertainty not available")
+  expect_equal(conditional$.se, fitted_values(m)$.se)
+})
+
 test_that("grouped new data retain category order and take one total per group", {
   m <- grouped_response_fixture()
   i <- c(10L, 3L, 4L, 9L)

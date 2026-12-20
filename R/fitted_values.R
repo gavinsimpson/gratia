@@ -46,6 +46,11 @@
 #' Additional prediction arguments in `...` are unsupported for these
 #' predictions.
 #'
+#' If the model uses a whole-group jackknife, the standard errors retain
+#' the covariance adjustment chosen at fitting. Set `unconditional = TRUE`
+#' to include uncertainty in the estimated smoothing parameters when
+#' available. The fitted probabilities and expected counts stay the same.
+#'
 #' For grouped counts, use `scale = "link"` and omit `group`, `category`
 #' and `totals` to obtain each linear predictor and its standard error.
 #' The `.parameter` column identifies the equations in formula order.
