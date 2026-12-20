@@ -70,6 +70,11 @@
 
 ## Bug fixes
 
+* The `random_effect_samples()` regression test now allows for rounding
+  differences in matrix products for factor smooths. It checks the order
+  of the draws and the exact state of the random number generator after
+  sampling.
+
 * `post_draws()`, `smooth_samples()`, `fitted_samples()` and `log_lik()` now
   advance the random-number stream when no seed is supplied, as does
   `mh_draws()` with multiple chains. An explicit seed restores the previous
