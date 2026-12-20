@@ -96,6 +96,12 @@
 
 ### Bug fixes
 
+- The
+  [`random_effect_samples()`](https://gavinsimpson.github.io/gratia/reference/random_effect_samples.md)
+  regression test now allows for rounding differences in matrix products
+  for factor smooths. It checks the order of the draws and the exact
+  state of the random number generator after sampling.
+
 - [`post_draws()`](https://gavinsimpson.github.io/gratia/reference/post_draws.md),
   [`smooth_samples()`](https://gavinsimpson.github.io/gratia/reference/smooth_samples.md),
   [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md)
@@ -297,9 +303,10 @@
   [`worm_plot()`](https://gavinsimpson.github.io/gratia/reference/worm_plot.md)
   and
   [`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md)
-  now default to randomised quantile residuals calculated from the
-  censoring bounds. They reject deviance references that would compare
-  censored observations with uncensored simulations.
+  now allow simulated deviance references when the fitted family
+  supplies a censoring rule for new observations. Without that rule they
+  default to randomised quantile residuals calculated from the censoring
+  bounds.
 
 - [`fitted_values()`](https://gavinsimpson.github.io/gratia/reference/fitted_values.md)
   now checks pointwise response intervals for inverse, inverse-squared

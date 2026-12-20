@@ -173,7 +173,8 @@ error; a normal approximation must be requested explicitly.</p></dd>
 <dd><p>character or <code>NULL</code>; residual type: <code>"deviance"</code>, <code>"response"</code>,
 <code>"pearson"</code>, <code>"pit"</code>, <code>"quantile"</code>, <code>"dharma"</code>, or <code>"surrogate"</code> (for
 <code><a href="https://rdrr.io/pkg/mgcv/man/ocat.html" class="external-link">mgcv::ocat()</a></code> or <code><a href="https://rdrr.io/pkg/mgcv/man/multinom.html" class="external-link">mgcv::multinom()</a></code> GAMs). <code>NULL</code> uses the model-specific default:
-deviance for ordinary lm/glm/GAM fits, and quantile for supported grouped
+deviance for ordinary lm/glm/GAM fits, and quantile for censored GAMs
+without a censoring rule for new observations, supported grouped
 families, GJRM, sdmTMB and full mixed-model checks. glmmTMB uses Pearson
 residuals conditionally and response residuals marginally. Extracted GAM
 components follow the ordinary GAM defaults. See <a href="diagnostic_support.html">diagnostic_support</a>.</p></dd>
@@ -297,8 +298,10 @@ over fitted-field uncertainty (<code>"mle-mvn-integrated"</code>). See
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>For GAMs with censored observations, leave <code>method = NULL</code> to
-use randomised quantile residuals based on the censoring bounds.
+    <p>For GAMs with censored observations, <code>method = "simulate"</code> requires
+a rule for censoring new responses in each family with censored observations.
+Without that rule, leave <code>method = NULL</code> to use randomised quantile
+residuals based on the censoring bounds.
 See <code><a href="appraise.html">appraise()</a></code> for grouped-family defaults, supported distributions,
 pooling and separate component panels. PIT and quantile residuals use fixed
 uniform and standard-normal reference quantiles. For ideal independent

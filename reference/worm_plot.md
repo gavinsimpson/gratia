@@ -127,8 +127,9 @@ worm_plot(
   [`mgcv::ocat()`](https://rdrr.io/pkg/mgcv/man/ocat.html) or
   [`mgcv::multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html)
   GAMs). `NULL` uses the model-specific default: deviance for ordinary
-  lm/glm/GAM fits, and quantile for supported grouped families, GJRM,
-  sdmTMB and full mixed-model checks. glmmTMB uses Pearson residuals
+  lm/glm/GAM fits, and quantile for censored GAMs without a censoring
+  rule for new observations, supported grouped families, GJRM, sdmTMB
+  and full mixed-model checks. glmmTMB uses Pearson residuals
   conditionally and response residuals marginally. Extracted GAM
   components follow the ordinary GAM defaults. See
   [diagnostic_support](https://gavinsimpson.github.io/gratia/reference/diagnostic_support.md).
@@ -268,8 +269,10 @@ worm_plot(
 
 ## Details
 
-For GAMs with censored observations, leave `method = NULL` to use
-randomised quantile residuals based on the censoring bounds. See
+For GAMs with censored observations, `method = "simulate"` requires a
+rule for censoring new responses in each family with censored
+observations. Without that rule, leave `method = NULL` to use randomised
+quantile residuals based on the censoring bounds. See
 [`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md)
 for grouped-family defaults, supported distributions, pooling and
 separate component panels. PIT and quantile residuals use fixed uniform

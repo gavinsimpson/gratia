@@ -37,8 +37,9 @@ residuals_hist_plot(
   [`mgcv::multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html)
   GAMs). Grouped models automatically use quantile residuals when all
   active components are supported, otherwise all use deviance residuals
-  with a message. Ordinary models retain deviance residuals by default.
-  See
+  with a message. Ordinary models default to deviance residuals, except
+  that censored GAMs without a rule for censoring new responses use
+  quantile residuals. See
   [`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md)
   for distributional support.
 

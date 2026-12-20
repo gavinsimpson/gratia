@@ -224,7 +224,8 @@ posterior predictive draws.</p></dd>
 <dd><p>character or <code>NULL</code>; residual type: <code>"deviance"</code>, <code>"response"</code>,
 <code>"pearson"</code>, <code>"pit"</code>, <code>"quantile"</code>, <code>"dharma"</code>, or <code>"surrogate"</code> (for
 <code><a href="https://rdrr.io/pkg/mgcv/man/ocat.html" class="external-link">mgcv::ocat()</a></code> or <code><a href="https://rdrr.io/pkg/mgcv/man/multinom.html" class="external-link">mgcv::multinom()</a></code> GAMs). <code>NULL</code> uses the model-specific default:
-deviance for ordinary lm/glm/GAM fits, and quantile for supported grouped
+deviance for ordinary lm/glm/GAM fits, and quantile for censored GAMs
+without a censoring rule for new observations, supported grouped
 families, GJRM, sdmTMB and full mixed-model checks. glmmTMB uses Pearson
 residuals conditionally and response residuals marginally. Extracted GAM
 components follow the ordinary GAM defaults. See <a href="diagnostic_support.html">diagnostic_support</a>.</p></dd>
@@ -398,10 +399,10 @@ against their own category probabilities; observed-versus-fitted panels
 compare category indicators with those probabilities. Pointwise bands
 are calculated separately for each utility. See <code><a href="surrogate_residuals.html">surrogate_residuals()</a></code>.</p>
 <p>With <code>type = NULL</code>, ordinary lm/glm/GAM fits use deviance residuals.
-When a GAM contains censored observations, the default is randomised
-quantile residuals using the fitted probabilities at the censoring bounds.
-Use <code>method = NULL</code> because simulated deviance references would require
-a rule for censoring new responses.
+For censored observations, simulated deviance references require the
+fitted family to supply a rule for censoring new responses. Without
+this rule, leave <code>method = NULL</code> to use the default randomised quantile
+residuals based on the fitted probabilities at the censoring bounds.
 Models fitted with <code><a href="https://rdrr.io/pkg/mgcv/man/gfam.html" class="external-link">mgcv::gfam()</a></code> use randomised quantile (Dunn–Smyth)
 residuals when every active component supplies a supported CDF and
 probability limits for discrete or censored observations. Otherwise, a

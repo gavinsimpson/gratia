@@ -185,8 +185,9 @@ appraise(
   [`mgcv::ocat()`](https://rdrr.io/pkg/mgcv/man/ocat.html) or
   [`mgcv::multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html)
   GAMs). `NULL` uses the model-specific default: deviance for ordinary
-  lm/glm/GAM fits, and quantile for supported grouped families, GJRM,
-  sdmTMB and full mixed-model checks. glmmTMB uses Pearson residuals
+  lm/glm/GAM fits, and quantile for censored GAMs without a censoring
+  rule for new observations, supported grouped families, GJRM, sdmTMB
+  and full mixed-model checks. glmmTMB uses Pearson residuals
   conditionally and response residuals marginally. Extracted GAM
   components follow the ordinary GAM defaults. See
   [diagnostic_support](https://gavinsimpson.github.io/gratia/reference/diagnostic_support.md).
@@ -382,14 +383,14 @@ panels compare category indicators with those probabilities. Pointwise
 bands are calculated separately for each utility. See
 [`surrogate_residuals()`](https://gavinsimpson.github.io/gratia/reference/surrogate_residuals.md).
 
-With `type = NULL`, ordinary lm/glm/GAM fits use deviance residuals.
-When a GAM contains censored observations, the default is randomised
-quantile residuals using the fitted probabilities at the censoring
-bounds. Use `method = NULL` because simulated deviance references would
-require a rule for censoring new responses. Models fitted with
-[`mgcv::gfam()`](https://rdrr.io/pkg/mgcv/man/gfam.html) use randomised
-quantile (Dunn–Smyth) residuals when every active component supplies a
-supported CDF and probability limits for discrete or censored
+With `type = NULL`, ordinary lm/glm/GAM fits use deviance residuals. For
+censored observations, simulated deviance references require the fitted
+family to supply a rule for censoring new responses. Without this rule,
+leave `method = NULL` to use the default randomised quantile residuals
+based on the fitted probabilities at the censoring bounds. Models fitted
+with [`mgcv::gfam()`](https://rdrr.io/pkg/mgcv/man/gfam.html) use
+randomised quantile (Dunn–Smyth) residuals when every active component
+supplies a supported CDF and probability limits for discrete or censored
 observations. Otherwise, a message identifies unsupported components and
 all components use deviance residuals; requesting `type = "quantile"`
 explicitly is an error when any component is unsupported. Components

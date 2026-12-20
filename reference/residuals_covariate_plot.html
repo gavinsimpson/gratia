@@ -172,8 +172,9 @@ fitting call only when needed and verifying them in the same way.</p></dd>
 <code>"response"</code>, <code>"pit"</code>, <code>"quantile"</code>, <code>"dharma"</code>, or <code>"surrogate"</code> (for
 <code><a href="https://rdrr.io/pkg/mgcv/man/ocat.html" class="external-link">mgcv::ocat()</a></code> or <code><a href="https://rdrr.io/pkg/mgcv/man/multinom.html" class="external-link">mgcv::multinom()</a></code> GAMs). Grouped models automatically use
 quantile residuals when all active components are supported, otherwise all
-use deviance residuals with a message. Ordinary models retain deviance
-residuals by default. See <code><a href="appraise.html">appraise()</a></code> for distributional support.</p></dd>
+use deviance residuals with a message. Ordinary models default to deviance
+residuals, except that censored GAMs without a rule for censoring new
+responses use quantile residuals. See <code><a href="appraise.html">appraise()</a></code> for distributional support.</p></dd>
 
 
 <dt id="arg-smooth">smooth<a class="anchor" aria-label="anchor" href="#arg-smooth"></a></dt>
