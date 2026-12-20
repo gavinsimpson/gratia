@@ -80,8 +80,6 @@
 #'   are passed on to [mgcv::predict.gam()]. For `posterior_samples()` these are
 #'   passed on to `fitted_samples()`. For `predicted_samples()` these are
 #'   passed on to the relevant [stats::simulate()] method.
-#' @param draws matrix; user supplied posterior draws to be used when
-#'   `method = "user"`.
 #' @param mvn_method character; one of `"mvnfast"` or `"mgcv"`. The default is
 #'   uses [mvnfast::rmvn()], which can be considerably faster at generate large
 #'   numbers of MVN random values than [mgcv::rmvn()], but which might not work
@@ -758,6 +756,12 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
 #' parameter descriptions. Unlike [posterior_samples()], these draws add no
 #' response noise. [predicted_samples()] instead simulates observations with
 #' coefficients held at their fitted values.
+#'
+#' For grouped counts in long format, `scale = "link"` returns every
+#' linear predictor in formula order within each draw. The `.parameter`
+#' column identifies the predictors. Omit `group`, `category` and
+#' `totals` on this scale. On the response scale, the family combines
+#' all rows of each group to calculate probabilities or expected counts.
 #'
 #' For grouped families, coefficient draws preserve the joint model covariance;
 #' each row is then transformed using its own fitted component family. Explicit

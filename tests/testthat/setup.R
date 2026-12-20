@@ -2047,6 +2047,16 @@ delayedAssign("small_slice_model", {
   gam(y ~ te(x0, x1, x2, k = c(3, 3, 3)), data = d, method = "REML")
 })
 
+# Reuse a two-predictor design with a formula offset. Link predictions
+# operate on individual rows and should never need the grouping callback.
+grouped_link_fixture <- function() {
+  m <- multinom_surrogate_fit()
+  m$family$family <- "grouped_test"
+  m$family$gratia_grouped <- function(...) stop("Unexpected grouped response prediction.")
+  m$family$gratia_predictors <- c("logit", "log.concentration")
+  m
+}
+
 # A two-category family with one joint residual per pair and a separate
 # diagnostic residual per row. Reuse an existing model for its design and Vp.
 grouped_response_fixture <- function() {

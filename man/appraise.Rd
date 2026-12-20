@@ -280,6 +280,12 @@ against their own category probabilities; observed-versus-fitted panels
 compare category indicators with those probabilities. Pointwise bands
 are calculated separately for each utility. See \code{\link[=surrogate_residuals]{surrogate_residuals()}}.
 
+For counts with a fixed total and one row per category, the residual
+panel plots each category's marginal residual against its fitted
+probability within the group. The observed-versus-fitted panel
+compares counts with their fitted expectations. See
+\code{\link[=residuals_linpred_plot]{residuals_linpred_plot()}}.
+
 With \code{type = NULL}, ordinary lm/glm/GAM fits use deviance residuals.
 For censored observations, simulated deviance references require the
 fitted family to supply a rule for censoring new responses. Without

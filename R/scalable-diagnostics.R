@@ -84,6 +84,21 @@ new_diagnostic_data <- function(
   )
 }
 
+# A common shift to all logits in a group changes no probability or
+# residual. Ask the family to normalise complete groups before ranking,
+# filtering or binning their category rows.
+diagnostic_category_predictor <- function(model) {
+  if (is.null(stats::family(model)$gratia_grouped)) return(NULL)
+  context <- grouped_response_context(model)
+  prediction <- context$predict(stats::coef(model))
+  if (!identical(prediction$parameter, "probability")) return(NULL)
+  if (any(prediction$fit < 0 | prediction$fit > 1))
+    stop("Fitted category probabilities must lie in [0, 1].", call. = FALSE)
+  list(eta = prediction$fit, label = "Fitted category probability",
+    rank_label = "Fitted category probability rank",
+    title = "Residuals vs fitted category probability")
+}
+
 diagnostic_eta_label <- function(model) {
   if (identical(family_type(model), "multinom")) {
     return("Log odds of category 1 vs 0")
@@ -113,7 +128,8 @@ diagnostic_data.gam <- function(model, type = NULL, seed = NULL, conditioning = 
   grouped <- is_gfam_family(stats::family(model))
   fit <- response_distribution(model)[["mean"]] %||% stats::fitted(model)
   use_response_mean <- is.matrix(fit) && !family_name(model) %in% multivariate_y()
-  eta <- if (use_response_mean) fit else model$linear.predictors
+  category <- diagnostic_category_predictor(model)
+  eta <- category$eta %||% if (use_response_mean) fit else model$linear.predictors
   if (is.null(eta)) {
     eta <- fit
   }
@@ -154,8 +170,10 @@ diagnostic_data.gam <- function(model, type = NULL, seed = NULL, conditioning = 
   # Restore the missing-row information so standalone plots keep fitting order.
   model$na.action <- action
   out <- new_diagnostic_data(dat, model, type, stats::family(model)$family, n,
-    eta_label = if (use_response_mean) "Fitted response mean" else
+    eta_label = category$label %||% if (use_response_mean) "Fitted response mean" else
       diagnostic_eta_label(model))
+  out$eta_rank_label <- category$rank_label
+  out$eta_title <- category$title
   if (type == "dharma") {
     out$n_dharma <- attr(model, "gratia.diagnostics")$n_dharma
     out$seed <- seed
@@ -632,6 +650,9 @@ render_diagnostic_qq <- function(
 #'   Residual-versus-predictor plots identify the response family in the subtitle
 #'   and show conditioning and field choices in the caption where relevant,
 #'   matching [residuals_linpred_plot()]. Supply `caption = ""` to omit the caption.
+#'   For counts with a fixed total and one row per category, the residual
+#'   heatmap uses fitted category probabilities on its horizontal axis.
+#'   The observed-versus-fitted heatmap uses expected counts.
 #'
 #'   Kernel density estimates are calculated on a fixed grid before plotting.
 #'   Each predictor slice is normalised to integrate to one over the displayed
@@ -996,6 +1017,7 @@ scalable_residuals_linpred_plot <- function(
   if (missing(subtitle)) {
     subtitle <- paste("Family:", family(d$source)[["family"]])
   }
+  if (missing(title) && !is.null(d$eta_title)) title <- d$eta_title
   caption <- caption %||% diagnostic_predictor_caption(d$source)
   by_family <- diagnostic_data_by_family(d, by_family)
   dat <- d$data
@@ -1016,7 +1038,7 @@ scalable_residuals_linpred_plot <- function(
       ) -
         .5) /
         sum(included)
-      d$eta_label <- "Linear predictor rank"
+      d$eta_label <- d$eta_rank_label %||% "Linear predictor rank"
     }
   }
   df <- diagnostic_grouped_grid(

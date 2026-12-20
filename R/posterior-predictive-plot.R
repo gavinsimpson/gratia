@@ -116,7 +116,10 @@
 #' @return A ggplot object. Its data contain the observed responses
 #'   (`.draw = 0`) and posterior replicates (`.draw > 0`), indexed by `.row`
 #'   and `.parameter`. Scalable plots instead retain density or probability
-#'   summaries evaluated on the same grid for all draws.
+#'   summaries evaluated on the same grid for all draws. When the sampler
+#'   supplies draw identifiers, both modes retain them in `.draw`. The
+#'   `draw_ids` table in the `sampling` attribute of the plot data links
+#'   each replicate to its chain and iteration.
 #' @seealso [appraise()], [posterior_samples()]
 #' @export
 #' @examples
@@ -201,16 +204,22 @@ posterior_predictive_plot <- function(
     } else {
       sims <- diagnostic_posterior_samples(model, n = n, seed = seed,
         conditioning = conditioning, ...)
-      sims <- posterior_predictive_validate(sims, observed, seq_len(n))
+      # Stored responses already carry the identifiers from the supplied
+      # coefficient rows, which can be reordered or a subset of a chain.
+      ids <- attr(sims, "sampling")$draw_ids
+      sims <- posterior_predictive_validate(sims, observed, ids$.draw %||% seq_len(n))
       data <- dplyr::bind_rows(observed, sims)
       curves <- dplyr::bind_rows(lapply(parameters, function(parameter) {
         posterior_predictive_curves(data[data$.parameter == parameter, ],
           discrete[[parameter]])
       }))
-      list(data = data, curves = curves)
+      list(data = data, curves = curves, draw_ids = ids)
     }
   })
   data <- prepared$data
+  # Keep the draw-to-chain mapping without retaining coefficient matrices.
+  if (!is.null(prepared$draw_ids))
+    attr(data, "sampling") <- list(draw_ids = prepared$draw_ids)
   if (isTRUE(prepared$binned)) attr(data, "bin_breaks") <- prepared$breaks
   curves <- prepared$curves
   replicated <- curves[curves$.draw > 0L, , drop = FALSE]
@@ -353,6 +362,7 @@ posterior_predictive_validate <- function(sims, observed, draws) {
 # Two passes retain exact common grids without retaining observation-by-draw
 # responses in RAM. Temporary draw files are removed on success or failure.
 posterior_predictive_stream <- function(observed, sampler, n, discrete, batch_size) {
+  ids <- attr(sampler, "sampling")$draw_ids
   directory <- tempfile("gratia-ppc-")
   dir.create(directory)
   on.exit(unlink(directory, recursive = TRUE), add = TRUE)
@@ -372,7 +382,10 @@ posterior_predictive_stream <- function(observed, sampler, n, discrete, batch_si
   }
   for (start in seq.int(1L, n, by = batch_size)) {
     for (i in seq.int(start, min(n, start + batch_size - 1L))) {
+      # A streamed sampler returns row positions. Restore the original
+      # draw identifier only after checking the response at position i.
       draw <- posterior_predictive_validate(sampler(i), observed, i)
+      if (!is.null(ids)) draw$.draw <- ids$.draw[i]
       saveRDS(draw, file.path(directory, paste0(i, ".rds")), compress = FALSE)
       for (p in parameters) {
         values <- draw$.response[draw$.parameter == p]
@@ -423,6 +436,6 @@ posterior_predictive_stream <- function(observed, sampler, n, discrete, batch_si
     lapply(seq_len(n), function(i)
       summarise_draw(readRDS(file.path(directory, paste0(i, ".rds")))))))
   curves <- curves[order(match(curves$.parameter, parameters), curves$.draw), ]
-  list(data = curves, curves = curves, binned = any(binned),
+  list(data = curves, curves = curves, draw_ids = ids, binned = any(binned),
     breaks = lapply(settings[binned], `[[`, "breaks"))
 }

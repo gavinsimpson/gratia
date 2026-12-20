@@ -18,8 +18,9 @@
 #'   independent-observation bam fits. Smoothing parameters and parameters
 #'   outside the fitted coefficient vector remain fixed. LSS scale and shape
 #'   coefficients are sampled jointly with location. The family backend caches
-#'   a full design matrix,
-#'   smoothing penalty, and proposal factorisation once for all chains.
+#'   a full design matrix, smoothing penalty, and proposal factorisation once
+#'   for all chains. Grouped response models without smooths default to
+#'   `"family"` because [mgcv::gam.mh()] requires at least one smooth.
 #' @param block_size positive integer; maximum observation rows per block in the
 #'   gratia MH evaluator. Large designs are evaluated without storing a full matrix.
 #' @param dense_limit numeric; maximum number of design-matrix elements to cache
@@ -62,8 +63,10 @@
 #'   numbers of MVN random values than [mgcv::rmvn()], but which might not work
 #'   for some marginal fits, such as those where the covariance matrix is close
 #'   to singular.
-#' @param draws matrix; user supplied posterior draws to be used when
-#'   `method = "user"`.
+#' @param draws matrix of posterior coefficient draws for `method = "user"`.
+#'   For grouped responses, supply finite numeric values. Named columns must
+#'   match the model coefficient names exactly once each, in any order.
+#'   Supply unnamed columns in the order returned by `coef(model)`.
 #' @param seed numeric or `NULL`; seed for the complete sampling operation.
 #'   An explicit seed restores the caller's random-number state on exit.
 #'   Without a seed, sampling advances the caller's random-number stream.
@@ -125,7 +128,9 @@
 #' smoothing, dispersion, and additional family parameters fixed. Parameters
 #' represented in the fitted coefficient vector are sampled, including scale
 #' or covariance coefficients in general families. `unconditional` applies
-#' to Gaussian draws only.
+#' to Gaussian draws only. A family can disable MH sampling by setting
+#' `gratia_mh_unavailable` to an explanation, as described in
+#' [family_diagnostics].
 #'
 #' GAM-class fits with linear inequality constraints, including
 #'   [mgcv::scasm()] fits, store these as `Ain %*% coefficients >= bin`.
@@ -272,8 +277,12 @@
       )
     }
     if (isTRUE(diagnostics)) {
-      selected <- if (is.character(index)) match(index, colnames(draws)) else index
-      coefficient_names <- names(coef(model))[selected %||% seq_len(ncol(betas))]
+      # Grouped draws have already been put in model order by user_draws().
+      nm <- names(coef(model))
+      labels <- if (inherits(model, "gam") &&
+          !is.null(model$family$gratia_grouped)) nm else colnames(draws)
+      selected <- if (is.character(index)) match(index, labels) else index
+      coefficient_names <- nm[selected %||% seq_len(ncol(betas))]
       betas <- sampling_finish(
         betas,
         meta$draw_ids %||% sampling_layout(nrow(betas), 1L),
@@ -632,7 +641,12 @@
   if (diagnostics) {
     sampling_require("posterior")
   }
+  # Wrappers forward the full vector of choices when the backend is omitted.
+  default_backend <- length(mh_backend) > 1L
   mh_backend <- match.arg(mh_backend)
+  grouped_parametric <- !length(model$smooth) &&
+    is.function(model$family$gratia_grouped)
+  if (grouped_parametric && default_backend) mh_backend <- "family"
   if (mh_backend == "mgcv" && inherits(model, "bam")) {
     stop(
       "mgcv::gam.mh() does not support bam fits; use mh_backend = 'gratia' or 'family'.",
@@ -648,6 +662,10 @@
   # gam.mh() reads full.sp in penalty order, including fixed penalties.
   if (mh_backend == "mgcv") {
     sampling_target_check(model, mh_backend)
+    if (grouped_parametric) {
+      stop("mgcv::gam.mh() cannot sample models without smooths. ",
+        "Use mh_backend = 'family'.", call. = FALSE)
+    }
     model$full.sp <- fitted_penalty_sp(model)
   }
   target <- if (mh_backend == "family") {
@@ -852,19 +870,19 @@ sampling_mh_worker <- function(
     )
   }
 
-  # if index provided, subset the draws
-  if (!is.null(index)) {
+  # Numeric indices refer to model order even when supplied columns differ.
+  columns <- if (!is.null(model$family$gratia_grouped)) {
+    grouped_draw_order(draws, names(coef(model)))
+  }
+  if (!is.null(columns) || !is.null(index)) {
     meta <- attr(draws, "sampling")
     fx_a <- attr(draws, "fixed_acceptance")
     rw_a <- attr(draws, "rw_acceptance")
-    draws <- draws[, index, drop = FALSE]
-    if (!is.null(meta)) {
-      attr(draws, "sampling") <- meta
-    }
-    if (!is.null(fx_a)) {
-      attr(draws, "fixed_acceptance") <- fx_a
-      attr(draws, "rw_acceptance") <- rw_a
-    }
+    if (!is.null(columns)) draws <- draws[, columns, drop = FALSE]
+    if (!is.null(index)) draws <- draws[, index, drop = FALSE]
+    attr(draws, "sampling") <- meta
+    attr(draws, "fixed_acceptance") <- fx_a
+    attr(draws, "rw_acceptance") <- rw_a
   }
 
   # return the user-supplied draws

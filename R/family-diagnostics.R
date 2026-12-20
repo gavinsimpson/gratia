@@ -92,7 +92,21 @@
 #'
 #' For example, a family for counts with a fixed total can return a category
 #' probability by default and the expected count when totals are available.
-#' See [fitted_values()], [posterior_samples()] and [appraise()].
+#' On the link scale, [fitted_values()] and [fitted_samples()] return
+#' each of the family's `nlp` linear predictors. The family can supply a
+#' `gratia_predictors` character vector of unique, non-empty names in
+#' formula order. Without it, gratia uses the column names of the fitted
+#' linear predictors when available, otherwise `predictor1`, `predictor2`
+#' and so on. See [family_parameters()] for the predictor metadata.
+#' See [posterior_samples()] and [appraise()] for joint response simulation.
+#'
+#' @section Metropolis-Hastings sampling:
+#' If the fitted family cannot provide a valid target for Metropolis-Hastings
+#' sampling, set `gratia_mh_unavailable` to a single non-empty string explaining
+#' why. For example, an unpenalised parameter may lead to an improper posterior.
+#' All MH backends in [post_draws()] report this reason before starting a chain.
+#' Gaussian and user-supplied draws remain available. Omit the field or use
+#' `NULL` to leave the usual backend checks in place.
 #'
 #' @name family_diagnostics
 #' @seealso [diagnostic_support], [quantile_residuals()], [appraise()]

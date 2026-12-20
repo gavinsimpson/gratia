@@ -1,3 +1,83 @@
+test_that("grouped link predictions keep every equation and its uncertainty", {
+  m <- grouped_link_fixture()
+  labels <- c("logit", "log.concentration")
+  expect_identical(family_parameters(m)$parameter, labels)
+  expect_identical(family_parameters(m$family)$predictor, 1:2)
+  reference <- predict(m, type = "link", se.fit = TRUE)
+  fit <- fitted_values(m, scale = "link", ci_level = 0.9)
+  expect_identical(fit$.row, rep(seq_len(nrow(m$model)), 2))
+  expect_identical(fit$.parameter, rep(labels, each = nrow(m$model)))
+  expect_identical(attr(fit, "prediction_info")$se_scale, "link")
+  expect_equal(fit$.fitted, as.vector(reference$fit))
+  expect_equal(fit$.se, as.vector(reference$se.fit))
+  expect_equal(fit$.lower_ci, fit$.fitted - qnorm(0.95) * fit$.se)
+  expect_equal(fit$.upper_ci, fit$.fitted + qnorm(0.95) * fit$.se)
+  m$Vc <- 4 * m$Vp
+  expect_equal(fitted_values(m, scale = "link", unconditional = TRUE)$.se,
+    2 * fit$.se)
+})
+
+test_that("grouped link draws retain offsets, predictor order and missing rows", {
+  m <- grouped_link_fixture()
+  labels <- m$family$gratia_predictors
+  d <- data.frame(x = c(0.4, -0.5, 0), z = c(0.3, 0.8, 0.1),
+    off = c(-1, 0.2, 0.4))
+  b <- rbind(coef(m), coef(m) + seq_along(coef(m)) / 10)
+  expected <- vapply(seq_len(nrow(b)), function(i) {
+    model <- m
+    model$coefficients <- b[i, ]
+    as.vector(predict(model, newdata = d, type = "link"))
+  }, numeric(2L * nrow(d)))
+  draw <- function(data) fitted_samples(m, data = data, scale = "linear_predictor",
+    method = "user", draws = b[, rev(seq_len(ncol(b)))])
+  out <- draw(d)
+  expect_identical(out$.row, rep(1:3, 4L))
+  expect_identical(out$.draw, rep(1:2, each = 6L))
+  expect_identical(out$.parameter, rep(labels, each = 3L, times = 2L))
+  expect_identical(attr(out, "prediction_info")$parameters$parameter, labels)
+  expect_equal(out$.fitted, as.vector(expected))
+  d$x[2L] <- NA_real_
+  expected[seq(2, 6, 3), ] <- NA_real_
+  expect_equal(draw(d)$.fitted, as.vector(expected))
+  fit <- fitted_values(m, data = d, scale = "link")
+  expect_equal(fit$.fitted, expected[, 1L])
+  expect_identical(fit$.parameter, rep(labels, each = 3L))
+  expect_identical(is.na(fit$.se), is.na(fit$.fitted))
+})
+
+test_that("grouped link values and draws keep fitting offsets only on training rows", {
+  fixture <- smoothing_family_fixture("poisson", call_offset = TRUE)
+  m <- fixture$model
+  m$family$gratia_grouped <- grouped_link_fixture()$family$gratia_grouped
+  train <- fitted_values(m, scale = "link")
+  draws <- fitted_samples(m, method = "user", draws = rbind(coef(m)), scale = "link")
+  expect_equal(train$.fitted, as.numeric(m$linear.predictors))
+  expect_equal(train$.fitted, draws$.fitted)
+  i <- c(5L, 3L, 1L)
+  d <- fixture$data[i, ]
+  fitted <- fitted_values(m, data = d, scale = "link")
+  expect_equal(fitted$.fitted, train$.fitted[i] - d$o)
+  expect_equal(fitted$.se, train$.se[i])
+})
+
+test_that("grouped predictors use native labels or numbered fallbacks", {
+  m <- grouped_link_fixture()
+  m$family$gratia_predictors <- NULL
+  colnames(m$linear.predictors) <- c("first", "second")
+  expect_identical(family_parameters(m)$parameter, c("first", "second"))
+  expect_identical(family_parameters(m$family)$parameter, c("predictor1", "predictor2"))
+  colnames(m$linear.predictors) <- NULL
+  expect_identical(family_parameters(m)$parameter, c("predictor1", "predictor2"))
+  for (bad in list("one", c("a", "a"), c("a", " "), c("a", NA), 1:2)) {
+    m$family$gratia_predictors <- bad
+    expect_error(family_parameters(m), "gratia_predictors")
+  }
+  m$family$gratia_grouped <- m$family$gratia_predictors <- NULL
+  expect_identical(family_parameters(m)$parameter, "predictor1")
+  expect_equal(fitted_values(m, scale = "link")$.fitted,
+    as.numeric(predict(m, type = "link")[, 1L]))
+})
+
 test_that("grouped fitted probabilities and expected counts use the joint covariance", {
   m <- grouped_response_fixture()
   X <- predict(m, type = "lpmatrix")

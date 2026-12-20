@@ -53,6 +53,12 @@
 #'   compare category indicators with those probabilities. Pointwise bands
 #'   are calculated separately for each utility. See [surrogate_residuals()].
 #'
+#'   For counts with a fixed total and one row per category, the residual
+#'   panel plots each category's marginal residual against its fitted
+#'   probability within the group. The observed-versus-fitted panel
+#'   compares counts with their fitted expectations. See
+#'   [residuals_linpred_plot()].
+#'
 #'   With `type = NULL`, ordinary lm/glm/GAM fits use deviance residuals.
 #'   For censored observations, simulated deviance references require the
 #'   fitted family to supply a rule for censoring new responses. Without
@@ -411,14 +417,14 @@
     } else {
       predictor_data <- diagnostic_predictor_data(d$data, d$source, by_family, rank)
       predictor_label <- if (isTRUE(attr(predictor_data, "ranked")))
-        "Within-component linear predictor rank" else d$eta_label
+        d$eta_rank_label %||% "Within-component linear predictor rank" else d$eta_label
       plt2 <- render_diagnostic_points(
         predictor_data,
         "eta",
         "residuals",
         predictor_label,
         diagnostic_residual_label(type),
-        "Residuals vs linear predictor",
+        d$eta_title %||% "Residuals vs linear predictor",
         point_col,
         point_alpha,
         line_col,

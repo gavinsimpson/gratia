@@ -156,8 +156,8 @@ is the predicted probability for a single category of the response.
 Generate fitted values from a estimated GAM
 }
 \details{
-For grouped counts in long format, \code{quantity = "parameters"} returns
-a probability per row. Use \code{quantity = "expectation"} for expected counts
+For grouped counts in long format, \code{quantity = "parameters"} on the response
+scale returns a probability per row. Use \code{quantity = "expectation"} for expected counts
 conditional on each group's total. With \code{data = NULL} the family uses the
 fitted groups, totals and offsets. For new data supply all categories,
 including any with zero counts, and identify each row with \code{group} and
@@ -165,8 +165,15 @@ including any with zero counts, and identify each row with \code{group} and
 use delta-method standard errors and pointwise normal intervals on the
 response scale. The intervals can extend beyond the possible range.
 Additional prediction arguments in \code{...} are unsupported for these
-predictions. For individual linear predictors use \code{scale = "link"} and
-omit \code{group}, \code{category} and \code{totals}.
+predictions.
+
+For grouped counts, use \code{scale = "link"} and omit \code{group}, \code{category}
+and \code{totals} to obtain each linear predictor and its standard error.
+The \code{.parameter} column identifies the equations in formula order.
+For example, a Dirichlet-multinomial count model can return a category
+logit for each row and a log concentration shared within each group.
+With \code{data = NULL}, link predictions include offsets passed as fitting
+arguments. New data use only offsets specified in the formulas.
 
 With \code{marginalise}, predictions are response means averaged over the selected
 random-effect distributions, using the methods described in \code{\link[=fitted_samples]{fitted_samples()}}.

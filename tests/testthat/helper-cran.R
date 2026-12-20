@@ -10,7 +10,7 @@ cran_test_filter <- function(filter = NULL, invert = FALSE) {
     "conditional-differences", "diagnostic-core", "difference-smooth-derivatives",
     "draw-core", "fixed-effects-smooths", "function-core",
     "gamm4", "gfam-context", "gfam-diagnostics",
-    "grouped-response-draws", "grouped-response-fits",
+    "grouped-diagnostic-plots", "grouped-response-draws", "grouped-response-fits",
     "log-lik", "mixed-dependence", "mrf",
     "response-derivatives-delta", "rootograms-gaussian", "sampling-interface",
     "scales", "scam-gam-api", "scasm-integration", "simultaneous-intervals",

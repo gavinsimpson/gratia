@@ -98,8 +98,10 @@ covariance matrix of the parameters.}
 Bayesian smoothing parameter uncertainty corrected covariance matrix is
 used, if available.}
 
-\item{draws}{matrix; user supplied posterior draws to be used when
-\code{method = "user"}.}
+\item{draws}{matrix of posterior coefficient draws for \code{method = "user"}.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by \code{coef(model)}.}
 
 \item{diagnostics}{logical; calculate coefficient R-hat, effective sample
 sizes, and Monte Carlo standard errors using the optional posterior package.}
@@ -110,8 +112,9 @@ compiled MH loop with callbacks to the fitted family object. Both support
 independent-observation bam fits. Smoothing parameters and parameters
 outside the fitted coefficient vector remain fixed. LSS scale and shape
 coefficients are sampled jointly with location. The family backend caches
-a full design matrix,
-smoothing penalty, and proposal factorisation once for all chains.}
+a full design matrix, smoothing penalty, and proposal factorisation once
+for all chains. Grouped response models without smooths default to
+\code{"family"} because \code{\link[mgcv:gam.mh]{mgcv::gam.mh()}} requires at least one smooth.}
 
 \item{mvn_method}{character; one of \code{"mvnfast"} or \code{"mgcv"}. The default is
 uses \code{\link[mvnfast:rmvn]{mvnfast::rmvn()}}, which can be considerably faster at generate large

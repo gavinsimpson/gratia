@@ -35,8 +35,8 @@
 #'   intervals are available for smooth components through [smooth_estimates()].
 #'
 #' @details
-#' For grouped counts in long format, `quantity = "parameters"` returns
-#' a probability per row. Use `quantity = "expectation"` for expected counts
+#' For grouped counts in long format, `quantity = "parameters"` on the response
+#' scale returns a probability per row. Use `quantity = "expectation"` for expected counts
 #' conditional on each group's total. With `data = NULL` the family uses the
 #' fitted groups, totals and offsets. For new data supply all categories,
 #' including any with zero counts, and identify each row with `group` and
@@ -44,8 +44,15 @@
 #' use delta-method standard errors and pointwise normal intervals on the
 #' response scale. The intervals can extend beyond the possible range.
 #' Additional prediction arguments in `...` are unsupported for these
-#' predictions. For individual linear predictors use `scale = "link"` and
-#' omit `group`, `category` and `totals`.
+#' predictions.
+#'
+#' For grouped counts, use `scale = "link"` and omit `group`, `category`
+#' and `totals` to obtain each linear predictor and its standard error.
+#' The `.parameter` column identifies the equations in formula order.
+#' For example, a Dirichlet-multinomial count model can return a category
+#' logit for each row and a log concentration shared within each group.
+#' With `data = NULL`, link predictions include offsets passed as fitting
+#' arguments. New data use only offsets specified in the formulas.
 #'
 #' With `marginalise`, predictions are response means averaged over the selected
 #' random-effect distributions, using the methods described in [fitted_samples()].
@@ -295,7 +302,7 @@
       ci_level, unconditional, ...)
   } else {
     fit <- fit_vals_distribution(object, data = data, spec = spec,
-      bootstrap = resolved_method == "bootstrap",
+      bootstrap = resolved_method == "bootstrap", training = layout$training,
       quantity = quantity, ci_level = ci_level, scale = scale,
       unconditional = unconditional, empty = !any(!is.na(layout$map)), ...
     )

@@ -99,7 +99,23 @@ coefficient vector in model order.
 
 For example, a family for counts with a fixed total can return a category
 probability by default and the expected count when totals are available.
-See \code{\link[=fitted_values]{fitted_values()}}, \code{\link[=posterior_samples]{posterior_samples()}} and \code{\link[=appraise]{appraise()}}.
+On the link scale, \code{\link[=fitted_values]{fitted_values()}} and \code{\link[=fitted_samples]{fitted_samples()}} return
+each of the family's \code{nlp} linear predictors. The family can supply a
+\code{gratia_predictors} character vector of unique, non-empty names in
+formula order. Without it, gratia uses the column names of the fitted
+linear predictors when available, otherwise \code{predictor1}, \code{predictor2}
+and so on. See \code{\link[=family_parameters]{family_parameters()}} for the predictor metadata.
+See \code{\link[=posterior_samples]{posterior_samples()}} and \code{\link[=appraise]{appraise()}} for joint response simulation.
+}
+
+\section{Metropolis-Hastings sampling}{
+
+If the fitted family cannot provide a valid target for Metropolis-Hastings
+sampling, set \code{gratia_mh_unavailable} to a single non-empty string explaining
+why. For example, an unpenalised parameter may lead to an improper posterior.
+All MH backends in \code{\link[=post_draws]{post_draws()}} report this reason before starting a chain.
+Gaussian and user-supplied draws remain available. Omit the field or use
+\code{NULL} to leave the usual backend checks in place.
 }
 
 \examples{

@@ -13,8 +13,12 @@ distribution_spec.default <- function(object, ...) {
 
 #' @export
 distribution_spec.gam <- function(object, ...) {
-  spec <- distribution_spec(stats::family(object))
-  if (isTRUE(object$scale.estimated) && !is_lss_family(stats::family(object)) &&
+  f <- stats::family(object)
+  if (is.function(f$gratia_grouped)) {
+    f$gratia_predictors <- grouped_predictor_names(f, colnames(object$linear.predictors))
+  }
+  spec <- distribution_spec(f)
+  if (isTRUE(object$scale.estimated) && !is_lss_family(f) &&
       !any(spec$parameters$parameter %in% c("sd", "dispersion"))) {
     spec$parameters <- dplyr::bind_rows(spec$parameters,
       parameter_description("dispersion", "phi", "Global likelihood dispersion",
@@ -68,6 +72,11 @@ parameter_description <- function(parameter, symbol, definition, predictor,
 #' that predictor.
 #' The sinh-arcsinh skewness and tailweight parameters control distribution
 #' shape; they are not the response's standardised skewness and kurtosis.
+#'
+#' For families whose responses span several rows, the returned parameters
+#' describe the native linear predictors in formula order. The family
+#' supplies the joint transformation for response predictions. For example,
+#' it may convert a category logit to a probability within its group.
 #'
 #' [link()] and [inv_link()] retain the fitting package's native conventions
 #' and their existing aliases. Use the definitions here to interpret them.
@@ -128,7 +137,8 @@ distribution_spec.family <- function(object, ...) {
   if (mvn) names <- rep("mean", nlp)
   unknown <- inherits(f, "general.family") && !lss && !multinom && !mvn &&
     !is_gfam_family(f)
-  if (unknown) names <- "predictor1"
+  grouped <- unknown && is.function(f$gratia_grouped)
+  if (unknown) names <- if (grouped) grouped_predictor_names(f) else "predictor1"
   definitions <- c(mean = "Mean of the response distribution", sd = "Standard deviation",
     location = "Location parameter, not necessarily the expected response",
     scale = "Positive scale parameter", shape = "Distribution shape parameter",
@@ -146,6 +156,11 @@ distribution_spec.family <- function(object, ...) {
     shape = "xi", skewness = "epsilon", tailweight = "delta", rate = "lambda",
     presence_probability = "p", power = "p", dispersion = "phi",
     probability = "p", predictor1 = "eta1", transformed_mean = "mu", quantile = "q")
+  if (grouped) {
+    definitions[names] <- paste("Native linear predictor", seq_along(names),
+      "for the grouped response")
+    symbols[names] <- paste0("eta", seq_along(names))
+  }
   indices <- if (multinom) c(NA_integer_, seq_len(nlp)) else seq_along(names)
   native <- names
   if (lss) native <- switch(ft,
@@ -308,8 +323,15 @@ distribution_output <- function(spec, eta, quantity, scale) {
   if (quantity == "expectation") return(as.matrix(spec$expectation(spec$to_parameters(eta))))
   if (scale == "response") return(as.matrix(spec$to_parameters(eta)))
   if (spec$coupled) return(cbind(0, eta))
-  if (spec$unknown) return(eta[, 1L, drop = FALSE])
-  eta
+  distribution_predictors(spec, eta)
+}
+
+# Most unrecognised general families describe only their first predictor.
+# Use the same equation indices for estimates, intervals and draws.
+distribution_predictors <- function(spec, x) {
+  if (!spec$unknown) return(x)
+  index <- spec$parameters$predictor[spec$parameters$returned]
+  x[, index, drop = FALSE]
 }
 
 distribution_labels <- function(spec, quantity, n) {

@@ -147,7 +147,9 @@ All MH backends sample the conditional coefficient posterior with fitted
 smoothing, dispersion, and additional family parameters fixed. Parameters
 represented in the fitted coefficient vector are sampled, including scale
 or covariance coefficients in general families. \code{unconditional} applies
-to Gaussian draws only.
+to Gaussian draws only. A family can disable MH sampling by setting
+\code{gratia_mh_unavailable} to an explanation, as described in
+\link{family_diagnostics}.
 
 GAM-class fits with linear inequality constraints, including
 \code{\link[mgcv:scasm]{mgcv::scasm()}} fits, store these as \code{Ain \%*\% coefficients >= bin}.
