@@ -1,5 +1,5 @@
 
-R version 4.6.1 (2026-06-24) -- "Happy Hop"
+R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
 Copyright (C) 2026 The R Foundation for Statistical Computing
 Platform: aarch64-apple-darwin23
 
@@ -447,13 +447,13 @@ detaching ‘package:mgcv’
 > dat <- data_sim("gwf2", n = 100, seed = 2)
 > coarse <- gam(y ~ s(x, k = 5), data = dat, method = "REML")
 > fine <- gam(y ~ s(x, k = 10), data = dat, method = "REML")
->
+> 
 > # Compare the two smooths on the same grid and plot them together.
 > comparison <- compare_smooths(coarse, fine, n = 40)
 > comparison
 # A tibble: 2 x 5
-  .model .smooth .type .by   data
-  <chr>  <chr>   <chr> <chr> <list>
+  .model .smooth .type .by   data             
+  <chr>  <chr>   <chr> <chr> <list>           
 1 coarse s(x)    TPRS  <NA>  <tibble [40 x 3]>
 2 fine   s(x)    TPRS  <NA>  <tibble [40 x 3]>
 > draw(comparison)
@@ -492,15 +492,15 @@ detaching ‘package:mgcv’
    .contrast .level_1 .level_2 .diff   .se .lower_ci .upper_ci       x2
        <int> <fct>    <fct>    <dbl> <dbl>     <dbl>     <dbl>    <dbl>
  1         1 1        2         3.58 0.816      1.98      5.18 0.000663
- 2         1 1        2         3.62 0.750      2.15      5.09 0.0262
- 3         1 1        2         3.66 0.695      2.30      5.03 0.0518
- 4         1 1        2         3.70 0.653      2.42      4.98 0.0774
- 5         1 1        2         3.74 0.625      2.52      4.97 0.103
- 6         1 1        2         3.78 0.608      2.59      4.97 0.129
- 7         1 1        2         3.81 0.599      2.63      4.98 0.154
- 8         1 1        2         3.83 0.593      2.66      4.99 0.180
- 9         1 1        2         3.84 0.589      2.69      4.99 0.205
-10         1 1        2         3.84 0.584      2.70      4.99 0.231
+ 2         1 1        2         3.62 0.750      2.15      5.09 0.0262  
+ 3         1 1        2         3.66 0.695      2.30      5.03 0.0518  
+ 4         1 1        2         3.70 0.653      2.42      4.98 0.0774  
+ 5         1 1        2         3.74 0.625      2.52      4.97 0.103   
+ 6         1 1        2         3.78 0.608      2.59      4.97 0.129   
+ 7         1 1        2         3.81 0.599      2.63      4.98 0.154   
+ 8         1 1        2         3.83 0.593      2.66      4.99 0.180   
+ 9         1 1        2         3.84 0.589      2.69      4.99 0.205   
+10         1 1        2         3.84 0.584      2.70      4.99 0.231   
 # i 30 more rows
 > draw(cd)
 > 
@@ -1027,15 +1027,15 @@ detaching ‘package:mgcv’
    .smooth .by   .level_1 .level_2 .diff   .se .lower_ci .upper_ci      x2
    <chr>   <chr> <chr>    <chr>    <dbl> <dbl>     <dbl>     <dbl>   <dbl>
  1 s(x2)   fac   1        2         1.56 0.983 -0.364         3.49 0.00143
- 2 s(x2)   fac   1        2         1.57 0.891 -0.178         3.31 0.0214
- 3 s(x2)   fac   1        2         1.57 0.804 -0.000757      3.15 0.0414
- 4 s(x2)   fac   1        2         1.58 0.723  0.163         3.00 0.0614
- 5 s(x2)   fac   1        2         1.58 0.650  0.311         2.86 0.0813
- 6 s(x2)   fac   1        2         1.59 0.586  0.437         2.73 0.101
- 7 s(x2)   fac   1        2         1.58 0.533  0.540         2.63 0.121
- 8 s(x2)   fac   1        2         1.58 0.491  0.617         2.54 0.141
- 9 s(x2)   fac   1        2         1.57 0.459  0.671         2.47 0.161
-10 s(x2)   fac   1        2         1.55 0.435  0.702         2.41 0.181
+ 2 s(x2)   fac   1        2         1.57 0.891 -0.178         3.31 0.0214 
+ 3 s(x2)   fac   1        2         1.57 0.804 -0.000757      3.15 0.0414 
+ 4 s(x2)   fac   1        2         1.58 0.723  0.163         3.00 0.0614 
+ 5 s(x2)   fac   1        2         1.58 0.650  0.311         2.86 0.0813 
+ 6 s(x2)   fac   1        2         1.59 0.586  0.437         2.73 0.101  
+ 7 s(x2)   fac   1        2         1.58 0.533  0.540         2.63 0.121  
+ 8 s(x2)   fac   1        2         1.58 0.491  0.617         2.54 0.141  
+ 9 s(x2)   fac   1        2         1.57 0.459  0.671         2.47 0.161  
+10 s(x2)   fac   1        2         1.55 0.435  0.702         2.41 0.181  
 # i 40 more rows
 > draw(sm_dif)
 > 
@@ -1086,6 +1086,7 @@ detaching ‘package:mgcv’
 > # Plot the coefficient-weighted basis functions for one smooth
 > bf <- basis(m, select = "s(x2)")
 > draw(bf)
+> 
 > 
 > 
 > 
@@ -1309,7 +1310,7 @@ detaching ‘package:mgcv’
 > load_mgcv()
 > dat <- data_sim("eg1", n = 80, seed = 42)
 > model <- gam(y ~ s(x0, k = 5), data = dat, method = "REML")
->
+> 
 > # Plot the first coefficient's trace from two short chains.
 > b <- post_draws(model, n_draws = 120, chains = 2, method = "mh",
 +   burnin = 30, seed = 281)
@@ -1424,7 +1425,7 @@ detaching ‘package:mgcv’
 > dat <- data_sim("eg4", n = 80, seed = 42)
 > levels(dat$fac) <- c("Coastal meadow", "Lowland forest", "Upland grassland")
 > model <- gam(y ~ fac + s(x2, k = 5), data = dat, method = "REML")
->
+> 
 > # Wrap the group names on the effect plot and stagger them across two rows.
 > layout <- draw_label_control(axes = list(wrap = 10, n_dodge = 2))
 > draw(parametric_effects(model, terms = "fac"), label_control = layout)
@@ -1722,22 +1723,22 @@ detaching ‘package:mgcv’
 > ## End(Don't show)
 > dat <- data_sim("eg1", n = 120, seed = 2)
 > m <- gam(y ~ s(x0, k = 6) + s(x2, k = 6), data = dat, method = "REML")
->
+> 
 > # Draw from the posterior of the expected response at the observed rows
 > fitted_samples(m, n_draws = 5, seed = 42)
 # A tibble: 600 x 4
     .row .draw .parameter .fitted
    <int> <int> <chr>        <dbl>
  1     1     1 mean          5.15
- 2     2     1 mean         13.1
+ 2     2     1 mean         13.1 
  3     3     1 mean          8.32
  4     4     1 mean          5.76
  5     5     1 mean          4.94
  6     6     1 mean          4.91
- 7     7     1 mean         10.6
+ 7     7     1 mean         10.6 
  8     8     1 mean          7.43
- 9     9     1 mean         13.0
-10    10     1 mean         11.1
+ 9     9     1 mean         13.0 
+10    10     1 mean         11.1 
 # i 590 more rows
 > ## Don't show: 
 > options(op)
@@ -1932,7 +1933,7 @@ detaching ‘package:mgcv’
 +   palette.colour.discrete = pal,
 +   palette.fill.discrete = pal
 + )
-<theme> List of 2
+<theme>List of 2
  $ palette.colour.discrete:function (n)  
  $ palette.fill.discrete  :function (n)  
  - attr(*, "class")= chr "gg"
@@ -1968,7 +1969,7 @@ detaching ‘package:mgcv’
 > ## End(Don't show)
 > ## IGNORE_RDIFF_BEGIN
 > theme(palette.colour.discrete = pal, palette.fill.discrete = pal)
-<theme> List of 2
+<theme>List of 2
  $ palette.colour.discrete:function (n)  
  $ palette.fill.discrete  :function (n)  
  - attr(*, "class")= chr "gg"
@@ -2104,11 +2105,11 @@ pmax(exp(eta), .Machine$double.eps)
 > link(mod, parameter = "scale")
 function (mu) 
 log(1/mu - 0.01)
-<environment: 0x9ba9a3b28>
+<environment: 0xb72f79968>
 > inv_link(mod, parameter = "scale")
 function (eta) 
 1/(exp(eta) + 0.01)
-<environment: 0x9ba9a3b28>
+<environment: 0xb72f79968>
 > 
 > ## Works with `family` objects too
 > link(shash(), parameter = "skewness")
@@ -2418,7 +2419,7 @@ detaching ‘package:mgcv’
 +   s(x3, bs = "cr"), family = nb, data = df, method = "REML")
 > ## IGNORE_RDIFF_BEGIN
 > nb_theta(m)
-[1] 239394.6
+[1] 239337.6
 > ## IGNORE_RDIFF_END
 > 
 > 
@@ -2784,18 +2785,18 @@ detaching ‘package:mgcv’
 # A tibble: 15 x 3
     .row .draw .response
    <int> <int>     <dbl>
- 1     1     1     11.7
+ 1     1     1     11.7 
  2     2     1      7.89
  3     3     1      9.49
  4     1     2      9.66
- 5     2     2     10.6
+ 5     2     2     10.6 
  6     3     2      8.19
- 7     1     3     12.1
+ 7     1     3     12.1 
  8     2     3      9.19
- 9     3     3     14.1
+ 9     3     3     14.1 
 10     1     4      7.74
-11     2     4     13.1
-12     3     4     14.8
+11     2     4     13.1 
+12     3     4     14.8 
 13     1     5      4.08
 14     2     5      8.68
 15     3     5      8.12
@@ -3545,12 +3546,9 @@ detaching ‘package:mgcv’
 > ### * <FOOTER>
 > ###
 > cleanEx()
-
-detaching ‘package:mgcv’
-
 > options(digits = 7L)
 > base::cat("Time elapsed: ", proc.time() - base::get("ptime", pos = 'CheckExEnv'),"\n")
-Time elapsed:  18.565 0.337 20.004 0.003 0.003 
+Time elapsed:  12.865 0.39 13.506 0 0 
 > grDevices::dev.off()
 null device 
           1 

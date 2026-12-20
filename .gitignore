@@ -40,4 +40,4 @@ texput.log
 /src/*.so
 /src/*.dll
 /src/*.dylib
-tests/testthat/Rplots.pdf
+Rplots.pdf
