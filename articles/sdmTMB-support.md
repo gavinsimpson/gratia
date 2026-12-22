@@ -628,8 +628,8 @@ summary_draws |>
 #>   <chr>                   <chr>             <dbl>   <dbl>   <dbl>    <dbl>
 #> 1 New fields              density_95th    187.    143.    214.     157.   
 #> 2 New fields              proportion_zero   0.518   0.414   0.630    0.538
-#> 3 Uncertain fitted fields density_95th    158.    145.    174.     157.   
-#> 4 Uncertain fitted fields proportion_zero   0.539   0.513   0.565    0.538
+#> 3 Uncertain fitted fields density_95th    154.    144.    169.     157.   
+#> 4 Uncertain fitted fields proportion_zero   0.540   0.529   0.558    0.538
 ```
 
 The conditional comparison asks whether new responses around the

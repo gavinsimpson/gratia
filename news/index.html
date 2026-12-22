@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gratia</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.1-2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,15 +59,15 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="gratia-development-version">gratia (development version)<a class="anchor" aria-label="anchor" href="#gratia-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.12.2" id="gratia-0122">gratia 0.12.2<a class="anchor" aria-label="anchor" href="#gratia-0122"></a></h2>
 <div class="section level3">
-<h3 id="user-visible-changes-development-version">User visible changes<a class="anchor" aria-label="anchor" href="#user-visible-changes-development-version"></a></h3>
+<h3 id="user-visible-changes-0-12-2">User visible changes<a class="anchor" aria-label="anchor" href="#user-visible-changes-0-12-2"></a></h3>
 <ul><li><p>The lower and upper 3D interval surfaces in <code><a href="../reference/draw.html">draw()</a></code> now use a darker fill (<code>#344054</code>) at 42% opacity so the bounds are easier to see against the default grey background (<a href="https://github.com/gavinsimpson/gratia/issues/448" class="external-link">#448</a>).</p></li>
 <li><p><code><a href="../reference/rtw.html">rtw()</a></code> now draws one Gamma total per observation with a positive event count. This reduces memory use and preserves the Tweedie distribution, but simulations with a fixed seed can give different values. This also affects later draws from the same random number stream.</p></li>
 <li><p><code><a href="../reference/derivatives.html">derivatives()</a></code>, <code><a href="../reference/partial_derivatives.html">partial_derivatives()</a></code> and <code><a href="../reference/difference_smooths.html">difference_smooths()</a></code> now reuse one set of joint coefficient draws for simulated simultaneous bands. Each smooth or comparison retains its own critical value. With a fixed seed, bands after the first can differ from previous versions.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="performance-improvements-development-version">Performance improvements<a class="anchor" aria-label="anchor" href="#performance-improvements-development-version"></a></h3>
+<h3 id="performance-improvements-0-12-2">Performance improvements<a class="anchor" aria-label="anchor" href="#performance-improvements-0-12-2"></a></h3>
 <ul><li><p><code><a href="../reference/random_effect_samples.html">random_effect_samples()</a></code> now groups rows and factors each covariance matrix once. Marginal response simulations reuse these calculations across draws, preserving the order of the random effects.</p></li>
 <li><p>Tweedie probability and quantile calculations now group observations by their fitted power once. This reduces repeated searches when the power varies between observations.</p></li>
 <li><p><code><a href="../reference/log_lik.html">log_lik()</a></code> and leave-one-out calculations now evaluate common response densities for many coefficient draws at once. <code><a href="../reference/fitted_samples.html">fitted_samples()</a></code> builds prediction tables in batches when a design matrix is available.</p></li>
@@ -79,13 +79,13 @@
 <li><p>Marginal predictions with identity, log and probit links now skip quadrature setup when a closed form is available. Other links reuse quadrature rules and request finer rules only when needed.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<h3 id="new-features-0-12-2">New features<a class="anchor" aria-label="anchor" href="#new-features-0-12-2"></a></h3>
 <ul><li><p><code><a href="../reference/draw.basis.html">draw.basis()</a></code> now supports <code>surface = "3d"</code> for smooths of two, three or four covariates. Use <code>surface_3d</code> to adjust the view across all panels.</p></li>
 <li><p>Set <code>contour_labels = TRUE</code> in <code><a href="../reference/draw.html">draw()</a></code> or <code><a href="../reference/assemble.html">assemble()</a></code> to label contour lines on 2D surfaces. This option uses the geomtextpath package (<a href="https://github.com/gavinsimpson/gratia/issues/210" class="external-link">#210</a>).</p></li>
 <li><p><code><a href="../reference/smooth_estimates.html">smooth_estimates()</a></code>, <code><a href="../reference/derivatives.html">derivatives()</a></code>, and <code><a href="../reference/difference_smooths.html">difference_smooths()</a></code> now support tube simultaneous bands for one-dimensional cubic B-splines (<code>bs = "bs"</code>), cyclic cubic regression splines (<code>bs = "cc"</code>), and cyclic cubic P-splines (<code>bs = "cp"</code>). Derivative calculations wrap around the fitted period when a finite-difference stencil crosses one of its endpoints.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="bug-fixes-0-12-2">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-12-2"></a></h3>
 <ul><li><p>The <code><a href="../reference/random_effect_samples.html">random_effect_samples()</a></code> regression test now allows for rounding differences in matrix products for factor smooths. It checks the order of the draws and the exact state of the random number generator after sampling.</p></li>
 <li><p><code><a href="../reference/post_draws.html">post_draws()</a></code>, <code><a href="../reference/smooth_samples.html">smooth_samples()</a></code>, <code><a href="../reference/fitted_samples.html">fitted_samples()</a></code> and <code><a href="../reference/log_lik.html">log_lik()</a></code> now advance the random-number stream when no seed is supplied, as does <code><a href="../reference/mh_draws.html">mh_draws()</a></code> with multiple chains. An explicit seed restores the previous state even if the session had no random seed.</p></li>
 <li><p><code><a href="../reference/simulate.html">simulate()</a></code> and <code><a href="../reference/predicted_samples.html">predicted_samples()</a></code> now reject explicit data for <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">mgcv::bam()</a></code> models with AR1 correlation. Previously supplying the fitting data explicitly produced independent responses.</p></li>
