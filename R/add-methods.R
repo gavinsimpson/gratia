@@ -23,6 +23,10 @@
 #' @param type character; the type of predictions to return. See
 #'   [mgcv::predict.gam()] for options.
 #' @param ... additional arguments passed to [mgcv::predict.gam()].
+#'   For grouped responses in long format, `type = "response"` passes these
+#'   arguments to [fitted_values()]. Supply `group` and `category` to obtain
+#'   probabilities. Add `quantity = "expectation"` and `totals` to obtain
+#'   expected counts.
 #' @param envir environment or `NULL`; functions and constants needed to
 #'   evaluate model expressions in prediction data. With `NULL`, use the
 #'   model's formula environment. Supply raw covariates in `data`.
@@ -61,6 +65,10 @@
                              integration = c("quadrature", "monte_carlo"),
                              n_quad = 40L, n_integrate = 5000L, seed = NULL) {
   model <- with_model_envir(model, envir)
+  if (type == "response" && !is.null(stats::family(model)$gratia_grouped)) {
+    fit <- fitted_values(model, data = data, marginalise = marginalise, ...)
+    return(add_column(as_tibble(data), !!value := fit$.fitted))
+  }
   if (!is.null(marginalise)) {
     if (type != "response") stop("Marginal add_fitted() requires type = 'response'.", call. = FALSE)
     fit <- fitted_values(model, data = data, marginalise = marginalise,
@@ -136,8 +144,13 @@
 #'   [mgcv::residuals.gam()] for options, or use `"surrogate"` for models fitted
 #'   with [mgcv::ocat()] or [mgcv::multinom()]. Nominal surrogate residuals
 #'   form a matrix column retaining all category labels, including category 0.
+#'   For grouped responses in long format, the default is the residual type
+#'   used by [appraise()]. These models return one marginal residual per row.
+#'   Use `"pit"` or `"quantile"` for randomised residuals, or `"response"`,
+#'   `"pearson"` or `"deviance"` where the family defines these for the margins.
 #' @param ... additional arguments passed to [mgcv::residuals.gam()] or, for
-#'   `type = "surrogate"`, to [surrogate_residuals()], including `seed`.
+#'   `type = "surrogate"`, to [surrogate_residuals()]. For randomised residuals
+#'   supply `seed` as in [quantile_residuals()].
 #'
 #' @return A data frame (tibble) formed from `data` and residuals from `model`.
 #'
@@ -171,8 +184,14 @@
 
   ## predict using the predict method
   used <- model_used_rows(model)
-  resid_vals <- if (identical(type, "surrogate")) surrogate_residuals(used, ...) else
+  resid_vals <- if (is.function(stats::family(used)$gratia_grouped)) {
+    type <- diagnostic_type(used, if (!missing(type)) type)
+    diagnostic_residuals(used, type, ...)
+  } else if (identical(type, "surrogate")) {
+    surrogate_residuals(used, ...)
+  } else {
     residuals(used, type = type, ...)
+  }
   resid_vals <- residual_rows(resid_vals, model, data)
 
   values <- if (identical(type, "surrogate") && is.matrix(resid_vals)) resid_vals else drop(resid_vals)

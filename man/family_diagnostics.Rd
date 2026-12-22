@@ -77,10 +77,47 @@ The factory is called again for each prepared distribution; avoid changing
 the family or drawing random numbers in the factory itself.
 
 Adding this function does not extend a family's supported fitting methods.
-Posterior predictive sampling still uses the fitting package's parameter and
-response sampling methods. The likelihood hook also operates at supplied
-coefficient draws.
 }
+\section{Predictions for grouped responses}{
+
+A family whose response spans several data rows can also supply a
+\code{gratia_grouped} function. It receives the fitted \code{object}, prediction
+\code{data} (\code{NULL} for the fitting rows), row identifiers \code{group} and
+\code{category}, and \code{totals} in order of first appearance of the groups.
+The family checks group completeness and prepares the prediction design
+once, including offsets. Return a list containing the following fields.
+\itemize{
+\item \code{predict(beta, quantity = "parameters", Vb = NULL)} returns a list.
+Supply one fitted value per row in \code{fit} and its name in \code{parameter}.
+For \code{quantity = "expectation"} return response means. If the coefficient
+covariance \code{Vb} is supplied, return standard errors in \code{se.fit}.
+\item \code{draw(beta)} generates one joint response per group, returning one
+numeric value per data row in input order. Both functions take a single
+coefficient vector in model order.
+\item \code{discrete} indicates whether responses are discrete for predictive checks.
+}
+
+For example, a family for counts with a fixed total can return a category
+probability by default and the expected count when totals are available.
+On the link scale, \code{\link[=fitted_values]{fitted_values()}} and \code{\link[=fitted_samples]{fitted_samples()}} return
+each of the family's \code{nlp} linear predictors. The family can supply a
+\code{gratia_predictors} character vector of unique, non-empty names in
+formula order. Without it, gratia uses the column names of the fitted
+linear predictors when available, otherwise \code{predictor1}, \code{predictor2}
+and so on. See \code{\link[=family_parameters]{family_parameters()}} for the predictor metadata.
+See \code{\link[=posterior_samples]{posterior_samples()}} and \code{\link[=appraise]{appraise()}} for joint response simulation.
+}
+
+\section{Metropolis-Hastings sampling}{
+
+If the fitted family cannot provide a valid target for Metropolis-Hastings
+sampling, set \code{gratia_mh_unavailable} to a single non-empty string explaining
+why. For example, an unpenalised parameter may lead to an improper posterior.
+All MH backends in \code{\link[=post_draws]{post_draws()}} report this reason before starting a chain.
+Gaussian and user-supplied draws remain available. Omit the field or use
+\code{NULL} to leave the usual backend checks in place.
+}
+
 \examples{
 load_mgcv()
 f <- poisson()

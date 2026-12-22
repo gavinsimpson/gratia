@@ -576,6 +576,13 @@ qq_uniform <- function(model, n = 10,
 #'   horizontal axis shows the log odds of category 1 relative to category 0.
 #'   Surrogate residuals have separate panels for each category.
 #'
+#'   For counts with a fixed total and one row per category, the
+#'   horizontal axis shows the fitted probability of each category within
+#'   its group. Adding a common offset to all logits in the group leaves
+#'   these probabilities unchanged. Each point uses a marginal residual
+#'   for that category. The joint deviance describes the complete group.
+#'   Use `rank = TRUE` to rank the probabilities across the plotted rows.
+#'
 #' @export
 #'
 #' @importFrom stats napredict residuals
@@ -636,8 +643,9 @@ qq_uniform <- function(model, n = 10,
   if (is.matrix(r) && mv_y) r <- as.vector(r)
   use_response_mean <- is.matrix(response_mean) &&
     !family_name(model) %in% multivariate_y()
-  eta <- restore_model_rows(if (use_response_mean) response_mean else
-    model[["linear.predictors"]], original)
+  category <- diagnostic_category_predictor(model)
+  eta <- category$eta %||% if (use_response_mean) response_mean else model[["linear.predictors"]]
+  eta <- restore_model_rows(eta, original)
   if (is.matrix(eta)) {
     eta <- if (multiple) as.vector(eta) else eta[, 1L]
   }
@@ -664,15 +672,18 @@ qq_uniform <- function(model, n = 10,
 
   ## add labels
   if (is.null(xlab)) {
-    xlab <- if (isTRUE(attr(df, "ranked"))) "Within-component linear predictor rank"
-      else if (use_response_mean) "Fitted response mean"
-      else diagnostic_eta_label(original)
+    xlab <- if (isTRUE(attr(df, "ranked"))) {
+      category$rank_label %||% "Within-component linear predictor rank"
+    } else {
+      category$label %||% if (use_response_mean) "Fitted response mean" else
+        diagnostic_eta_label(original)
+    }
   }
   if (is.null(ylab)) {
     ylab <- diagnostic_residual_label(type)
   }
   if (missing(title)) {
-    title <- if (use_response_mean) "Residuals vs fitted response mean" else
+    title <- category$title %||% if (use_response_mean) "Residuals vs fitted response mean" else
       "Residuals vs linear predictor"
   }
   if (missing(subtitle)) {

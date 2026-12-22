@@ -252,6 +252,9 @@ upper boundaries, retaining common bin edges and component densities.
 Residual-versus-predictor plots identify the response family in the subtitle
 and show conditioning and field choices in the caption where relevant,
 matching \code{\link[=residuals_linpred_plot]{residuals_linpred_plot()}}. Supply \code{caption = ""} to omit the caption.
+For counts with a fixed total and one row per category, the residual
+heatmap uses fitted category probabilities on its horizontal axis.
+The observed-versus-fitted heatmap uses expected counts.
 
 Kernel density estimates are calculated on a fixed grid before plotting.
 Each predictor slice is normalised to integrate to one over the displayed

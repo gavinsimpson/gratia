@@ -41,6 +41,11 @@ that predictor.
 The sinh-arcsinh skewness and tailweight parameters control distribution
 shape; they are not the response's standardised skewness and kurtosis.
 
+For families whose responses span several rows, the returned parameters
+describe the native linear predictors in formula order. The family
+supplies the joint transformation for response predictions. For example,
+it may convert a category logit to a probability within its group.
+
 \code{\link[=link]{link()}} and \code{\link[=inv_link]{inv_link()}} retain the fitting package's native conventions
 and their existing aliases. Use the definitions here to interpret them.
 }

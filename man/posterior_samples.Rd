@@ -60,7 +60,10 @@ posterior_samples(model, ...)
   dense_limit = 5e+06,
   weights = NULL,
   family_index = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 \method{posterior_samples}{scam}(
@@ -152,8 +155,10 @@ covariance matrix of the parameters.}
 Bayesian smoothing parameter uncertainty corrected covariance matrix is
 used, if available.}
 
-\item{draws}{matrix; user supplied posterior draws to be used when
-\code{method = "user"}.}
+\item{draws}{matrix of posterior coefficient draws for \code{method = "user"}.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by \code{coef(model)}.}
 
 \item{diagnostics}{logical; calculate coefficient R-hat, effective sample
 sizes, and Monte Carlo standard errors using the optional posterior package.}
@@ -164,8 +169,9 @@ compiled MH loop with callbacks to the fitted family object. Both support
 independent-observation bam fits. Smoothing parameters and parameters
 outside the fitted coefficient vector remain fixed. LSS scale and shape
 coefficients are sampled jointly with location. The family backend caches
-a full design matrix,
-smoothing penalty, and proposal factorisation once for all chains.}
+a full design matrix, smoothing penalty, and proposal factorisation once
+for all chains. Grouped response models without smooths default to
+\code{"family"} because \code{\link[mgcv:gam.mh]{mgcv::gam.mh()}} requires at least one smooth.}
 
 \item{mvn_method}{character; one of \code{"mvnfast"} or \code{"mgcv"}. The default is
 uses \code{\link[mvnfast:rmvn]{mvnfast::rmvn()}}, which can be considerably faster at generate large
@@ -204,6 +210,14 @@ Fitted predictions integrate response means over new zero-mean Gaussian
 effects. Response samplers draw new effects before sampling responses.
 Smoothing parameters and dispersion remain fixed. Only ordinary \code{\link[mgcv:gam]{mgcv::gam()}}
 and \code{\link[mgcv:bam]{mgcv::bam()}} fits with a scalar response mean are supported.}
+
+\item{group, category}{Vectors identifying the group and category of each
+row when predicting a joint response at new \code{data}. Include each category
+once per group. Omit these arguments for the fitting data.}
+
+\item{totals}{For multinomial counts at new \code{data}, one total per group in
+the order of first appearance in \code{group}. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.}
 }
 \value{
 A tibble (data frame) in long format, with columns:
@@ -233,6 +247,18 @@ any \code{subset}. With explicit \code{data}, \code{.row} indexes that data, mis
 responses do not prevent prediction, and missing required predictors give
 \code{NA} draws. An explicit prediction \code{na.action} in \code{...} is honoured without
 renumbering retained rows. Restoration does not consume random numbers.
+
+Supported families with one response spread across several rows draw all
+categories of each group jointly at each coefficient draw. Multinomial
+counts sum to the observed sample total at the fitting data and the supplied
+total at new data. These draws condition on the effects represented by the
+coefficients. They require complete groups and do not support \code{weights},
+\code{terms}, \code{exclude} or \code{marginalise}.
+
+For grouped responses, Gaussian coefficient draws with \code{frequentist = FALSE}
+retain any whole-group jackknife adjustment made during fitting. Use
+\code{unconditional = TRUE} to include smoothing parameter uncertainty when
+available. Each group still has the same total in every draw.
 
 For Gaussian identity-link \code{bam} and \code{scam} fits, first-order autoregressive (AR1) errors
 make consecutive responses correlated. Responses are drawn together to retain

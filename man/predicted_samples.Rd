@@ -21,7 +21,10 @@ predicted_samples(model, ...)
   n_draws = NULL,
   seed = NULL,
   weights = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 \method{predicted_samples}{scam}(
@@ -72,6 +75,14 @@ Fitted predictions integrate response means over new zero-mean Gaussian
 effects. Response samplers draw new effects before sampling responses.
 Smoothing parameters and dispersion remain fixed. Only ordinary \code{\link[mgcv:gam]{mgcv::gam()}}
 and \code{\link[mgcv:bam]{mgcv::bam()}} fits with a scalar response mean are supported.}
+
+\item{group, category}{Vectors identifying the group and category of each
+row when predicting a joint response at new \code{data}. Include each category
+once per group. Omit these arguments for the fitting data.}
+
+\item{totals}{For multinomial counts at new \code{data}, one total per group in
+the order of first appearance in \code{group}. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.}
 }
 \value{
 A tibble (data frame) with 3 columns containing the posterior
@@ -92,6 +103,10 @@ uncertainty in the estimated model; they are simply draws from the
 conditional distribution of the response.
 }
 \details{
+For multinomial counts with one row per category, each simulated group
+sums to its observed total or, with new \code{data}, its supplied total.
+See \code{\link[=simulate.gam]{simulate.gam()}} for the requirements for joint draws.
+
 LSS response simulation uses all fitted distribution parameters at the
 requested data, with the same parameter transformations and offset rules as
 \code{\link[=posterior_samples]{posterior_samples()}}. It holds coefficients fixed, so it has no coefficient

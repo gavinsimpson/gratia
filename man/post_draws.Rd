@@ -125,8 +125,10 @@ uncertainty corrected covariance matrix is used, \emph{if available} for
 \code{model}. See \code{\link[mgcv:vcov.gam]{mgcv::vcov.gam()}}.
 SCAM models do not support this correction; use \code{unconditional = FALSE}.}
 
-\item{draws}{matrix; user supplied posterior draws to be used when
-\code{method = "user"}.}
+\item{draws}{matrix of posterior coefficient draws for \code{method = "user"}.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by \code{coef(model)}.}
 
 \item{diagnostics}{logical; calculate coefficient R-hat, effective sample
 sizes, and Monte Carlo standard errors using the optional posterior package.}
@@ -137,8 +139,9 @@ compiled MH loop with callbacks to the fitted family object. Both support
 independent-observation bam fits. Smoothing parameters and parameters
 outside the fitted coefficient vector remain fixed. LSS scale and shape
 coefficients are sampled jointly with location. The family backend caches
-a full design matrix,
-smoothing penalty, and proposal factorisation once for all chains.}
+a full design matrix, smoothing penalty, and proposal factorisation once
+for all chains. Grouped response models without smooths default to
+\code{"family"} because \code{\link[mgcv:gam.mh]{mgcv::gam.mh()}} requires at least one smooth.}
 
 \item{mvn_method}{character; one of \code{"mvnfast"} or \code{"mgcv"}. The default is
 uses \code{\link[mvnfast:rmvn]{mvnfast::rmvn()}}, which can be considerably faster at generate large
@@ -222,7 +225,9 @@ All MH backends sample the conditional coefficient posterior with fitted
 smoothing, dispersion, and additional family parameters fixed. Parameters
 represented in the fitted coefficient vector are sampled, including scale
 or covariance coefficients in general families. \code{unconditional} applies
-to Gaussian draws only.
+to Gaussian draws only. A family can disable MH sampling by setting
+\code{gratia_mh_unavailable} to an explanation, as described in
+\link{family_diagnostics}.
 
 GAM-class fits with linear inequality constraints, including
 \code{\link[mgcv:scasm]{mgcv::scasm()}} fits, store these as \code{Ain \%*\% coefficients >= bin}.

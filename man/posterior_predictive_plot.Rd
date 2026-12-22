@@ -90,7 +90,10 @@ displayed in its own facet.}
 A ggplot object. Its data contain the observed responses
 (\code{.draw = 0}) and posterior replicates (\code{.draw > 0}), indexed by \code{.row}
 and \code{.parameter}. Scalable plots instead retain density or probability
-summaries evaluated on the same grid for all draws.
+summaries evaluated on the same grid for all draws. When the sampler
+supplies draw identifiers, both modes retain them in \code{.draw}. The
+\code{draw_ids} table in the \code{sampling} attribute of the plot data links
+each replicate to its chain and iteration.
 }
 \description{
 Compare the observed response distribution with replicated data sets drawn

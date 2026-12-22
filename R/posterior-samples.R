@@ -9,12 +9,30 @@
 #' `NA` draws. An explicit prediction `na.action` in `...` is honoured without
 #' renumbering retained rows. Restoration does not consume random numbers.
 #'
+#' Supported families with one response spread across several rows draw all
+#' categories of each group jointly at each coefficient draw. Multinomial
+#' counts sum to the observed sample total at the fitting data and the supplied
+#' total at new data. These draws condition on the effects represented by the
+#' coefficients. They require complete groups and do not support `weights`,
+#' `terms`, `exclude` or `marginalise`.
+#'
+#' For grouped responses, Gaussian coefficient draws with `frequentist = FALSE`
+#' retain any whole-group jackknife adjustment made during fitting. Use
+#' `unconditional = TRUE` to include smoothing parameter uncertainty when
+#' available. Each group still has the same total in every draw.
+#'
 #' @param model a fitted model of the supported types; see [diagnostic_support].
 #' @param conditioning character or `NULL`; mixed-model conditioning mode;
 #'   see [diagnostic_support].
 #' @param data  data frame; new observations at which the posterior draws
 #'   from the model should be evaluated. If not supplied, the data used to fit
 #'   the model will be used for `data`, if available in `model`.
+#' @param group,category Vectors identifying the group and category of each
+#'   row when predicting a joint response at new `data`. Include each category
+#'   once per group. Omit these arguments for the fitting data.
+#' @param totals For multinomial counts at new `data`, one total per group in
+#'   the order of first appearance in `group`. Required for response draws and
+#'   expected counts. Predictions of category probabilities need no totals.
 #' @inheritParams post_draws n_draws
 #' @inheritParams post_draws
 #' @param marginalise `NULL` retains the usual predictions. `TRUE` selects all
@@ -67,8 +85,6 @@
 #'   are passed on to [mgcv::predict.gam()]. For `posterior_samples()` these are
 #'   passed on to `fitted_samples()`. For `predicted_samples()` these are
 #'   passed on to the relevant [stats::simulate()] method.
-#' @param draws matrix; user supplied posterior draws to be used when
-#'   `method = "user"`.
 #' @param mvn_method character; one of `"mvnfast"` or `"mgcv"`. The default is
 #'   uses [mvnfast::rmvn()], which can be considerably faster at generate large
 #'   numbers of MVN random values than [mgcv::rmvn()], but which might not work
@@ -186,7 +202,10 @@
   dense_limit = 5e6,
   weights = NULL,
   family_index = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 ) {
   sampling_check_names(substitute(list(...)), derivative = FALSE)
   sampling_check_extra(substitute(list(...)), prediction = TRUE)
@@ -236,6 +255,9 @@
     weights = weights,
     family_index = family_index,
     marginalise = marginalise,
+    group = group,
+    category = category,
+    totals = totals,
     draws = draws,
     mvn_method = mvn_method,
     ...
@@ -333,6 +355,9 @@
   weights = NULL,
   family_index = NULL,
   marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL,
   draws = NULL,
   mvn_method = c("mvnfast", "mgcv"),
   envir = NULL,
@@ -354,6 +379,9 @@
   grouped <- is_gfam_family(fam)
   if (!grouped && !is.null(family_index)) stop(
     "'family_index' is only supported for grouped-family models.", call. = FALSE)
+  joint <- grouped_prediction_context(model, data, group, category, totals,
+    marginalise = marginalise, ...)
+  if (!is.null(joint)) check_grouped_sampling(weights, family_index)
   marginal <- if (!is.null(marginalise))
     marginal_context(model, data, marginalise, response = TRUE, ...) else NULL
   joint_distribution <- NULL
@@ -384,7 +412,7 @@
   if (fam_type == "cox_ph") stop(
     "Cox posterior response sampling requires an observation process and a response generator; ",
     "evaluation times and strata alone do not define response draws.", call. = FALSE)
-  advanced <- !grouped &&
+  advanced <- is.null(joint) && !grouped &&
     (inherits(fam, "general.family") &&
       !fam_type %in% c("multivariate_normal", "multinom"))
   if (advanced && !is_lss_family(fam)) {
@@ -447,15 +475,20 @@
   } else {
     sample.int(.Machine$integer.max, 1L)
   }
-  if (!is.null(marginal)) {
-    betas <- sampling_call(post_draws, list(model = marginal$model,
+  if (!is.null(marginal) || !is.null(joint)) {
+    betas <- sampling_call(post_draws, list(model = marginal$model %||% model,
       n_draws = n, seed = coefficient_seed, method = method,
       n_threads = n_threads, n_cores = n_cores, chains = chains,
       diagnostics = diagnostics, mh_backend = mh_backend, block_size = block_size,
       dense_limit = dense_limit, burnin = burnin, thin = thin, t_df = t_df,
       rw_scale = rw_scale, frequentist = freq, unconditional = unconditional,
       draws = draws, mvn_method = mvn_method))
-    out <- marginal_response_table(marginal, betas, weights)
+    out <- if (is.null(joint)) {
+      marginal_response_table(marginal, betas, weights)
+    } else {
+      sampler <- grouped_draw_sampler(joint, betas, joint$rows)
+      dplyr::bind_rows(lapply(seq_len(nrow(betas)), sampler))
+    }
     class(out) <- c("posterior_samples", class(out))
     return(attach_sampling(out, betas, draw_index = TRUE))
   }
@@ -654,6 +687,12 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
 #' distribution of a fitted model.
 #'
 #' @details
+#' For multinomial counts with one row per category, `quantity = "parameters"`
+#' returns category probabilities that sum to one per group in each draw.
+#' Use `quantity = "expectation"` for expected counts conditional on each
+#' group's total. Supply `group` and `category` for response-scale predictions
+#' at new `data`. Link-scale predictions use the individual rows.
+#'
 #' With `marginalise`, fitted samples contain posterior draws of the integrated
 #' mean, rather than the variation among new groups. Selected fitted effects
 #' are removed before integration. `exclude` cannot name a selected term and
@@ -722,6 +761,16 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
 #' parameter descriptions. Unlike [posterior_samples()], these draws add no
 #' response noise. [predicted_samples()] instead simulates observations with
 #' coefficients held at their fitted values.
+#'
+#' For grouped counts in long format, `scale = "link"` returns every
+#' linear predictor in formula order within each draw. The `.parameter`
+#' column identifies the predictors. Omit `group`, `category` and
+#' `totals` on this scale. On the response scale, the family combines
+#' all rows of each group to calculate probabilities or expected counts.
+#' With `method = "gaussian"` and `frequentist = FALSE`, coefficient draws
+#' use the same covariance as [fitted_values()], including any whole-group
+#' jackknife adjustment. Set `unconditional = TRUE` to include uncertainty
+#' in the estimated smoothing parameters when available.
 #'
 #' For grouped families, coefficient draws preserve the joint model covariance;
 #' each row is then transformed using its own fitted component family. Explicit
@@ -858,7 +907,10 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
   quantity = c("parameters", "expectation"),
   marginalise = NULL,
   integration = c("quadrature", "monte_carlo"),
-  n_quad = 40L, n_integrate = 5000L
+  n_quad = 40L, n_integrate = 5000L,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 ) {
   sampling_check_names(substitute(list(...)), derivative = FALSE)
   sampling_check_extra(substitute(list(...)), prediction = TRUE)
@@ -905,6 +957,9 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
     quantity = quantity,
     marginalise = marginalise, integration = integration,
     n_quad = n_quad, n_integrate = n_integrate,
+    group = group,
+    category = category,
+    totals = totals,
     ...
   )
 }
@@ -1006,6 +1061,9 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
   marginalise = NULL,
   integration = c("quadrature", "monte_carlo"),
   n_quad = 40L, n_integrate = 5000L,
+  group = NULL,
+  category = NULL,
+  totals = NULL,
   chains = 1L,
   diagnostics = FALSE,
   mh_backend = c("mgcv", "gratia", "family"),
@@ -1036,6 +1094,8 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
   choice <- prediction_choice(quantity[1L], scale[1L])
   quantity <- choice$quantity
   scale <- if (choice$scale == "link") "linear_predictor" else "response"
+  joint <- grouped_prediction_context(model, data, group, category, totals,
+    scale = choice$scale, marginalise = marginalise, ...)
   marginal <- NULL
   if (!is.null(marginalise)) {
     if (scale != "response") stop("'marginalise' requires response-scale fitted means.", call. = FALSE)
@@ -1044,7 +1104,7 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
   }
   fn <- family_type(model)
   gen_fam <- inherits(family(model), "general.family")
-  if (gen_fam && scale == "response" &&
+  if (is.null(joint) && gen_fam && scale == "response" &&
       !is_lss_family(family(model)) && !fn %in% c("multivariate_normal", "multinom", "cox_ph")) {
     stop("Response-scale fitted samples are not supported for general family ",
       sQuote(family_name(model)), ". Use scale = 'linear_predictor' for ",
@@ -1068,7 +1128,9 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
   } else {
     NULL
   }
-  layout <- if (!is.null(marginal)) marginal$layout else if (is.null(context)) {
+  layout <- if (!is.null(joint)) {
+    list(data = data, rows = joint$rows)
+  } else if (!is.null(marginal)) marginal$layout else if (is.null(context)) {
     prediction_layout(
       model,
       data,
@@ -1110,9 +1172,13 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
     )
   )
   sampling <- attr(betas, "sampling")
-  if (!is.null(marginal)) {
-    sims <- marginal_fitted_samples(marginal, betas, quantity, integration,
-      n_quad, n_integrate)
+  if (!is.null(marginal) || !is.null(joint)) {
+    sims <- if (is.null(joint)) {
+      marginal_fitted_samples(marginal, betas, quantity, integration,
+        n_quad, n_integrate)
+    } else {
+      grouped_fitted_draws(model, joint, betas, quantity, layout$rows)
+    }
     attr(sims, "seed") <- RNGstate
     class(sims) <- c("fitted_samples", class(sims))
     return(attach_sampling(sims, sampling, draw_index = TRUE))
@@ -1175,6 +1241,10 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
 #' conditional distribution of the response.
 #'
 #' @details
+#' For multinomial counts with one row per category, each simulated group
+#' sums to its observed total or, with new `data`, its supplied total.
+#' See [simulate.gam()] for the requirements for joint draws.
+#'
 #' LSS response simulation uses all fitted distribution parameters at the
 #' requested data, with the same parameter transformations and offset rules as
 #' [posterior_samples()]. It holds coefficients fixed, so it has no coefficient
@@ -1246,7 +1316,10 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
   n_draws = NULL,
   seed = NULL,
   weights = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 ) {
   sampling_check_names(substitute(list(...)), derivative = FALSE)
   sampling_check_extra(substitute(list(...)), prediction = TRUE)
@@ -1266,6 +1339,9 @@ posterior_location_response_draws <- function(fitted, distribution, rows) {
     seed = seed,
     weights = weights,
     marginalise = marginalise,
+    group = group,
+    category = category,
+    totals = totals,
     ...
   )
 }

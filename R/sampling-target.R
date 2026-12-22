@@ -214,6 +214,18 @@ sampling_target_check <- function(model, backend) {
   if (!inherits(model, "gam") || inherits(model, "scam") ||
       isTRUE(attr(model, "gratia.gamm4"))) stop(
     sampling_target_label(backend), " requires an ordinary gam or bam fit.", call. = FALSE)
+  if (backend %in% c("mgcv", "family", "gratia")) {
+    reason <- model$family[["gratia_mh_unavailable"]]
+    if (!is.null(reason)) {
+      if (!is.character(reason) || length(reason) != 1L || is.na(reason) ||
+          !nzchar(trimws(reason))) {
+        stop("The family field 'gratia_mh_unavailable' must be a single ",
+          "non-empty string.", call. = FALSE)
+      }
+      stop("Metropolis-Hastings sampling is unavailable for this family. ",
+        reason, call. = FALSE)
+    }
+  }
   if (has_inequality_constraints(model)) stop(
     sampling_target_label(backend, mh = FALSE), " does not support linear inequality constraints; ",
     "its posterior evaluator does not enforce them.", call. = FALSE)

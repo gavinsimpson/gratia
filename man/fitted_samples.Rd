@@ -39,7 +39,10 @@ fitted_samples(model, ...)
   marginalise = NULL,
   integration = c("quadrature", "monte_carlo"),
   n_quad = 40L,
-  n_integrate = 5000L
+  n_integrate = 5000L,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 \method{fitted_samples}{scam}(
@@ -128,8 +131,10 @@ covariance matrix of the parameters.}
 Bayesian smoothing parameter uncertainty corrected covariance matrix is
 used, if available.}
 
-\item{draws}{matrix; user supplied posterior draws to be used when
-\code{method = "user"}.}
+\item{draws}{matrix of posterior coefficient draws for \code{method = "user"}.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by \code{coef(model)}.}
 
 \item{diagnostics}{logical; calculate coefficient R-hat, effective sample
 sizes, and Monte Carlo standard errors using the optional posterior package.}
@@ -140,8 +145,9 @@ compiled MH loop with callbacks to the fitted family object. Both support
 independent-observation bam fits. Smoothing parameters and parameters
 outside the fitted coefficient vector remain fixed. LSS scale and shape
 coefficients are sampled jointly with location. The family backend caches
-a full design matrix,
-smoothing penalty, and proposal factorisation once for all chains.}
+a full design matrix, smoothing penalty, and proposal factorisation once
+for all chains. Grouped response models without smooths default to
+\code{"family"} because \code{\link[mgcv:gam.mh]{mgcv::gam.mh()}} requires at least one smooth.}
 
 \item{mvn_method}{character; one of \code{"mvnfast"} or \code{"mgcv"}. The default is
 uses \code{\link[mvnfast:rmvn]{mvnfast::rmvn()}}, which can be considerably faster at generate large
@@ -194,6 +200,14 @@ their metadata records zero quadrature points and zero integration error.}
 \item{n_integrate}{Number of Monte Carlo integration draws, at least two.
 These are shared across rows and posterior coefficient draws. This count
 is separate from \code{n_draws}. Ignored for quadrature.}
+
+\item{group, category}{Vectors identifying the group and category of each
+row when predicting a joint response at new \code{data}. Include each category
+once per group. Omit these arguments for the fitting data.}
+
+\item{totals}{For multinomial counts at new \code{data}, one total per group in
+the order of first appearance in \code{group}. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.}
 }
 \value{
 A tibble (data frame) in long format, with columns:
@@ -211,6 +225,12 @@ Distribution parameters or expected responses drawn from the posterior
 distribution of a fitted model.
 }
 \details{
+For multinomial counts with one row per category, \code{quantity = "parameters"}
+returns category probabilities that sum to one per group in each draw.
+Use \code{quantity = "expectation"} for expected counts conditional on each
+group's total. Supply \code{group} and \code{category} for response-scale predictions
+at new \code{data}. Link-scale predictions use the individual rows.
+
 With \code{marginalise}, fitted samples contain posterior draws of the integrated
 mean, rather than the variation among new groups. Selected fitted effects
 are removed before integration. \code{exclude} cannot name a selected term and
@@ -249,6 +269,16 @@ The \code{prediction_info} attribute records the quantity, scale and resolved
 parameter descriptions. Unlike \code{\link[=posterior_samples]{posterior_samples()}}, these draws add no
 response noise. \code{\link[=predicted_samples]{predicted_samples()}} instead simulates observations with
 coefficients held at their fitted values.
+
+For grouped counts in long format, \code{scale = "link"} returns every
+linear predictor in formula order within each draw. The \code{.parameter}
+column identifies the predictors. Omit \code{group}, \code{category} and
+\code{totals} on this scale. On the response scale, the family combines
+all rows of each group to calculate probabilities or expected counts.
+With \code{method = "gaussian"} and \code{frequentist = FALSE}, coefficient draws
+use the same covariance as \code{\link[=fitted_values]{fitted_values()}}, including any whole-group
+jackknife adjustment. Set \code{unconditional = TRUE} to include uncertainty
+in the estimated smoothing parameters when available.
 
 For grouped families, coefficient draws preserve the joint model covariance;
 each row is then transformed using its own fitted component family. Explicit

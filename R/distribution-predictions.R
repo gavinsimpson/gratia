@@ -54,7 +54,8 @@ fit_vals_grouped <- function(object, data, context, quantity, scale,
 }
 
 fit_vals_distribution <- function(object, data, spec, quantity, scale,
-                                  ci_level, unconditional, empty = FALSE, bootstrap = FALSE, ...) {
+                                  ci_level, unconditional, empty = FALSE, bootstrap = FALSE,
+                                  training = FALSE, ...) {
   if (empty) {
     value <- matrix(NA_real_, nrow(data), if (quantity == "parameters")
       sum(spec$parameters$returned) else spec$expectation_size)
@@ -65,9 +66,18 @@ fit_vals_distribution <- function(object, data, spec, quantity, scale,
   independent <- (quantity == "parameters" && !spec$coupled) ||
     (quantity == "expectation" && (!is.null(spec$expectation_predictor) || spec$multivariate))
   V <- if (!independent) get_vcov(object, unconditional = unconditional) else NULL
-  pred <- predict_model(object, newdata = data, type = "link", se.fit = TRUE,
-    unconditional = if (independent) unconditional else
-      unconditional && !is.null(object$Vc), ...)
+  if (training && scale == "link" && is.function(stats::family(object)$gratia_grouped) &&
+      !is.null(fitting_argument_offset(object))) {
+    # Match the grouped response and draw paths on fitting rows. An offset
+    # passed as a fitting argument is absent from native link predictions.
+    pred <- predict_model(object, type = "link", se.fit = TRUE,
+      unconditional = unconditional, ...)
+    pred$fit <- pred$fit + fitting_link_correction(object)
+  } else {
+    pred <- predict_model(object, newdata = data, type = "link", se.fit = TRUE,
+      unconditional = if (independent) unconditional else
+        unconditional && !is.null(object$Vc), ...)
+  }
   eta <- matrix(pred$fit, nrow = nrow(data))
   se <- matrix(pred$se.fit, nrow = nrow(data))
   crit <- coverage_normal(ci_level)
@@ -79,7 +89,7 @@ fit_vals_distribution <- function(object, data, spec, quantity, scale,
       check_distribution_intervals(spec, lo, hi, quantity)
     lower <- distribution_output(spec, lo, quantity, scale)
     upper <- distribution_output(spec, hi, quantity, scale)
-    std_err <- if (spec$unknown) se[, 1L, drop = FALSE] else se
+    std_err <- distribution_predictors(spec, se)
     if (quantity == "expectation" && !spec$multivariate) {
       std_err <- se[, spec$expectation_predictor, drop = FALSE]
       # Differentiate the expectation, not its link, for response-scale SEs.

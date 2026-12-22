@@ -29,8 +29,10 @@ classes. See \link{gamm4_support} for sampling from \code{\link[gamm4:gamm4]{gam
 
 \item{...}{arguments passed to methods.}
 
-\item{draws}{matrix; user supplied posterior draws to be used when
-\code{method = "user"}.}
+\item{draws}{matrix of posterior coefficient draws for \code{method = "user"}.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by \code{coef(model)}.}
 
 \item{n_draws}{positive integer; total retained draws across all chains.
 Required when generating draws. With \code{method = "user"}, the supplied

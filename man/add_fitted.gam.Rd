@@ -31,7 +31,11 @@ will be stored.}
 \item{type}{character; the type of predictions to return. See
 \code{\link[mgcv:predict.gam]{mgcv::predict.gam()}} for options.}
 
-\item{...}{additional arguments passed to \code{\link[mgcv:predict.gam]{mgcv::predict.gam()}}.}
+\item{...}{additional arguments passed to \code{\link[mgcv:predict.gam]{mgcv::predict.gam()}}.
+For grouped responses in long format, \code{type = "response"} passes these
+arguments to \code{\link[=fitted_values]{fitted_values()}}. Supply \code{group} and \code{category} to obtain
+probabilities. Add \code{quantity = "expectation"} and \code{totals} to obtain
+expected counts.}
 
 \item{envir}{environment or \code{NULL}; functions and constants needed to
 evaluate model expressions in prediction data. With \code{NULL}, use the
