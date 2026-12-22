@@ -40,7 +40,10 @@ fitted_samples(
   marginalise = NULL,
   integration = c("quadrature", "monte_carlo"),
   n_quad = 40L,
-  n_integrate = 5000L
+  n_integrate = 5000L,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 # S3 method for class 'scam'
@@ -170,8 +173,10 @@ fitted_samples(
 
 - draws:
 
-  matrix; user supplied posterior draws to be used when
-  `method = "user"`.
+  matrix of posterior coefficient draws for `method = "user"`. For
+  grouped responses, supply finite numeric values. Named columns must
+  match the model coefficient names exactly once each, in any order.
+  Supply unnamed columns in the order returned by `coef(model)`.
 
 - diagnostics:
 
@@ -188,7 +193,10 @@ fitted_samples(
   parameters outside the fitted coefficient vector remain fixed. LSS
   scale and shape coefficients are sampled jointly with location. The
   family backend caches a full design matrix, smoothing penalty, and
-  proposal factorisation once for all chains.
+  proposal factorisation once for all chains. Grouped response models
+  without smooths default to `"family"` because
+  [`mgcv::gam.mh()`](https://rdrr.io/pkg/mgcv/man/gam.mh.html) requires
+  at least one smooth.
 
 - mvn_method:
 
@@ -266,6 +274,18 @@ fitted_samples(
   shared across rows and posterior coefficient draws. This count is
   separate from `n_draws`. Ignored for quadrature.
 
+- group, category:
+
+  Vectors identifying the group and category of each row when predicting
+  a joint response at new `data`. Include each category once per group.
+  Omit these arguments for the fitting data.
+
+- totals:
+
+  For multinomial counts at new `data`, one total per group in the order
+  of first appearance in `group`. Required for response draws and
+  expected counts. Predictions of category probabilities need no totals.
+
 ## Value
 
 A tibble (data frame) in long format, with columns:
@@ -282,6 +302,13 @@ A tibble (data frame) in long format, with columns:
   [`sampling_diagnostics()`](https://gavinsimpson.github.io/gratia/reference/sampling_diagnostics.md).
 
 ## Details
+
+For multinomial counts with one row per category,
+`quantity = "parameters"` returns category probabilities that sum to one
+per group in each draw. Use `quantity = "expectation"` for expected
+counts conditional on each group's total. Supply `group` and `category`
+for response-scale predictions at new `data`. Link-scale predictions use
+the individual rows.
 
 With `marginalise`, fitted samples contain posterior draws of the
 integrated mean, rather than the variation among new groups. Selected
@@ -331,6 +358,18 @@ these draws add no response noise.
 [`predicted_samples()`](https://gavinsimpson.github.io/gratia/reference/predicted_samples.md)
 instead simulates observations with coefficients held at their fitted
 values.
+
+For grouped counts in long format, `scale = "link"` returns every linear
+predictor in formula order within each draw. The `.parameter` column
+identifies the predictors. Omit `group`, `category` and `totals` on this
+scale. On the response scale, the family combines all rows of each group
+to calculate probabilities or expected counts. With
+`method = "gaussian"` and `frequentist = FALSE`, coefficient draws use
+the same covariance as
+[`fitted_values()`](https://gavinsimpson.github.io/gratia/reference/fitted_values.md),
+including any whole-group jackknife adjustment. Set
+`unconditional = TRUE` to include uncertainty in the estimated smoothing
+parameters when available.
 
 For grouped families, coefficient draws preserve the joint model
 covariance; each row is then transformed using its own fitted component

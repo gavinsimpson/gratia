@@ -88,7 +88,10 @@ See <a href="diagnostic_support.html">diagnostic_support</a>.</p>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  family_index <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  envir <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  marginalise <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  marginalise <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  category <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  totals <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'gamm'</span></span>
@@ -197,6 +200,18 @@ effects. Response samplers draw new effects before sampling responses.
 Smoothing parameters and dispersion remain fixed. Only ordinary <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code>
 and <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">mgcv::bam()</a></code> fits with a scalar response mean are supported.</p></dd>
 
+
+<dt id="arg-group-category">group, category<a class="anchor" aria-label="anchor" href="#arg-group-category"></a></dt>
+<dd><p>Vectors identifying the group and category of each
+row when predicting a joint response at new <code>data</code>. Include each category
+once per group. Omit these arguments for the fitting data.</p></dd>
+
+
+<dt id="arg-totals">totals<a class="anchor" aria-label="anchor" href="#arg-totals"></a></dt>
+<dd><p>For multinomial counts at new <code>data</code>, one total per group in
+the order of first appearance in <code>group</code>. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -207,6 +222,12 @@ and <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">
     <p>For <code>simulate.gam()</code> to function, the <code>family</code> component of the fitted
 model must contain, or be updatable to contain, the required random
 number generator. See <code><a href="https://rdrr.io/pkg/mgcv/man/fix.family.link.html" class="external-link">mgcv::fix.family.rd()</a></code>.</p>
+<p>When several rows describe one response, supported families simulate all
+categories of each group jointly and return them in the input row order.
+For multinomial counts, the fitted coefficients and each sample total stay
+fixed. Supply <code>group</code>, <code>category</code> and <code>totals</code> with new <code>data</code>. Case weights
+do not set the totals. These draws require complete groups and do not
+support <code>weights</code>, <code>terms</code>, <code>exclude</code> or <code>marginalise</code>.</p>
 <p>With <code>marginalise</code>, each replicate draws new coefficients for selected
 <code>re</code> and <code>fs</code> terms before drawing responses. Other coefficients and all
 variance parameters stay fixed. Supply grouping columns for new data;

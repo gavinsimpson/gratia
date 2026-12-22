@@ -151,3 +151,10 @@ For [`mgcv::multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html)
 fits with one residual per observation, the horizontal axis shows the
 log odds of category 1 relative to category 0. Surrogate residuals have
 separate panels for each category.
+
+For counts with a fixed total and one row per category, the horizontal
+axis shows the fitted probability of each category within its group.
+Adding a common offset to all logits in the group leaves these
+probabilities unchanged. Each point uses a marginal residual for that
+category. The joint deviance describes the complete group. Use
+`rank = TRUE` to rank the probabilities across the plotted rows.

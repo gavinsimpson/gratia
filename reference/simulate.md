@@ -25,7 +25,10 @@ simulate(
   newdata = NULL,
   family_index = NULL,
   envir = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 # S3 method for class 'gamm'
@@ -145,6 +148,18 @@ simulate(
   [`mgcv::bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) fits with a
   scalar response mean are supported.
 
+- group, category:
+
+  Vectors identifying the group and category of each row when predicting
+  a joint response at new `data`. Include each category once per group.
+  Omit these arguments for the fitting data.
+
+- totals:
+
+  For multinomial counts at new `data`, one total per group in the order
+  of first appearance in `group`. Required for response draws and
+  expected counts. Predictions of category probabilities need no totals.
+
 ## Value
 
 (Currently) A data frame with `nsim` columns.
@@ -155,6 +170,13 @@ For `simulate.gam()` to function, the `family` component of the fitted
 model must contain, or be updatable to contain, the required random
 number generator. See
 [`mgcv::fix.family.rd()`](https://rdrr.io/pkg/mgcv/man/fix.family.link.html).
+
+When several rows describe one response, supported families simulate all
+categories of each group jointly and return them in the input row order.
+For multinomial counts, the fitted coefficients and each sample total
+stay fixed. Supply `group`, `category` and `totals` with new `data`.
+Case weights do not set the totals. These draws require complete groups
+and do not support `weights`, `terms`, `exclude` or `marginalise`.
 
 With `marginalise`, each replicate draws new coefficients for selected
 `re` and `fs` terms before drawing responses. Other coefficients and all

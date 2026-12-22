@@ -44,8 +44,10 @@ user_draws(
 
 - draws:
 
-  matrix; user supplied posterior draws to be used when
-  `method = "user"`.
+  matrix of posterior coefficient draws for `method = "user"`. For
+  grouped responses, supply finite numeric values. Named columns must
+  match the model coefficient names exactly once each, in any order.
+  Supply unnamed columns in the order returned by `coef(model)`.
 
 - n_draws:
 

@@ -37,15 +37,21 @@ add_residuals(data, model, value = ".residual", type = "deviance", ...)
   [`mgcv::ocat()`](https://rdrr.io/pkg/mgcv/man/ocat.html) or
   [`mgcv::multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html).
   Nominal surrogate residuals form a matrix column retaining all
-  category labels, including category 0.
+  category labels, including category 0. For grouped responses in long
+  format, the default is the residual type used by
+  [`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md).
+  These models return one marginal residual per row. Use `"pit"` or
+  `"quantile"` for randomised residuals, or `"response"`, `"pearson"` or
+  `"deviance"` where the family defines these for the margins.
 
 - ...:
 
   additional arguments passed to
   [`mgcv::residuals.gam()`](https://rdrr.io/pkg/mgcv/man/residuals.gam.html)
   or, for `type = "surrogate"`, to
-  [`surrogate_residuals()`](https://gavinsimpson.github.io/gratia/reference/surrogate_residuals.md),
-  including `seed`.
+  [`surrogate_residuals()`](https://gavinsimpson.github.io/gratia/reference/surrogate_residuals.md).
+  For randomised residuals supply `seed` as in
+  [`quantile_residuals()`](https://gavinsimpson.github.io/gratia/reference/quantile_residuals.md).
 
 ## Value
 

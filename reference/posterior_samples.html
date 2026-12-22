@@ -119,7 +119,10 @@
 <span>  dense_limit <span class="op">=</span> <span class="fl">5e+06</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  family_index <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  marginalise <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  marginalise <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  category <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  totals <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'scam'</span></span>
@@ -249,8 +252,10 @@ used, if available.</p></dd>
 
 
 <dt id="arg-draws">draws<a class="anchor" aria-label="anchor" href="#arg-draws"></a></dt>
-<dd><p>matrix; user supplied posterior draws to be used when
-<code>method = "user"</code>.</p></dd>
+<dd><p>matrix of posterior coefficient draws for <code>method = "user"</code>.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by <code>coef(model)</code>.</p></dd>
 
 
 <dt id="arg-diagnostics">diagnostics<a class="anchor" aria-label="anchor" href="#arg-diagnostics"></a></dt>
@@ -265,8 +270,9 @@ compiled MH loop with callbacks to the fitted family object. Both support
 independent-observation bam fits. Smoothing parameters and parameters
 outside the fitted coefficient vector remain fixed. LSS scale and shape
 coefficients are sampled jointly with location. The family backend caches
-a full design matrix,
-smoothing penalty, and proposal factorisation once for all chains.</p></dd>
+a full design matrix, smoothing penalty, and proposal factorisation once
+for all chains. Grouped response models without smooths default to
+<code>"family"</code> because <code><a href="https://rdrr.io/pkg/mgcv/man/gam.mh.html" class="external-link">mgcv::gam.mh()</a></code> requires at least one smooth.</p></dd>
 
 
 <dt id="arg-mvn-method">mvn_method<a class="anchor" aria-label="anchor" href="#arg-mvn-method"></a></dt>
@@ -318,6 +324,18 @@ effects. Response samplers draw new effects before sampling responses.
 Smoothing parameters and dispersion remain fixed. Only ordinary <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam()</a></code>
 and <code><a href="https://rdrr.io/pkg/mgcv/man/bam.html" class="external-link">mgcv::bam()</a></code> fits with a scalar response mean are supported.</p></dd>
 
+
+<dt id="arg-group-category">group, category<a class="anchor" aria-label="anchor" href="#arg-group-category"></a></dt>
+<dd><p>Vectors identifying the group and category of each
+row when predicting a joint response at new <code>data</code>. Include each category
+once per group. Omit these arguments for the fitting data.</p></dd>
+
+
+<dt id="arg-totals">totals<a class="anchor" aria-label="anchor" href="#arg-totals"></a></dt>
+<dd><p>For multinomial counts at new <code>data</code>, one total per group in
+the order of first appearance in <code>group</code>. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -342,6 +360,16 @@ any <code>subset</code>. With explicit <code>data</code>, <code>.row</code> inde
 responses do not prevent prediction, and missing required predictors give
 <code>NA</code> draws. An explicit prediction <code>na.action</code> in <code>...</code> is honoured without
 renumbering retained rows. Restoration does not consume random numbers.</p>
+<p>Supported families with one response spread across several rows draw all
+categories of each group jointly at each coefficient draw. Multinomial
+counts sum to the observed sample total at the fitting data and the supplied
+total at new data. These draws condition on the effects represented by the
+coefficients. They require complete groups and do not support <code>weights</code>,
+<code>terms</code>, <code>exclude</code> or <code>marginalise</code>.</p>
+<p>For grouped responses, Gaussian coefficient draws with <code>frequentist = FALSE</code>
+retain any whole-group jackknife adjustment made during fitting. Use
+<code>unconditional = TRUE</code> to include smoothing parameter uncertainty when
+available. Each group still has the same total in every draw.</p>
 <p>For Gaussian identity-link <code>bam</code> and <code>scam</code> fits, first-order autoregressive (AR1) errors
 make consecutive responses correlated. Responses are drawn together to retain
 this fitted correlation, restarting at each <code>AR.start</code> segment. These draws

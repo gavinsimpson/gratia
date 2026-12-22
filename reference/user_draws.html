@@ -99,8 +99,10 @@ classes. See <a href="gamm4_support.html">gamm4_support</a> for sampling from <c
 
 
 <dt id="arg-draws">draws<a class="anchor" aria-label="anchor" href="#arg-draws"></a></dt>
-<dd><p>matrix; user supplied posterior draws to be used when
-<code>method = "user"</code>.</p></dd>
+<dd><p>matrix of posterior coefficient draws for <code>method = "user"</code>.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by <code>coef(model)</code>.</p></dd>
 
 
 <dt id="arg-n-draws">n_draws<a class="anchor" aria-label="anchor" href="#arg-n-draws"></a></dt>

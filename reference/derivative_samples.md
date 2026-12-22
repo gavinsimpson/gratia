@@ -195,7 +195,10 @@ derivative_samples(
   parameters outside the fitted coefficient vector remain fixed. LSS
   scale and shape coefficients are sampled jointly with location. The
   family backend caches a full design matrix, smoothing penalty, and
-  proposal factorisation once for all chains.
+  proposal factorisation once for all chains. Grouped response models
+  without smooths default to `"family"` because
+  [`mgcv::gam.mh()`](https://rdrr.io/pkg/mgcv/man/gam.mh.html) requires
+  at least one smooth.
 
 - mvn_method:
 

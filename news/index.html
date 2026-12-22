@@ -60,6 +60,21 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="gratia-development-version">gratia (development version)<a class="anchor" aria-label="anchor" href="#gratia-development-version"></a></h2>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li>
+<p>Families that model a group of rows jointly can now supply a <code>gratia_grouped()</code> function. For counts with a fixed total, <code><a href="../reference/fitted_values.html">fitted_values()</a></code>, <code><a href="../reference/add_fitted.html">add_fitted()</a></code> and <code><a href="../reference/fitted_samples.html">fitted_samples()</a></code> return category probabilities or expected counts on the response scale.</p>
+<p>By default, standard errors and Gaussian draws retain the whole-group jackknife adjustment selected during fitting. With <code>unconditional = TRUE</code>, they also include smoothing parameter uncertainty when available.</p>
+<p>On the link scale, <code><a href="../reference/fitted_values.html">fitted_values()</a></code> and <code><a href="../reference/fitted_samples.html">fitted_samples()</a></code> return every linear predictor in formula order. Families can name the equations with <code>gratia_predictors</code>.</p>
+<p><code><a href="../reference/add_residuals.html">add_residuals()</a></code> returns one marginal residual per row. In both ordinary and scalable plots, the residual panel uses fitted category probabilities and the observed-versus-fitted panel uses expected counts.</p>
+</li>
+<li>
+<p>For these families, <code><a href="../reference/simulate.html">simulate()</a></code>, <code><a href="../reference/predicted_samples.html">predicted_samples()</a></code>, <code><a href="../reference/posterior_samples.html">posterior_samples()</a></code> and posterior predictive checks draw all categories together. At new data supply <code>group</code>, <code>category</code> and one total per group in <code>totals</code>.</p>
+<p>Named coefficient draws are matched to the fitted coefficients. Unnamed draws use model order. Both modes of <code><a href="../reference/posterior_predictive_plot.html">posterior_predictive_plot()</a></code> keep the original draw identifiers and their chain and iteration mapping.</p>
+<p>Grouped fits without smooths default to the family backend for Metropolis-Hastings sampling.</p>
+</li>
+<li><p>A family can set <code>gratia_mh_unavailable</code> to explain why it cannot supply a valid Metropolis-Hastings target. All three backends check this field before starting a chain.</p></li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.12.2" id="gratia-0122">gratia 0.12.2<a class="anchor" aria-label="anchor" href="#gratia-0122"></a></h2>

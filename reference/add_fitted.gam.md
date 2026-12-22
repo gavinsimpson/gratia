@@ -51,6 +51,11 @@ add_fitted(
 
   additional arguments passed to
   [`mgcv::predict.gam()`](https://rdrr.io/pkg/mgcv/man/predict.gam.html).
+  For grouped responses in long format, `type = "response"` passes these
+  arguments to
+  [`fitted_values()`](https://gavinsimpson.github.io/gratia/reference/fitted_values.md).
+  Supply `group` and `category` to obtain probabilities. Add
+  `quantity = "expectation"` and `totals` to obtain expected counts.
 
 - envir:
 

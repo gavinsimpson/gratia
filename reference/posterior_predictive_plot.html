@@ -193,7 +193,10 @@ displayed in its own facet.</p></dd>
     <p>A ggplot object. Its data contain the observed responses
 (<code>.draw = 0</code>) and posterior replicates (<code>.draw &gt; 0</code>), indexed by <code>.row</code>
 and <code>.parameter</code>. Scalable plots instead retain density or probability
-summaries evaluated on the same grid for all draws.</p>
+summaries evaluated on the same grid for all draws. When the sampler
+supplies draw identifiers, both modes retain them in <code>.draw</code>. The
+<code>draw_ids</code> table in the <code>sampling</code> attribute of the plot data links
+each replicate to its chain and iteration.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

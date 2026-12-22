@@ -146,10 +146,45 @@ must be valid and lower bounds must not exceed upper bounds. gratia validates
 supplied values and reports errors instead of silently using another method.
 The factory is called again for each prepared distribution; avoid changing
 the family or drawing random numbers in the factory itself.</p>
-<p>Adding this function does not extend a family's supported fitting methods.
-Posterior predictive sampling still uses the fitting package's parameter and
-response sampling methods. The likelihood hook also operates at supplied
-coefficient draws.</p>
+<p>Adding this function does not extend a family's supported fitting methods.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="predictions-for-grouped-responses">Predictions for grouped responses<a class="anchor" aria-label="anchor" href="#predictions-for-grouped-responses"></a></h2>
+
+
+<p>A family whose response spans several data rows can also supply a
+<code>gratia_grouped</code> function. It receives the fitted <code>object</code>, prediction
+<code>data</code> (<code>NULL</code> for the fitting rows), row identifiers <code>group</code> and
+<code>category</code>, and <code>totals</code> in order of first appearance of the groups.
+The family checks group completeness and prepares the prediction design
+once, including offsets. Return a list containing the following fields.</p><ul><li><p><code>predict(beta, quantity = "parameters", Vb = NULL)</code> returns a list.
+Supply one fitted value per row in <code>fit</code> and its name in <code>parameter</code>.
+For <code>quantity = "expectation"</code> return response means. If the coefficient
+covariance <code>Vb</code> is supplied, return standard errors in <code>se.fit</code>.</p></li>
+<li><p><code>draw(beta)</code> generates one joint response per group, returning one
+numeric value per data row in input order. Both functions take a single
+coefficient vector in model order.</p></li>
+<li><p><code>discrete</code> indicates whether responses are discrete for predictive checks.</p></li>
+</ul><p>For example, a family for counts with a fixed total can return a category
+probability by default and the expected count when totals are available.
+On the link scale, <code><a href="fitted_values.html">fitted_values()</a></code> and <code><a href="fitted_samples.html">fitted_samples()</a></code> return
+each of the family's <code>nlp</code> linear predictors. The family can supply a
+<code>gratia_predictors</code> character vector of unique, non-empty names in
+formula order. Without it, gratia uses the column names of the fitted
+linear predictors when available, otherwise <code>predictor1</code>, <code>predictor2</code>
+and so on. See <code><a href="family_parameters.html">family_parameters()</a></code> for the predictor metadata.
+See <code><a href="posterior_samples.html">posterior_samples()</a></code> and <code><a href="appraise.html">appraise()</a></code> for joint response simulation.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="metropolis-hastings-sampling">Metropolis-Hastings sampling<a class="anchor" aria-label="anchor" href="#metropolis-hastings-sampling"></a></h2>
+
+
+<p>If the fitted family cannot provide a valid target for Metropolis-Hastings
+sampling, set <code>gratia_mh_unavailable</code> to a single non-empty string explaining
+why. For example, an unpenalised parameter may lead to an improper posterior.
+All MH backends in <code><a href="post_draws.html">post_draws()</a></code> report this reason before starting a chain.
+Gaussian and user-supplied draws remain available. Omit the field or use
+<code>NULL</code> to leave the usual backend checks in place.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -383,6 +383,12 @@ panels compare category indicators with those probabilities. Pointwise
 bands are calculated separately for each utility. See
 [`surrogate_residuals()`](https://gavinsimpson.github.io/gratia/reference/surrogate_residuals.md).
 
+For counts with a fixed total and one row per category, the residual
+panel plots each category's marginal residual against its fitted
+probability within the group. The observed-versus-fitted panel compares
+counts with their fitted expectations. See
+[`residuals_linpred_plot()`](https://gavinsimpson.github.io/gratia/reference/residuals_linpred_plot.md).
+
 With `type = NULL`, ordinary lm/glm/GAM fits use deviance residuals. For
 censored observations, simulated deviance references require the fitted
 family to supply a rule for censoring new responses. Without this rule,

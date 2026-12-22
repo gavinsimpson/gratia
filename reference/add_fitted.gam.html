@@ -106,7 +106,11 @@ will be stored.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>additional arguments passed to <code><a href="https://rdrr.io/pkg/mgcv/man/predict.gam.html" class="external-link">mgcv::predict.gam()</a></code>.</p></dd>
+<dd><p>additional arguments passed to <code><a href="https://rdrr.io/pkg/mgcv/man/predict.gam.html" class="external-link">mgcv::predict.gam()</a></code>.
+For grouped responses in long format, <code>type = "response"</code> passes these
+arguments to <code><a href="fitted_values.html">fitted_values()</a></code>. Supply <code>group</code> and <code>category</code> to obtain
+probabilities. Add <code>quantity = "expectation"</code> and <code>totals</code> to obtain
+expected counts.</p></dd>
 
 
 <dt id="arg-envir">envir<a class="anchor" aria-label="anchor" href="#arg-envir"></a></dt>

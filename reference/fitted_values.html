@@ -86,7 +86,10 @@
 <span>  marginalise <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  integration <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"quadrature"</span>, <span class="st">"monte_carlo"</span><span class="op">)</span>,</span>
 <span>  n_quad <span class="op">=</span> <span class="fl">40L</span>,</span>
-<span>  n_integrate <span class="op">=</span> <span class="fl">5000L</span></span>
+<span>  n_integrate <span class="op">=</span> <span class="fl">5000L</span>,</span>
+<span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  category <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  totals <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'gamm'</span></span>
@@ -220,6 +223,18 @@ their metadata records zero quadrature points and zero integration error.</p></d
 These are shared across rows and posterior coefficient draws. This count
 is separate from <code>n_draws</code>. Ignored for quadrature.</p></dd>
 
+
+<dt id="arg-group-category">group, category<a class="anchor" aria-label="anchor" href="#arg-group-category"></a></dt>
+<dd><p>Vectors identifying the group and category of each
+row when predicting a joint response at new <code>data</code>. Include each category
+once per group. Omit these arguments for the fitting data.</p></dd>
+
+
+<dt id="arg-totals">totals<a class="anchor" aria-label="anchor" href="#arg-totals"></a></dt>
+<dd><p>For multinomial counts at new <code>data</code>, one total per group in
+the order of first appearance in <code>group</code>. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -238,7 +253,28 @@ is the predicted probability for a single category of the response.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>With <code>marginalise</code>, predictions are response means averaged over the selected
+    <p>For grouped counts in long format, <code>quantity = "parameters"</code> on the response
+scale returns a probability per row. Use <code>quantity = "expectation"</code> for expected counts
+conditional on each group's total. With <code>data = NULL</code> the family uses the
+fitted groups, totals and offsets. For new data supply all categories,
+including any with zero counts, and identify each row with <code>group</code> and
+<code>category</code>. Supply <code>totals</code> for expected counts. These response predictions
+use delta-method standard errors and pointwise normal intervals on the
+response scale. The intervals can extend beyond the possible range.
+Additional prediction arguments in <code>...</code> are unsupported for these
+predictions.</p>
+<p>If the model uses a whole-group jackknife, the standard errors retain
+the covariance adjustment chosen at fitting. Set <code>unconditional = TRUE</code>
+to include uncertainty in the estimated smoothing parameters when
+available. The fitted probabilities and expected counts stay the same.</p>
+<p>For grouped counts, use <code>scale = "link"</code> and omit <code>group</code>, <code>category</code>
+and <code>totals</code> to obtain each linear predictor and its standard error.
+The <code>.parameter</code> column identifies the equations in formula order.
+For example, a Dirichlet-multinomial count model can return a category
+logit for each row and a log concentration shared within each group.
+With <code>data = NULL</code>, link predictions include offsets passed as fitting
+arguments. New data use only offsets specified in the formulas.</p>
+<p>With <code>marginalise</code>, predictions are response means averaged over the selected
 random-effect distributions, using the methods described in <code><a href="fitted_samples.html">fitted_samples()</a></code>.
 The point estimate uses fitted coefficients; pointwise intervals use the
 derivative of the integrated mean and the coefficient covariance. <code>.se</code> is
@@ -259,7 +295,7 @@ of category membership; multivariate models return a mean per response.
 <code>.parameter</code>. Global parameters are described but held fixed when calculating
 coefficient uncertainty. Coupled expectations use the full coefficient
 covariance and a delta-method Jacobian. Their intervals are pointwise.
-Ordinal and multinomial probability intervals use a normal approximation to
+For <code><a href="https://rdrr.io/pkg/mgcv/man/ocat.html" class="external-link">mgcv::ocat()</a></code> and <code><a href="https://rdrr.io/pkg/mgcv/man/multinom.html" class="external-link">mgcv::multinom()</a></code>, probability intervals use a normal approximation to
 log odds, transformed back to probabilities. Log odds and their uncertainty
 are computed before rounding probabilities, so valid probabilities rounded
 to zero or one retain defined intervals.</p>
@@ -279,7 +315,8 @@ limits. Simultaneous bootstrap bands are not supported. Automatic
 simultaneous intervals warn when stored bootstrap draws are left unused.
 The <code>interval_info</code> attribute records the method and correction.</p>
 <p>Formula offsets are included in predictions. Offsets supplied only through
-the fitting function's <code>offset</code> argument are omitted, including when
+the fitting function's <code>offset</code> argument are omitted for ordinary
+row-by-row predictions, including when
 <code>data = NULL</code>: this function evaluates explicit prediction rows internally.
 In contrast, <code><a href="fitted_samples.html">fitted_samples()</a></code> retains fitting-argument offsets when its
 <code>data</code> argument is <code>NULL</code>. Put offsets in the formula to evaluate them at

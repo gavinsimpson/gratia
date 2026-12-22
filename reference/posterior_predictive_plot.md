@@ -136,7 +136,10 @@ posterior_predictive_plot(
 A ggplot object. Its data contain the observed responses (`.draw = 0`)
 and posterior replicates (`.draw > 0`), indexed by `.row` and
 `.parameter`. Scalable plots instead retain density or probability
-summaries evaluated on the same grid for all draws.
+summaries evaluated on the same grid for all draws. When the sampler
+supplies draw identifiers, both modes retain them in `.draw`. The
+`draw_ids` table in the `sampling` attribute of the plot data links each
+replicate to its chain and iteration.
 
 ## Details
 

@@ -102,7 +102,10 @@ distribution of a fitted model.</p>
 <span>  marginalise <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  integration <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"quadrature"</span>, <span class="st">"monte_carlo"</span><span class="op">)</span>,</span>
 <span>  n_quad <span class="op">=</span> <span class="fl">40L</span>,</span>
-<span>  n_integrate <span class="op">=</span> <span class="fl">5000L</span></span>
+<span>  n_integrate <span class="op">=</span> <span class="fl">5000L</span>,</span>
+<span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  category <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  totals <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'scam'</span></span>
@@ -227,8 +230,10 @@ used, if available.</p></dd>
 
 
 <dt id="arg-draws">draws<a class="anchor" aria-label="anchor" href="#arg-draws"></a></dt>
-<dd><p>matrix; user supplied posterior draws to be used when
-<code>method = "user"</code>.</p></dd>
+<dd><p>matrix of posterior coefficient draws for <code>method = "user"</code>.
+For grouped responses, supply finite numeric values. Named columns must
+match the model coefficient names exactly once each, in any order.
+Supply unnamed columns in the order returned by <code>coef(model)</code>.</p></dd>
 
 
 <dt id="arg-diagnostics">diagnostics<a class="anchor" aria-label="anchor" href="#arg-diagnostics"></a></dt>
@@ -243,8 +248,9 @@ compiled MH loop with callbacks to the fitted family object. Both support
 independent-observation bam fits. Smoothing parameters and parameters
 outside the fitted coefficient vector remain fixed. LSS scale and shape
 coefficients are sampled jointly with location. The family backend caches
-a full design matrix,
-smoothing penalty, and proposal factorisation once for all chains.</p></dd>
+a full design matrix, smoothing penalty, and proposal factorisation once
+for all chains. Grouped response models without smooths default to
+<code>"family"</code> because <code><a href="https://rdrr.io/pkg/mgcv/man/gam.mh.html" class="external-link">mgcv::gam.mh()</a></code> requires at least one smooth.</p></dd>
 
 
 <dt id="arg-mvn-method">mvn_method<a class="anchor" aria-label="anchor" href="#arg-mvn-method"></a></dt>
@@ -318,6 +324,18 @@ their metadata records zero quadrature points and zero integration error.</p></d
 These are shared across rows and posterior coefficient draws. This count
 is separate from <code>n_draws</code>. Ignored for quadrature.</p></dd>
 
+
+<dt id="arg-group-category">group, category<a class="anchor" aria-label="anchor" href="#arg-group-category"></a></dt>
+<dd><p>Vectors identifying the group and category of each
+row when predicting a joint response at new <code>data</code>. Include each category
+once per group. Omit these arguments for the fitting data.</p></dd>
+
+
+<dt id="arg-totals">totals<a class="anchor" aria-label="anchor" href="#arg-totals"></a></dt>
+<dd><p>For multinomial counts at new <code>data</code>, one total per group in
+the order of first appearance in <code>group</code>. Required for response draws and
+expected counts. Predictions of category probabilities need no totals.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -330,7 +348,12 @@ coefficient diagnostics are available through <code><a href="sampling_diagnostic
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>With <code>marginalise</code>, fitted samples contain posterior draws of the integrated
+    <p>For multinomial counts with one row per category, <code>quantity = "parameters"</code>
+returns category probabilities that sum to one per group in each draw.
+Use <code>quantity = "expectation"</code> for expected counts conditional on each
+group's total. Supply <code>group</code> and <code>category</code> for response-scale predictions
+at new <code>data</code>. Link-scale predictions use the individual rows.</p>
+<p>With <code>marginalise</code>, fitted samples contain posterior draws of the integrated
 mean, rather than the variation among new groups. Selected fitted effects
 are removed before integration. <code>exclude</code> cannot name a selected term and
 <code>terms</code> is unsupported. Only response-scale means and links defined over
@@ -365,6 +388,15 @@ are global parameters.</p>
 parameter descriptions. Unlike <code><a href="posterior_samples.html">posterior_samples()</a></code>, these draws add no
 response noise. <code><a href="predicted_samples.html">predicted_samples()</a></code> instead simulates observations with
 coefficients held at their fitted values.</p>
+<p>For grouped counts in long format, <code>scale = "link"</code> returns every
+linear predictor in formula order within each draw. The <code>.parameter</code>
+column identifies the predictors. Omit <code>group</code>, <code>category</code> and
+<code>totals</code> on this scale. On the response scale, the family combines
+all rows of each group to calculate probabilities or expected counts.
+With <code>method = "gaussian"</code> and <code>frequentist = FALSE</code>, coefficient draws
+use the same covariance as <code><a href="fitted_values.html">fitted_values()</a></code>, including any whole-group
+jackknife adjustment. Set <code>unconditional = TRUE</code> to include uncertainty
+in the estimated smoothing parameters when available.</p>
 <p>For grouped families, coefficient draws preserve the joint model covariance;
 each row is then transformed using its own fitted component family. Explicit
 prediction data must identify each row's family: no training-order fallback

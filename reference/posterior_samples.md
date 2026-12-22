@@ -59,7 +59,10 @@ posterior_samples(
   dense_limit = 5e+06,
   weights = NULL,
   family_index = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 # S3 method for class 'scam'
@@ -195,8 +198,10 @@ posterior_samples(
 
 - draws:
 
-  matrix; user supplied posterior draws to be used when
-  `method = "user"`.
+  matrix of posterior coefficient draws for `method = "user"`. For
+  grouped responses, supply finite numeric values. Named columns must
+  match the model coefficient names exactly once each, in any order.
+  Supply unnamed columns in the order returned by `coef(model)`.
 
 - diagnostics:
 
@@ -213,7 +218,10 @@ posterior_samples(
   parameters outside the fitted coefficient vector remain fixed. LSS
   scale and shape coefficients are sampled jointly with location. The
   family backend caches a full design matrix, smoothing penalty, and
-  proposal factorisation once for all chains.
+  proposal factorisation once for all chains. Grouped response models
+  without smooths default to `"family"` because
+  [`mgcv::gam.mh()`](https://rdrr.io/pkg/mgcv/man/gam.mh.html) requires
+  at least one smooth.
 
 - mvn_method:
 
@@ -272,6 +280,18 @@ posterior_samples(
   [`mgcv::bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) fits with a
   scalar response mean are supported.
 
+- group, category:
+
+  Vectors identifying the group and category of each row when predicting
+  a joint response at new `data`. Include each category once per group.
+  Omit these arguments for the fitting data.
+
+- totals:
+
+  For multinomial counts at new `data`, one total per group in the order
+  of first appearance in `group`. Required for response draws and
+  expected counts. Predictions of category probabilities need no totals.
+
 ## Value
 
 A tibble (data frame) in long format, with columns:
@@ -307,6 +327,19 @@ With explicit `data`, `.row` indexes that data, missing responses do not
 prevent prediction, and missing required predictors give `NA` draws. An
 explicit prediction `na.action` in `...` is honoured without renumbering
 retained rows. Restoration does not consume random numbers.
+
+Supported families with one response spread across several rows draw all
+categories of each group jointly at each coefficient draw. Multinomial
+counts sum to the observed sample total at the fitting data and the
+supplied total at new data. These draws condition on the effects
+represented by the coefficients. They require complete groups and do not
+support `weights`, `terms`, `exclude` or `marginalise`.
+
+For grouped responses, Gaussian coefficient draws with
+`frequentist = FALSE` retain any whole-group jackknife adjustment made
+during fitting. Use `unconditional = TRUE` to include smoothing
+parameter uncertainty when available. Each group still has the same
+total in every draw.
 
 For Gaussian identity-link `bam` and `scam` fits, first-order
 autoregressive (AR1) errors make consecutive responses correlated.

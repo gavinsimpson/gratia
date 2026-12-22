@@ -26,7 +26,10 @@ fitted_values(
   marginalise = NULL,
   integration = c("quadrature", "monte_carlo"),
   n_quad = 40L,
-  n_integrate = 5000L
+  n_integrate = 5000L,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 # S3 method for class 'gamm'
@@ -170,6 +173,18 @@ fitted_values(object, ...)
   shared across rows and posterior coefficient draws. This count is
   separate from `n_draws`. Ignored for quadrature.
 
+- group, category:
+
+  Vectors identifying the group and category of each row when predicting
+  a joint response at new `data`. Include each category once per group.
+  Omit these arguments for the fitting data.
+
+- totals:
+
+  For multinomial counts at new `data`, one total per group in the order
+  of first appearance in `group`. Required for response draws and
+  expected counts. Predictions of category probabilities need no totals.
+
 ## Value
 
 A tibble (data frame) whose first *m* columns contain either the data
@@ -197,6 +212,31 @@ Models fitted with certain families will include additional variables
 
 ## Details
 
+For grouped counts in long format, `quantity = "parameters"` on the
+response scale returns a probability per row. Use
+`quantity = "expectation"` for expected counts conditional on each
+group's total. With `data = NULL` the family uses the fitted groups,
+totals and offsets. For new data supply all categories, including any
+with zero counts, and identify each row with `group` and `category`.
+Supply `totals` for expected counts. These response predictions use
+delta-method standard errors and pointwise normal intervals on the
+response scale. The intervals can extend beyond the possible range.
+Additional prediction arguments in `...` are unsupported for these
+predictions.
+
+If the model uses a whole-group jackknife, the standard errors retain
+the covariance adjustment chosen at fitting. Set `unconditional = TRUE`
+to include uncertainty in the estimated smoothing parameters when
+available. The fitted probabilities and expected counts stay the same.
+
+For grouped counts, use `scale = "link"` and omit `group`, `category`
+and `totals` to obtain each linear predictor and its standard error. The
+`.parameter` column identifies the equations in formula order. For
+example, a Dirichlet-multinomial count model can return a category logit
+for each row and a log concentration shared within each group. With
+`data = NULL`, link predictions include offsets passed as fitting
+arguments. New data use only offsets specified in the formulas.
+
 With `marginalise`, predictions are response means averaged over the
 selected random-effect distributions, using the methods described in
 [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md).
@@ -222,11 +262,13 @@ per response. `.category` and `.y` identify the category or response
 separately from `.parameter`. Global parameters are described but held
 fixed when calculating coefficient uncertainty. Coupled expectations use
 the full coefficient covariance and a delta-method Jacobian. Their
-intervals are pointwise. Ordinal and multinomial probability intervals
-use a normal approximation to log odds, transformed back to
-probabilities. Log odds and their uncertainty are computed before
-rounding probabilities, so valid probabilities rounded to zero or one
-retain defined intervals.
+intervals are pointwise. For
+[`mgcv::ocat()`](https://rdrr.io/pkg/mgcv/man/ocat.html) and
+[`mgcv::multinom()`](https://rdrr.io/pkg/mgcv/man/multinom.html),
+probability intervals use a normal approximation to log odds,
+transformed back to probabilities. Log odds and their uncertainty are
+computed before rounding probabilities, so valid probabilities rounded
+to zero or one retain defined intervals.
 
 The `prediction_info` attribute records the quantity, scale,
 standard-error scale and parameter descriptions. Parameter standard
@@ -249,9 +291,9 @@ left unused. The `interval_info` attribute records the method and
 correction.
 
 Formula offsets are included in predictions. Offsets supplied only
-through the fitting function's `offset` argument are omitted, including
-when `data = NULL`: this function evaluates explicit prediction rows
-internally. In contrast,
+through the fitting function's `offset` argument are omitted for
+ordinary row-by-row predictions, including when `data = NULL`: this
+function evaluates explicit prediction rows internally. In contrast,
 [`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md)
 retains fitting-argument offsets when its `data` argument is `NULL`. Put
 offsets in the formula to evaluate them at new observations.

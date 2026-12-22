@@ -27,7 +27,10 @@ predicted_samples(
   n_draws = NULL,
   seed = NULL,
   weights = NULL,
-  marginalise = NULL
+  marginalise = NULL,
+  group = NULL,
+  category = NULL,
+  totals = NULL
 )
 
 # S3 method for class 'scam'
@@ -108,6 +111,18 @@ predicted_samples(
   [`mgcv::bam()`](https://rdrr.io/pkg/mgcv/man/bam.html) fits with a
   scalar response mean are supported.
 
+- group, category:
+
+  Vectors identifying the group and category of each row when predicting
+  a joint response at new `data`. Include each category once per group.
+  Omit these arguments for the fitting data.
+
+- totals:
+
+  For multinomial counts at new `data`, one total per group in the order
+  of first appearance in `group`. Required for response draws and
+  expected counts. Predictions of category probabilities need no totals.
+
 ## Value
 
 A tibble (data frame) with 3 columns containing the posterior predicted
@@ -123,6 +138,11 @@ values in long format. The columns are
   `data`.
 
 ## Details
+
+For multinomial counts with one row per category, each simulated group
+sums to its observed total or, with new `data`, its supplied total. See
+[`simulate.gam()`](https://gavinsimpson.github.io/gratia/reference/simulate.md)
+for the requirements for joint draws.
 
 LSS response simulation uses all fitted distribution parameters at the
 requested data, with the same parameter transformations and offset rules

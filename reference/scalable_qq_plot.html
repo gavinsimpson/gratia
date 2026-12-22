@@ -367,7 +367,10 @@ Pooled histograms use faint component-coloured fills with opaque stepped
 upper boundaries, retaining common bin edges and component densities.</p>
 <p>Residual-versus-predictor plots identify the response family in the subtitle
 and show conditioning and field choices in the caption where relevant,
-matching <code><a href="residuals_linpred_plot.html">residuals_linpred_plot()</a></code>. Supply <code>caption = ""</code> to omit the caption.</p>
+matching <code><a href="residuals_linpred_plot.html">residuals_linpred_plot()</a></code>. Supply <code>caption = ""</code> to omit the caption.
+For counts with a fixed total and one row per category, the residual
+heatmap uses fitted category probabilities on its horizontal axis.
+The observed-versus-fitted heatmap uses expected counts.</p>
 <p>Kernel density estimates are calculated on a fixed grid before plotting.
 Each predictor slice is normalised to integrate to one over the displayed
 residual grid. Bandwidths, rather than <code>density_bins</code>, control smoothing;

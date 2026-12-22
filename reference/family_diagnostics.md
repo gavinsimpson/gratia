@@ -100,9 +100,58 @@ prepared distribution; avoid changing the family or drawing random
 numbers in the factory itself.
 
 Adding this function does not extend a family's supported fitting
-methods. Posterior predictive sampling still uses the fitting package's
-parameter and response sampling methods. The likelihood hook also
-operates at supplied coefficient draws.
+methods.
+
+## Predictions for grouped responses
+
+A family whose response spans several data rows can also supply a
+`gratia_grouped` function. It receives the fitted `object`, prediction
+`data` (`NULL` for the fitting rows), row identifiers `group` and
+`category`, and `totals` in order of first appearance of the groups. The
+family checks group completeness and prepares the prediction design
+once, including offsets. Return a list containing the following fields.
+
+- `predict(beta, quantity = "parameters", Vb = NULL)` returns a list.
+  Supply one fitted value per row in `fit` and its name in `parameter`.
+  For `quantity = "expectation"` return response means. If the
+  coefficient covariance `Vb` is supplied, return standard errors in
+  `se.fit`.
+
+- `draw(beta)` generates one joint response per group, returning one
+  numeric value per data row in input order. Both functions take a
+  single coefficient vector in model order.
+
+- `discrete` indicates whether responses are discrete for predictive
+  checks.
+
+For example, a family for counts with a fixed total can return a
+category probability by default and the expected count when totals are
+available. On the link scale,
+[`fitted_values()`](https://gavinsimpson.github.io/gratia/reference/fitted_values.md)
+and
+[`fitted_samples()`](https://gavinsimpson.github.io/gratia/reference/fitted_samples.md)
+return each of the family's `nlp` linear predictors. The family can
+supply a `gratia_predictors` character vector of unique, non-empty names
+in formula order. Without it, gratia uses the column names of the fitted
+linear predictors when available, otherwise `predictor1`, `predictor2`
+and so on. See
+[`family_parameters()`](https://gavinsimpson.github.io/gratia/reference/family_parameters.md)
+for the predictor metadata. See
+[`posterior_samples()`](https://gavinsimpson.github.io/gratia/reference/posterior_samples.md)
+and
+[`appraise()`](https://gavinsimpson.github.io/gratia/reference/appraise.md)
+for joint response simulation.
+
+## Metropolis-Hastings sampling
+
+If the fitted family cannot provide a valid target for
+Metropolis-Hastings sampling, set `gratia_mh_unavailable` to a single
+non-empty string explaining why. For example, an unpenalised parameter
+may lead to an improper posterior. All MH backends in
+[`post_draws()`](https://gavinsimpson.github.io/gratia/reference/post_draws.md)
+report this reason before starting a chain. Gaussian and user-supplied
+draws remain available. Omit the field or use `NULL` to leave the usual
+backend checks in place.
 
 ## See also
 

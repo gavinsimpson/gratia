@@ -92,12 +92,17 @@ will be stored.</p></dd>
 <dd><p>character; the type of residuals to return. See
 <code><a href="https://rdrr.io/pkg/mgcv/man/residuals.gam.html" class="external-link">mgcv::residuals.gam()</a></code> for options, or use <code>"surrogate"</code> for models fitted
 with <code><a href="https://rdrr.io/pkg/mgcv/man/ocat.html" class="external-link">mgcv::ocat()</a></code> or <code><a href="https://rdrr.io/pkg/mgcv/man/multinom.html" class="external-link">mgcv::multinom()</a></code>. Nominal surrogate residuals
-form a matrix column retaining all category labels, including category 0.</p></dd>
+form a matrix column retaining all category labels, including category 0.
+For grouped responses in long format, the default is the residual type
+used by <code><a href="appraise.html">appraise()</a></code>. These models return one marginal residual per row.
+Use <code>"pit"</code> or <code>"quantile"</code> for randomised residuals, or <code>"response"</code>,
+<code>"pearson"</code> or <code>"deviance"</code> where the family defines these for the margins.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>additional arguments passed to <code><a href="https://rdrr.io/pkg/mgcv/man/residuals.gam.html" class="external-link">mgcv::residuals.gam()</a></code> or, for
-<code>type = "surrogate"</code>, to <code><a href="surrogate_residuals.html">surrogate_residuals()</a></code>, including <code>seed</code>.</p></dd>
+<code>type = "surrogate"</code>, to <code><a href="surrogate_residuals.html">surrogate_residuals()</a></code>. For randomised residuals
+supply <code>seed</code> as in <code><a href="quantile_residuals.html">quantile_residuals()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
