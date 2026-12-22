@@ -1,42 +1,36 @@
-## Resubmission
+## gratia 0.12.2
 
-Version 0.12.0 went unreleased because the test suite took 16 minutes 20
-seconds during CRAN's Windows incoming check. Version 0.12.1 runs
-representative tests of the main package functions on CRAN and keeps the
-detailed tests in the full suite for local and GitHub Actions runs.
-[0.12.0 Windows incoming log](https://win-builder.r-project.org/incoming_pretest/gratia_0.12.0_20261122_163602/Windows/00check.log)
+This update corrects several bugs in the 0.12.1 release of gratia.
 
 ## R CMD check results
 
-Version 0.12.1 passed `R CMD check --as-cran` on macOS Tahoe 26.7.3 (arm64)
-with R 4.6.2. The check reported 0 errors, 0 warnings and 0 notes. Tests
-took 61 seconds. `NOT_CRAN=false` selected the CRAN tests,
-`VDIFFR_RUN_TESTS=false` disabled visual comparisons, and
-`GRATIA_RUN_HGAM=false` kept the paper examples out of the run (both of which do not run on CRAN anyway).
+On macOS Tahoe 26.7.3 (arm64) with R 4.6.2, `R CMD check --as-cran`
+reported 0 errors, 0 warnings and 0 notes for gratia 0.12.2. Elapsed
+times were 27 seconds for examples and 14 seconds for the CRAN tests
+using two workers. The [visual tests and HGAM paper examples](https://github.com/gavinsimpson/gratia/actions/runs/50634538178)
+passed separately on GitHub Actions.
 
-The previous 0.12.0 candidate passed Win-builder on Windows Server 2022
-with 0 errors, 0 warnings and 0 notes on both R-release and R-devel.
-[Win-builder R-release log](https://win-builder.r-project.org/1J1NcXZUjvSk/00check.log)
-[Win-builder R-devel log](https://win-builder.r-project.org/dMs6fW9SAqi4/00check.log)
+All three Win-builder checks of gratia 0.12.2 on Windows Server 2022 x64
+reported 0 errors, 0 warnings and 0 notes. On
+[R-release (4.6.2)](https://win-builder.r-project.org/7C7uZVyru60j/00check.log),
+examples took 78 seconds and tests took 60 seconds. Across the
+[first](https://win-builder.r-project.org/PX8Zy2y98ViB/00check.log) and
+[second](https://win-builder.r-project.org/2Yia96CB5cgB/00check.log)
+R-devel runs, examples took 75 to 78 seconds and tests took 66 to 67 seconds.
 
-## CRAN check NOTE for 0.11.2
+On Windows and [Linux with R-devel](https://github.com/gavinsimpson/gratia/actions/runs/50634535242/job/156240694756),
+GitHub Actions reported a separate NOTE about example output. Loading
+glmmTMB printed a warning because it was built with TMB 1.9.25 and the
+runners had TMB 1.9.27. The same NOTE appeared locally and disappeared
+when the same tarball was checked with glmmTMB rebuilt against TMB 1.9.27.
 
-The Debian Linux R-devel checks with GCC and Clang report an Rd contents NOTE
-for gratia 0.11.2 because `fixef.Rd` documents arguments without a `\usage`
-section. Version 0.12.1 removes the `fixef()` re-export and its help page,
-resolving the NOTE.
-[CRAN check results for gratia](https://cran.r-project.org/web/checks/check_results_gratia.html)
+## Reverse dependency checks
 
-## Reverse dependency check results
+The [comparison with gratia 0.12.1](https://github.com/gavinsimpson/gratia/actions/runs/50634542503/job/156249227788)
+found no regressions across six CRAN reverse dependencies. Five passed
+cleanly. In both runs, gratia and galamm each had a compiled-code NOTE
+because `nm` found no symbols in their shared libraries.
 
-The GitHub Actions workflow used the `most` setting to check six CRAN reverse
-dependencies against gratia `0.11.2` from CRAN and the previous `0.12.0`
-candidate. Five checked cleanly with both versions. galamm had the same
-compiled-code NOTE on both because the runner strips shared-library symbols.
-No regressions were found. Changes since that candidate cover package tests,
-documentation and release metadata.
-[GitHub Actions comparison](https://github.com/gavinsimpson/gratia/actions/runs/44926990710/job/136923763025)
-
-With `_R_CHECK_FORCE_SUGGESTS_=FALSE`, checks continued without the suggested
-packages cmdstanr and INLA (gdpar), and gurobi (smimodel). Functionality that
-requires these packages was outside the scope of the checks.
+With `_R_CHECK_FORCE_SUGGESTS_=FALSE`, the checks ran without cmdstanr and
+INLA for gdpar and without gurobi for smimodel. The checks did not cover
+functionality that requires these packages.
